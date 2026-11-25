@@ -1,0 +1,16 @@
+@import url('https://fonts.googleapis.com/css2?family=Bowlby+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=Space+Mono:wght@400;700&display=swap');
+
+.jl-current {
+  --background: 42 52% 92%;
+  --foreground: 24 30% 12%;
+  --primary: 146 74% 24%;
+  --app-font-sans: 'Bricolage Grotesque', sans-serif;
+  --app-font-serif: 'Bowlby One', serif;
+  --app-font-mono: 'Space Mono', monospace;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family: var(--app-font-sans);
+}
+.jl-current .font-display { font-family: 'Bowlby One', serif; letter-spacing: .01em; }
+@keyframes token-pulse { 0%,100% { opacity: .9; transform: scale(1); } 50% { opacity: .25; transform: scale(1.35); } }
+.token-pulse { animation: token-pulse 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }

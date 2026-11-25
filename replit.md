@@ -1,4 +1,4 @@
-# Loodie
+# Jamaica Ludi
 
 Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite link.
 
@@ -42,6 +42,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
 
 ## User preferences
+- The user approved the public name "Jamaica Ludi", replacing "Loodie", and asked for modern, very attractive mobile-game graphics.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.

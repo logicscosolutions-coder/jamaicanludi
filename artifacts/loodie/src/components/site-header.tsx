@@ -5,8 +5,7 @@ import type { ReactNode } from 'react';
 export function Wordmark({ small }: { small?: boolean }) {
   return (
     <span className={small ? 'font-display text-2xl leading-none' : 'font-display text-3xl leading-none'}>
-      L<span className="text-primary">o</span>
-      <span className="text-[#d9a400]">o</span>die
+      Jamaica <span className="text-primary">Ludi</span>
     </span>
   );
 }

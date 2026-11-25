@@ -181,7 +181,7 @@ export default function Home() {
             <p className="font-mono text-xs uppercase tracking-[0.22em] text-foreground/60">Big family, bigger board</p>
             <h2 className="font-display text-4xl sm:text-5xl mt-2 leading-none">Five to ten? We built the ring.</h2>
             <p className="mt-4 text-foreground/75 max-w-lg">
-              The traditional board seats four. For Sunday dinner crowds, Loodie lays out an expanded ring with one painted sector per player,
+              The traditional board seats four. For Sunday dinner crowds, Jamaica Ludi lays out an expanded ring with one painted sector per player,
               thirteen squares each, every seat with its own colour, base, and home lane. A custom adaptation, same rules.
             </p>
           </div>
@@ -227,7 +227,7 @@ export default function Home() {
       </main>
 
       <footer className="paint-stripe h-3 mt-6" />
-      <p className="text-center font-mono text-xs py-5 text-foreground/50">Loodie. Play nice, block hard.</p>
+      <p className="text-center font-mono text-xs py-5 text-foreground/50">Jamaica Ludi. Play nice, block hard.</p>
     </div>
   );
 }

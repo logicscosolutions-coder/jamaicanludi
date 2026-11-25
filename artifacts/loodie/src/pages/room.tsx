@@ -21,9 +21,9 @@ export default function RoomPage() {
   const mutateRef = action.mutateAsync;
 
   useEffect(() => {
-    document.title = `Room ${code} | Loodie`;
+    document.title = `Room ${code} | Jamaica Ludi`;
     return () => {
-      document.title = 'Loodie — Jamaican Ludi with your people, anywhere';
+      document.title = 'Jamaica Ludi — Play Jamaican Ludi with friends';
     };
   }, [code]);
 
