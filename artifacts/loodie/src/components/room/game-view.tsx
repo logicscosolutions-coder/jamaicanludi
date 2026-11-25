@@ -1,0 +1,270 @@
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Dices, Eye, Loader2, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
+import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
+import { LudiBoard } from '@/components/ludi-board';
+import { Die, EmptyDie } from '@/components/dice';
+import { ErrorNote, PaintButton } from '@/components/paint';
+import { WinnerPanel } from '@/components/room/winner-panel';
+import { describeProgress } from '@/lib/board';
+import { colorOf, piecesHome } from '@/lib/game';
+import { cn } from '@/lib/utils';
+
+interface Props {
+  room: Room;
+  act: (d: ActionInput) => Promise<Room | null>;
+  busy: boolean;
+  error: string | null;
+  onLeave: () => void;
+  stale: boolean;
+}
+
+export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
+  const L = room.trackLength;
+  const n = room.players.length;
+  const mySeat = room.players.findIndex((p) => p.id === room.meId);
+  const current = room.players[room.turnIndex];
+  const playing = room.status === 'playing';
+  const myTurn = playing && mySeat >= 0 && mySeat === room.turnIndex;
+  const moves = useMemo(() => (myTurn ? room.legalMoves : []), [myTurn, room.legalMoves]);
+  const canRoll = myTurn && room.remainingDice.length === 0;
+  const [selPiece, setSelPiece] = useState<number | null>(null);
+  const [hover, setHover] = useState<LegalMove | null>(null);
+  const turnKey = `${room.turnIndex}-${room.dice.join('')}-${room.remainingDice.join('')}-${room.events[room.events.length - 1]?.id ?? ''}`;
+
+  useEffect(() => {
+    setSelPiece(null);
+    setHover(null);
+  }, [turnKey]);
+
+  const clickable = useMemo(() => new Set(moves.map((m) => `${mySeat}:${m.piece}`)), [moves, mySeat]);
+  const shownMoves = selPiece === null ? moves : moves.filter((m) => m.piece === selPiece);
+  const highlights = (hover ? [hover] : selPiece !== null ? shownMoves : []).map((m) => ({ seat: mySeat, progress: m.destination }));
+
+  const doMove = (m: LegalMove) => act({ type: 'move', piece: m.piece, dice: m.dice });
+
+  const onPieceClick = (_seat: number, piece: number) => {
+    const opts = moves.filter((m) => m.piece === piece);
+    if (opts.length === 1) {
+      doMove(opts[0]);
+      return;
+    }
+    setSelPiece((s) => (s === piece ? null : piece));
+  };
+
+  const diceLabel = (m: LegalMove) => m.dice.map((i) => room.dice[i]).join(' + ');
+  const winner = room.players.find((p) => p.id === room.winnerId);
+  const cc = current ? colorOf(current.color) : null;
+
+  return (
+    <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 lg:gap-8 pt-3 items-start">
+      <div className="lg:sticky lg:top-4">
+        <AnimatePresence mode="wait">
+          {playing && current && cc && (
+            <motion.div
+              key={current.id}
+              initial={{ y: -12, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 12, opacity: 0 }}
+              className="mb-3 flex items-center gap-3 rounded-2xl sticker px-4 py-3"
+              style={{ background: cc.fill, color: cc.ink }}
+              data-testid="banner-turn"
+            >
+              <span className="font-display text-xl sm:text-2xl leading-none flex-1 truncate">{myTurn ? 'Your turn.' : `${current.name}'s turn`}</span>
+              {room.extraTurn && <span className="rounded-full bg-[#1a1410] text-[#f6c218] font-mono text-[11px] uppercase tracking-wider px-2.5 py-1" data-testid="badge-extra-turn">Six! Extra turn</span>}
+              <span className="font-mono text-[11px] uppercase opacity-80 hidden sm:inline">{cc.label}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="relative max-w-[680px] mx-auto">
+          <LudiBoard
+            players={room.players}
+            clickable={clickable}
+            selected={selPiece !== null ? { seat: mySeat, piece: selPiece } : null}
+            onPieceClick={onPieceClick}
+            highlights={highlights}
+            currentSeat={playing ? room.turnIndex : null}
+            className="w-full drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]"
+          />
+          {room.status === 'finished' && (
+            <div className="absolute inset-0 grid place-items-center p-4 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
+              <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />
+            </div>
+          )}
+        </div>
+        <p className="mt-2 text-center font-mono text-[11px] text-foreground/55" data-testid="text-board-label">
+          {n <= 4 ? 'Traditional board' : `Expanded ${n}-sector board, custom adaptation`} &middot; {L} track squares &middot; play runs clockwise
+        </p>
+      </div>
+
+      <aside className="space-y-4">
+        {mySeat < 0 && (
+          <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm font-semibold flex gap-2" data-testid="text-spectator">
+            <Eye className="w-4 h-4 mt-0.5 shrink-0" /> This game started without you. You're watching from the verandah.
+          </div>
+        )}
+        {stale && (
+          <div className="rounded-xl border-2 border-[#d9342b] px-4 py-2 text-sm font-semibold flex gap-2 text-[#9e1f18]" data-testid="text-stale">
+            <WifiOff className="w-4 h-4 mt-0.5" /> Connection shaky. Showing the last board we saw.
+          </div>
+        )}
+
+        {playing && (
+          <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-dice">
+            <div className="flex items-center gap-3">
+              <div className="flex gap-3">
+                {room.dice.length ? (
+                  room.dice.map((v, i) => (
+                    <Die
+                      key={i}
+                      value={v}
+                      rollKey={`${turnKey.split('-').slice(0, 2).join('-')}-${i}`}
+                      used={!room.remainingDice.includes(i)}
+                      selected={!!hover && hover.dice.includes(i)}
+                      testId={`die-${i}`}
+                    />
+                  ))
+                ) : (
+                  <>
+                    <EmptyDie />
+                    <EmptyDie />
+                  </>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                {canRoll ? (
+                  <PaintButton tone="gold" className="w-full text-lg" onClick={() => act({ type: 'roll' })} disabled={busy} data-testid="button-roll">
+                    {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Dices className="w-5 h-5" />} Roll
+                  </PaintButton>
+                ) : myTurn ? (
+                  <p className="text-sm font-semibold">{moves.length ? 'Tap a glowing piece, or pick a move below.' : 'No legal move with these dice.'}</p>
+                ) : (
+                  <p className="text-sm text-foreground/65">Waiting on {current?.name ?? 'the next player'}.</p>
+                )}
+              </div>
+            </div>
+
+            {myTurn && moves.length > 0 && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">
+                    {selPiece === null ? 'All your moves' : `Piece ${selPiece + 1}`}
+                  </p>
+                  {selPiece !== null && (
+                    <button onClick={() => setSelPiece(null)} className="text-xs font-bold underline" data-testid="button-clear-piece">
+                      Show all
+                    </button>
+                  )}
+                </div>
+                <div className="grid gap-1.5 max-h-64 overflow-y-auto pr-1">
+                  {shownMoves.map((m, i) => (
+                    <button
+                      key={`${m.piece}-${m.dice.join('')}-${i}`}
+                      disabled={busy}
+                      onClick={() => doMove(m)}
+                      onMouseEnter={() => setHover(m)}
+                      onMouseLeave={() => setHover(null)}
+                      onFocus={() => setHover(m)}
+                      onBlur={() => setHover(null)}
+                      className="btn-press flex items-center gap-3 rounded-xl border-2 border-foreground bg-[#fffaf0] hover:bg-[#f6c218]/40 px-3 py-2 text-left disabled:opacity-50"
+                      data-testid={`button-move-${m.piece}-${m.dice.join('-')}`}
+                    >
+                      <span className="w-7 h-7 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold shrink-0" style={{ background: colorOf(room.players[mySeat].color).fill, color: colorOf(room.players[mySeat].color).ink }}>
+                        {m.piece + 1}
+                      </span>
+                      <span className="font-mono font-bold text-sm w-14 shrink-0">{diceLabel(m)}</span>
+                      <span className="text-sm flex-1 truncate">
+                        {room.players[mySeat].pieces[m.piece] < 0 ? 'Out of base to ' : 'To '}
+                        {describeProgress(m.destination, L).toLowerCase()}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="mt-3 text-[11px] text-foreground/50">Online rolls always land on the board, so every roll is valid.</p>
+          </section>
+        )}
+
+        {error && <ErrorNote testId="text-game-error">{error}</ErrorNote>}
+
+        <section className="rounded-2xl bg-card sticker p-4">
+          <h2 className="font-display text-xl">Players</h2>
+          <ul className="mt-3 space-y-2">
+            {room.players.map((p, i) => {
+              const c = colorOf(p.color);
+              const home = piecesHome(p.pieces, L);
+              const inBase = p.pieces.filter((x) => x < 0).length;
+              const turn = playing && i === room.turnIndex;
+              return (
+                <li key={p.id} className={cn('rounded-xl border-2 px-3 py-2 flex items-center gap-3 transition-colors', turn ? 'border-foreground bg-[#f6c218]/25' : 'border-foreground/15')} data-testid={`row-game-player-${p.id}`}>
+                  <span className="w-7 h-7 rounded-full border-2 border-foreground shrink-0" style={{ background: c.fill }} />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold truncate text-sm">
+                      {p.name}
+                      {p.id === room.meId && <span className="ml-1.5 text-[10px] rounded-full bg-[#0f8a43] text-[#fff6e6] px-1.5 py-0.5 align-middle">YOU</span>}
+                    </p>
+                    <p className="font-mono text-[11px] text-foreground/60">
+                      {home}/4 home &middot; {inBase} in base
+                    </p>
+                  </div>
+                  <div className="flex gap-0.5" aria-label={`${home} of 4 pieces home`}>
+                    {[0, 1, 2, 3].map((k) => (
+                      <span key={k} className="w-2 h-4 rounded-sm border border-foreground" style={{ background: k < home ? c.fill : 'transparent' }} />
+                    ))}
+                  </div>
+                  <span title={p.homeUnlocked ? 'Home gate unlocked' : 'Home gate locked: form a block at your home entrance'} data-testid={`status-home-${p.id}`}>
+                    {p.homeUnlocked ? <LockKeyholeOpen className="w-4 h-4 text-[#0f8a43]" /> : <LockKeyhole className="w-4 h-4 text-foreground/35" />}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-2 text-[11px] text-foreground/50">The lock opens once you stack two pieces on the square before your home lane.</p>
+        </section>
+
+        {room.openingRolls.length > 0 && (
+          <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-opening">
+            <h2 className="font-display text-xl">Opening rolls</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {room.openingRolls.map((v, i) => {
+                const p = room.openingRolls.length === n ? room.players[i] : undefined;
+                return (
+                  <span key={i} className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground/20 pl-1 pr-2.5 py-0.5 text-sm">
+                    <span className="w-5 h-5 rounded-full grid place-items-center font-mono text-[11px] font-bold border border-foreground" style={{ background: p ? colorOf(p.color).fill : '#f7efdc', color: p ? colorOf(p.color).ink : '#1a1410' }}>
+                      {v}
+                    </span>
+                    {p ? p.name : `Roll ${i + 1}`}
+                  </span>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
+          <h2 className="font-display text-xl">Table talk</h2>
+          {room.events.length === 0 ? (
+            <p className="mt-2 text-sm text-[#f6e9c9]/60">Quiet so far.</p>
+          ) : (
+            <ol className="mt-3 space-y-1.5 max-h-60 overflow-y-auto pr-1 text-sm" data-testid="list-events">
+              {[...room.events].reverse().slice(0, 40).map((e, i) => (
+                <motion.li key={e.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i === 0 ? 1 : 0.7, x: 0 }} className="flex gap-2">
+                  <span className="text-[#f6c218] font-mono">/</span>
+                  <span>{e.text}</span>
+                </motion.li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        {mySeat >= 0 && room.status !== 'finished' && (
+          <button onClick={onLeave} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground/60 hover:text-[#d9342b] py-2" data-testid="button-leave-game">
+            <LogOut className="w-4 h-4" /> Leave game
+          </button>
+        )}
+      </aside>
+    </div>
+  );
+}

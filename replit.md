@@ -1,0 +1,58 @@
+# Loodie
+
+Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite link.
+
+## Run & Operate
+
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/loodie run dev` — frontend (use its managed workflow for the correct port)
+- `pnpm run typecheck` — full typecheck across all packages
+- `pnpm run build` — typecheck + build all packages
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
+- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- Required env: `DATABASE_URL` — Postgres connection string
+
+## Stack
+
+- pnpm workspaces, Node.js 24, TypeScript 5.9
+- API: Express 5
+- DB: PostgreSQL + Drizzle ORM
+- Validation: Zod (`zod/v4`), `drizzle-zod`
+- API codegen: Orval (from OpenAPI spec)
+- Build: esbuild (CJS bundle)
+
+## Where things live
+
+- `artifacts/loodie` — mobile-friendly React game, board rendering, lobby, rules.
+- `artifacts/api-server/src/lib/game.ts` — authoritative game engine.
+- `artifacts/api-server/src/routes/rooms.ts` — room invitations and actions.
+- `lib/db/src/schema/rooms.ts` — persistent room snapshots.
+- `lib/api-spec/openapi.yaml` — request/response contracts; regenerate after edits.
+
+## Architecture decisions
+
+- No account signup is required. A server-generated, HTTP-only guest cookie grants access to a participant seat. Only its hash is stored in room state; never expose membership hashes to clients.
+- Persist every room action under a database row lock so simultaneous players cannot overwrite each other.
+- Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
+- Digital adaptation: once a player forms a block at their home entrance, home stays unlocked. Two selected dice are resolved in order, with intermediate captures and blocks applied.
+- Online dice always land on the board; the physical off-board forfeit rule is not simulated.
+
+## Product
+
+Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
+
+## User preferences
+
+- The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
+- The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
+- Graphics should follow the supplied Jamaican boards, including their painted tracks, wooden frame, and Jamaican flag centre.
+
+## Gotchas
+
+- Piece positions are relative to their player: -1 base, 0..trackLength-1 shared track, trackLength..trackLength+4 home lane, trackLength+5 finished.
+- Seats and geometry are fixed when a game starts; departed players retain seats until rematch.
+- A room's chosen capacity is a maximum, not a requirement to fill it before starting.
+
+## Pointers
+
+- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Loodie"
+description = "Jamaican Ludi for friends: private multiplayer rooms for 2–10 players, joining by code or invitation link, traditional and expanded boards."
+version = "1.0.0"
+id = "artifacts/loodie"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22834
+
+[services.development]
+run = "pnpm --filter @workspace/loodie run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/loodie", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/loodie/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22834"
+BASE_PATH = "/"

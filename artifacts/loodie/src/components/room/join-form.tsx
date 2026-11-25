@@ -1,0 +1,75 @@
+import { useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { getGetRoomQueryKey, useJoinRoom, type Room } from '@workspace/api-client-react';
+import { LudiBoard } from '@/components/ludi-board';
+import { ErrorNote, Label, PaintButton, PaintInput } from '@/components/paint';
+import { colorOf, errorMessage } from '@/lib/game';
+
+export function JoinForm({ room }: { room: Room }) {
+  const qc = useQueryClient();
+  const join = useJoinRoom();
+  const [name, setName] = useState(() => localStorage.getItem('loodie:name') ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const full = room.players.length >= room.capacity;
+  const host = room.players.find((p) => p.id === room.hostId);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const n = name.trim();
+    if (!n) return setError('Type a name so the table knows who you are.');
+    localStorage.setItem('loodie:name', n);
+    try {
+      const r = await join.mutateAsync({ code: room.code, data: { name: n } });
+      qc.setQueryData(getGetRoomQueryKey(room.code), r);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <div className="grid md:grid-cols-2 gap-10 items-center pt-6 md:pt-12 rise">
+      <div className="order-2 md:order-1">
+        <p className="font-mono text-xs uppercase tracking-[0.22em] text-foreground/60">
+          You've been invited to room <span className="text-foreground font-bold" data-testid="text-room-code">{room.code}</span>
+        </p>
+        <h1 className="font-display text-5xl leading-[0.95] mt-3">{host ? `${host.name} saved you a seat.` : 'A seat is waiting.'}</h1>
+        <div className="mt-5 flex flex-wrap gap-2" data-testid="list-seated">
+          {room.players.map((p) => (
+            <span key={p.id} className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 py-1 text-sm font-semibold">
+              <span className="w-3 h-3 rounded-full border border-foreground" style={{ background: colorOf(p.color).fill }} />
+              {p.name}
+            </span>
+          ))}
+          <span className="font-mono text-sm text-foreground/60 self-center">
+            {room.players.length} of {room.capacity} seated
+          </span>
+        </div>
+
+        {full ? (
+          <div className="mt-8">
+            <ErrorNote testId="text-room-full">This table is full. Ask the host to open a bigger room.</ErrorNote>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-8 rounded-2xl bg-card sticker p-5 max-w-md" data-testid="form-join">
+            <Label htmlFor="join-name">Your name</Label>
+            <PaintInput id="join-name" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Uncle Desmond" data-testid="input-join-name" autoFocus />
+            {error && (
+              <div className="mt-3">
+                <ErrorNote testId="text-join-error">{error}</ErrorNote>
+              </div>
+            )}
+            <PaintButton type="submit" tone="green" className="mt-4 w-full" disabled={join.isPending} data-testid="button-join">
+              {join.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
+              Sit down
+            </PaintButton>
+          </form>
+        )}
+      </div>
+      <div className="order-1 md:order-2 max-w-[460px] w-full mx-auto">
+        <LudiBoard players={room.players} className="w-full rotate-2 drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]" />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,152 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /rooms:
+    post:
+      operationId: createRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+  /rooms/{code}:
+    get:
+      operationId: getRoom
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Room state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+  /rooms/{code}/join:
+    post:
+      operationId: joinRoom
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlayerInput" }
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+  /rooms/{code}/action:
+    post:
+      operationId: roomAction
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionInput" }
+      responses:
+        "200":
+          description: Updated state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+components:
+  schemas:
+    PlayerInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 24 }
+    RoomInput:
+      type: object
+      required: [name, capacity]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 24 }
+        capacity: { type: integer, minimum: 2, maximum: 10 }
+    ActionInput:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [start, roll, move, leave, rematch] }
+        piece: { type: integer, minimum: 0, maximum: 3 }
+        dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
+    Player:
+      type: object
+      required: [id, name, color, pieces, homeUnlocked]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        color: { type: string }
+        pieces: { type: array, items: { type: integer } }
+        homeUnlocked: { type: boolean }
+    LegalMove:
+      type: object
+      required: [piece, dice, destination]
+      properties:
+        piece: { type: integer }
+        dice: { type: array, items: { type: integer } }
+        destination: { type: integer }
+    GameEvent:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string }
+        text: { type: string }
+    Room:
+      type: object
+      required: [code, capacity, status, players, hostId, meId, turnIndex, dice, remainingDice, legalMoves, events, trackLength, winnerId, extraTurn, openingRolls]
+      properties:
+        code: { type: string }
+        capacity: { type: integer }
+        status: { type: string, enum: [lobby, playing, finished] }
+        hostId: { type: string }
+        meId: { type: ["string", "null"] }
+        players: { type: array, items: { $ref: "#/components/schemas/Player" } }
+        turnIndex: { type: integer }
+        dice: { type: array, items: { type: integer } }
+        remainingDice: { type: array, items: { type: integer } }
+        legalMoves: { type: array, items: { $ref: "#/components/schemas/LegalMove" } }
+        events: { type: array, items: { $ref: "#/components/schemas/GameEvent" } }
+        trackLength: { type: integer }
+        winnerId: { type: ["string", "null"] }
+        extraTurn: { type: boolean }
+        openingRolls: { type: array, items: { type: integer } }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
