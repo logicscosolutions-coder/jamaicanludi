@@ -5,8 +5,17 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GameEventKind } from './gameEventKind';
 
 export interface GameEvent {
   id: string;
   text: string;
+  kind?: GameEventKind;
+  actorId?: string;
+  targetId?: string;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  piece?: number;
 }

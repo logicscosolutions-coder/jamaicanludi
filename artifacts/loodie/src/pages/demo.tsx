@@ -6,6 +6,7 @@ import { applyAction, createGame, join, publicGame, type Game } from '@workspace
 import { SiteHeader } from '@/components/site-header';
 import { GameView } from '@/components/room/game-view';
 import { errorMessage } from '@/lib/game';
+import { isMomentKind } from '@/lib/game-moments';
 
 const HUMAN = 'demo-human';
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
@@ -16,6 +17,7 @@ const BOT_DELAY = 950;
 function buildGame(players: number, corner: string): Game {
   const game = createGame('PRACTICE', 'You', players, HUMAN, corner);
   for (let i = 0; i < players - 1; i++) join(game, BOT_NAMES[i], `demo-bot-${i + 1}`, BOT_CORNERS[i]);
+  game.players.forEach((p, i) => { if (i > 0) p.isCpu = true; });
   applyAction(game, HUMAN, { type: 'start' });
   game.turnIndex = 0;
   game.dice = [];
@@ -36,6 +38,7 @@ const guestFor = (game: Game) => {
 
 export default function DemoPage() {
   const [, navigate] = useLocation();
+  const [initialEffect] = useState(() => { const v = new URLSearchParams(window.location.search).get('effect'); return isMomentKind(v) ? v : undefined; });
   const [size, setSize] = useState<number>(4);
   const [game, setGame] = useState<Game>(() => buildGame(4, ''));
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +141,8 @@ export default function DemoPage() {
           stale={false}
           finishedPanel={finishedPanel}
           leaveLabel="Leave practice"
+          allowMomentPreview
+          initialMomentPreview={initialEffect}
           rollNote="Practice table: computer players take one roll or move at a time."
         />
       </main>

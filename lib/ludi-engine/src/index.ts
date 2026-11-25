@@ -15,14 +15,17 @@ type Move = PublicRoom["legalMoves"][number];
 export type Game = Omit<PublicRoom, "legalMoves" | "meId"> & {
   members: Record<string, string>;
   departed: string[];
+  cpuNextActionAt?: number;
 };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string };
+export const CPU_TURN_DELAY = 1100;
 export const COLORS = ["#e2493d", "#e8b936", "#22965d", "#3480ce", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
 
 export class GameError extends Error {
   constructor(message: string, public status = 400) { super(message); }
 }
-export function event(game: Game, text: string) {
-  game.events.push({ id: randomUUID(), text });
+export function event(game: Game, text: string, details: Omit<PublicRoom["events"][number], "id" | "text"> = {}) {
+  game.events.push({ id: randomUUID(), text, ...details });
   game.events = game.events.slice(-40);
 }
 export function createGame(code: string, name: string, capacity: number, guest: string, cornerName = ""): Game {
@@ -42,11 +45,14 @@ export function playerFor(game: Game, guest: string) {
 export function join(game: Game, name: string, guest: string, cornerName = "") {
   if (playerFor(game, guest)) return;
   if (game.status !== "lobby") throw new GameError("This game has already started. Ask the host for a new game.");
-  if (game.players.length >= game.capacity) throw new GameError("This room is full.");
+  if (game.players.length >= game.capacity) throw new GameError(game.players.some(p => p.isCpu)
+    ? "This table is full. Ask the host to remove a CPU to make room."
+    : "This room is full.");
   const id = randomUUID();
   const color = COLORS.find(c => !game.players.some(p => p.color === c))!;
   game.players.push({ id, name, cornerName: cornerName.trim(), color, pieces: [-1, -1, -1, -1], homeUnlocked: false });
   game.members[id] = guest;
+  if (!game.hostId) game.hostId = id;
   event(game, `${name} joined the room.`);
 }
 function startOffset(game: Game, playerIndex: number) {
@@ -87,13 +93,23 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
       for (const occupant of occupancy(copy, square, copy.turnIndex)) {
         const opponent = copy.players[occupant.index]!;
         opponent.pieces = opponent.pieces.map(pos => pos >= 0 && pos < copy.trackLength && globalSquare(copy, occupant.index, pos) === square ? -1 : pos);
-        event(copy, `${player.name} captured ${opponent.name}'s piece.`);
+        event(copy, `${player.name} killed a piece from ${opponent.name}. Back to base!`, {
+          kind: "kill", actorId: player.id, targetId: opponent.id, piece,
+        });
       }
     }
     player.pieces[piece] = destination;
+    if (destination < copy.trackLength && player.pieces.filter(pos => pos === destination).length === 2) {
+      event(copy, `${player.name} formed a block. No passing!`, { kind: "block", actorId: player.id, piece });
+    }
     if (!player.homeUnlocked && player.pieces.filter(pos => pos === copy.trackLength - 1).length >= 2) {
       player.homeUnlocked = true;
-      event(copy, `${player.name} formed a block at the home entrance. Home unlocked!`);
+      event(copy, `${player.name}'s home gate is unlocked!`);
+    }
+    if (destination === copy.trackLength + 5) {
+      event(copy, `${player.name} reached Heaven at the Jamaican flag with piece ${piece + 1}!`, {
+        kind: "heaven", actorId: player.id, piece,
+      });
     }
   }
   return copy;
@@ -112,7 +128,7 @@ export function legalMoves(game: Game): Move[] {
   return moves;
 }
 export function publicGame(game: Game, guest: string): PublicRoom {
-  const { members: _members, departed: _departed, ...state } = game;
+  const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock, ...state } = game;
   const me = playerFor(game, guest);
   return { ...state, meId: me?.id ?? null, legalMoves: me?.id === game.players[game.turnIndex]?.id ? legalMoves(game) : [] };
 }
@@ -126,9 +142,36 @@ function nextTurn(game: Game) {
   }
   game.extraTurn = false;
 }
-export function applyAction(game: Game, guest: string, action: { type: string; piece?: number; dice?: number[]; cornerName?: string }): Game {
+function applyPlayerAction(game: Game, guest: string, action: GameAction): Game {
   const me = playerFor(game, guest);
   if (!me) throw new GameError("Join this room before playing.", 403);
+  if (action.type === "add_cpu" || action.type === "remove_cpu") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can manage CPU players.", 403);
+    if (game.status !== "lobby") throw new GameError("CPU players can only be changed before the game starts.");
+    if (action.type === "add_cpu") {
+      if (game.players.length >= 4) throw new GameError("CPU players can fill a table up to four players.");
+      let number = 1;
+      while (game.players.some(p => p.name === `Computer ${number}`)) number++;
+      const id = randomUUID();
+      const name = `Computer ${number}`;
+      game.players.push({
+        id, name, isCpu: true, cornerName: "",
+        color: COLORS.find(c => !game.players.some(p => p.color === c))!,
+        pieces: [-1, -1, -1, -1], homeUnlocked: false,
+      });
+      // CPU seats have private identities that cannot match a browser guest hash.
+      game.members[id] = `cpu:${randomUUID()}`;
+      game.capacity = Math.max(game.capacity, game.players.length);
+      event(game, `${name} (CPU) joined the table.`);
+    } else {
+      const cpu = game.players.find(p => p.id === action.playerId && p.isCpu);
+      if (!cpu) throw new GameError("Choose a CPU player to remove.");
+      game.players = game.players.filter(p => p.id !== cpu.id);
+      delete game.members[cpu.id];
+      event(game, `${cpu.name} (CPU) was removed by the host.`);
+    }
+    return game;
+  }
   if (action.type === "corner") {
     if (typeof action.cornerName !== "string" || action.cornerName.length > 24) throw new GameError("Corner names can have up to 24 characters.");
     me.cornerName = action.cornerName.trim();
@@ -139,19 +182,26 @@ export function applyAction(game: Game, guest: string, action: { type: string; p
     if (game.status === "lobby") {
       game.players = game.players.filter(p => p.id !== me.id);
       delete game.members[me.id];
+      // An unattended lobby must not keep an unmanageable table of CPUs.
+      if (!game.players.some(p => !p.isCpu)) {
+        game.players = [];
+        game.members = {};
+      }
     } else {
       game.departed.push(me.id);
       me.pieces = [-1, -1, -1, -1];
       const active = game.players.filter(p => !game.departed.includes(p.id));
-      if (game.status === "playing" && active.length <= 1) {
+      if (game.status === "playing" && (active.length <= 1 || !active.some(p => !p.isCpu))) {
         game.status = "finished";
-        game.winnerId = active[0]?.id ?? null;
+        game.winnerId = active.length === 1 ? active[0]!.id : null;
+        game.remainingDice = [];
+        game.extraTurn = false;
       } else if (game.status === "playing" && game.players[game.turnIndex]?.id === me.id) {
         game.extraTurn = false;
         nextTurn(game);
       }
     }
-    if (game.hostId === me.id) game.hostId = game.players.find(p => !game.departed.includes(p.id))?.id ?? "";
+    if (game.hostId === me.id) game.hostId = game.players.find(p => !p.isCpu && !game.departed.includes(p.id))?.id ?? "";
     event(game, `${me.name} left the room.`);
     return game;
   }
@@ -209,16 +259,73 @@ export function applyAction(game: Game, guest: string, action: { type: string; p
     const result = simulate(game, move.piece, move.dice)!;
     const player = result.players[result.turnIndex]!;
     result.remainingDice = result.remainingDice.filter(i => !move.dice.includes(i));
-    event(result, `${me.name} moved piece ${move.piece + 1}${move.destination === result.trackLength + 5 ? " home" : ""}.`);
+    if (move.destination !== result.trackLength + 5) event(result, `${me.name} moved piece ${move.piece + 1}.`);
     if (player.pieces.every(pos => pos === result.trackLength + 5)) {
       result.status = "finished";
       result.winnerId = me.id;
       result.remainingDice = [];
-      event(result, `${me.name} brought all four pieces home and won!`);
+      event(result, `${me.name} brought all four pieces to Heaven and won!`, { kind: "win", actorId: me.id });
     } else if (!result.remainingDice.length || !legalMoves(result).length) {
       nextTurn(result);
     }
     return result;
   }
   throw new GameError("Unknown game action.");
+}
+
+// Choose only engine-validated moves: favor getting home, opening the gate,
+// captures, and bringing pieces out, then forward progress.
+export function chooseCpuMove(game: Game): Move | undefined {
+  const player = game.players[game.turnIndex];
+  if (!player) return undefined;
+  const score = (move: Move) => {
+    const result = simulate(game, move.piece, move.dice)!;
+    const moved = result.players[result.turnIndex]!;
+    const captures = result.players.reduce((total, p, i) => i === result.turnIndex ? total : total +
+      p.pieces.filter(v => v === -1).length - game.players[i]!.pieces.filter(v => v === -1).length, 0);
+    return (move.destination === game.trackLength + 5 ? 1000 : 0)
+      + (!player.homeUnlocked && moved.homeUnlocked ? 500 : 0)
+      + captures * 150
+      + (player.pieces[move.piece] === -1 ? 80 : 0)
+      + (!player.homeUnlocked && move.destination === game.trackLength - 1 ? 100 : 0)
+      + move.destination * 0.5 + move.dice.length;
+  };
+  return legalMoves(game).map(move => ({ move, score: score(move) }))
+    .sort((a, b) => b.score - a.score)[0]?.move;
+}
+
+export function applyAction(game: Game, guest: string, action: GameAction, now = Date.now()): Game {
+  if (action.type === "cpu_tick") {
+    const me = playerFor(game, guest);
+    if (!me || me.isCpu) throw new GameError("Join this room before advancing CPU play.", 403);
+    const cpu = game.players[game.turnIndex];
+    if (game.status !== "playing" || !cpu?.isCpu) return game;
+    if (game.cpuNextActionAt === undefined) {
+      game.cpuNextActionAt = now + CPU_TURN_DELAY;
+      return game;
+    }
+    // Serialized room actions plus this saved deadline prevent several connected
+    // clients (or a refresh) from rolling/moving the CPU more than once at a time.
+    if (now < game.cpuNextActionAt) return game;
+    let next: GameAction = { type: "roll" };
+    if (game.remainingDice.length) {
+      const move = chooseCpuMove(game);
+      if (!move) throw new GameError("The CPU could not find a legal move.");
+      next = { type: "move", piece: move.piece, dice: move.dice };
+    }
+    const result = applyPlayerAction(game, game.members[cpu.id]!, next);
+    if (result.status === "playing" && result.players[result.turnIndex]?.isCpu) {
+      result.cpuNextActionAt = now + CPU_TURN_DELAY;
+    } else {
+      delete result.cpuNextActionAt;
+    }
+    return result;
+  }
+  const result = applyPlayerAction(game, guest, action);
+  if (result.status === "playing" && result.players[result.turnIndex]?.isCpu) {
+    result.cpuNextActionAt ??= now + CPU_TURN_DELAY;
+  } else {
+    delete result.cpuNextActionAt;
+  }
+  return result;
 }

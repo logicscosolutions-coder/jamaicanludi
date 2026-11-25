@@ -30,18 +30,19 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
     ],
   },
   {
-    title: 'Capturing',
+    title: 'Kill (capture)',
     body: [
       "If a piece is moved to a square occupied by an opponent's piece that is not a BLOCK the opponent piece is captured and sent back to its BASE and must start all over again.",
       "If a player's piece movement (or one of its sub-moves in case of a multi-roll) ends at a square, which is occupied by an opponent's piece, this piece is captured and returned to the opponent's BASE. The captured piece can only be returned to the board only if a 6 is rolled.",
     ],
+    note: 'Back home, sending an opponent’s piece back to base is called a kill.',
   },
   {
-    title: 'Going home',
+    title: 'Heaven · the Jamaican flag',
     body: [
       "After a BLOCK has been formed at the entrance of the player's HOME those pieces, or other of the player's pieces, may then be moved HOME. You must roll the exact number on one die or the combination of both dice that would place a piece in the HOME section. If you are not capable of moving a piece precisely into the HOME section you must choose a different piece to move or forfeit your turn and play passes to the next player.",
     ],
-    note: 'Once your home gate unlocks, it stays unlocked. Look for the open lock beside your name.',
+    note: 'Reach Heaven at the Jamaican flag with an exact roll. Once your home gate unlocks, it stays unlocked. Look for the open lock beside your name.',
   },
   { title: 'Winning', body: ['The first person to move all four pieces into their HOME triangle wins!'] },
 ];

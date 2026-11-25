@@ -1,0 +1,104 @@
+.bd3-overlay {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  container-type: size; overflow: hidden; border-radius: inherit;
+}
+.bd3-overlay * { pointer-events: none; }
+.bd3-stage {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  perspective: 90cqw; perspective-origin: 50% 30%;
+  transform-style: preserve-3d;
+}
+.bd3-object {
+  --s: clamp(30px, 10.5cqw, 64px);
+  position: absolute; transform-style: preserve-3d;
+}
+.bd3-die {
+  position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2);
+  width: var(--s); height: var(--s);
+  transform-style: preserve-3d;
+  transform: translate(var(--ex), var(--ey));
+  animation: bd3-throw 1.15s cubic-bezier(.25,.7,.3,1) var(--delay) both;
+}
+.bd3-lift { width: 100%; height: 100%; transform-style: preserve-3d;
+  animation: bd3-bounce 1.15s linear var(--delay) both; }
+.bd3-view { width:100%; height:100%; transform-style:preserve-3d; transform:rotateX(-20deg) rotateY(24deg); }
+.bd3-cube {
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  transform: rotateZ(var(--rz)) rotateX(var(--rx)) rotateY(var(--ry));
+  animation: bd3-tumble 1.15s cubic-bezier(.2,.65,.25,1) var(--delay) both;
+}
+.bd3-face {
+  position: absolute; inset: 0; border-radius: 19%;
+  background: radial-gradient(circle at 30% 25%, #fffef6 0, #fbf3dc 55%, #eadfbe 100%);
+  box-shadow: inset 0 0 0 1.5px #163b3040, inset -3px -4px 7px #a8946033, inset 2px 2px 4px #ffffffb0;
+  backface-visibility: hidden;
+}
+.bd3-face::after { /* per-face directional light */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: #163b30; opacity: var(--shade, 0);
+}
+.bd3-f1 { transform: translateZ(calc(var(--s) / 2)); --shade: 0; }
+.bd3-f6 { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); --shade: .3; }
+.bd3-f3 { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); --shade: .2; }
+.bd3-f4 { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); --shade: .12; }
+.bd3-f2 { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); --shade: .05; }
+.bd3-f5 { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); --shade: .26; }
+.bd3-pip {
+  position: absolute; width: 19%; height: 19%; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 40% 35%, #2c5a4a 0, #163b30 60%, #0c241c 100%);
+  box-shadow: inset 0 1.5px 1.5px #00000055, 0 1px 0 #ffffffa0;
+}
+.bd3-face[data-v="1"] .bd3-pip { width: 24%; height: 24%; background: radial-gradient(circle at 40% 35%, #e0644b 0, #c9462f 60%, #8e2c1c 100%); }
+.bd3-shadow {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--s) * 1.15); height: calc(var(--s) * 1.15);
+  margin: calc(var(--s) * -.5) 0 0 calc(var(--s) * -.52); border-radius: 30%;
+  background: radial-gradient(closest-side, #0c241cb8 0, #0c241c55 55%, transparent 100%);
+  transform: translate(calc(var(--ex) + var(--s) * .12), calc(var(--ey) + var(--s) * .16));
+  animation: bd3-shadow 1.15s cubic-bezier(.25,.7,.3,1) var(--delay) both;
+}
+.bd3-contact { /* tight occlusion line once resting */
+  position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 20%;
+  box-shadow: 0 2px 2px #0c241c80, 3px 5px 6px #0c241c50;
+  transform: translate(var(--ex), var(--ey)) rotate(var(--rz2));
+  animation: bd3-contact 1.15s linear var(--delay) both;
+}
+.bd3-label {
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%);
+  padding: 4px 10px; border-radius: 99px; background: #fffaeaee; color: #163b30;
+  border: 1.5px solid #e8b952; font: 700 clamp(9px, 2.3cqw, 12px) 'Space Mono', monospace;
+  letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+}
+.bd3-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@keyframes bd3-throw {
+  0% { transform: translate(var(--sx), var(--sy)); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translate(var(--ex), var(--ey)); opacity: 1; }
+}
+@keyframes bd3-bounce {
+  0% { transform: translateZ(0) scale(1.55); }
+  34% { transform: scale(1); animation-timing-function: ease-out; }
+  50% { transform: scale(1.18); animation-timing-function: ease-in; }
+  64% { transform: scale(.97, 1.03); animation-timing-function: ease-out; }
+  74% { transform: scale(1.05); animation-timing-function: ease-in; }
+  83% { transform: scale(.99); }
+  100% { transform: scale(1); }
+}
+@keyframes bd3-tumble {
+  0% { transform: rotateZ(calc(var(--rz) + var(--tz))) rotateX(calc(var(--rx) + var(--tx))) rotateY(calc(var(--ry) + var(--ty))); }
+  70% { transform: rotateZ(calc(var(--rz) - 6deg)) rotateX(calc(var(--rx) + 14deg)) rotateY(calc(var(--ry) - 9deg)); }
+  86% { transform: rotateZ(var(--rz)) rotateX(calc(var(--rx) - 4deg)) rotateY(calc(var(--ry) + 3deg)); }
+  100% { transform: rotateZ(var(--rz)) rotateX(var(--rx)) rotateY(var(--ry)); }
+}
+@keyframes bd3-shadow {
+  0% { transform: translate(calc(var(--sx) + var(--s) * .9), calc(var(--sy) + var(--s) * 1.1)) scale(.5); opacity: 0; }
+  34% { opacity: .9; transform: translate(calc(var(--ex) * .7 + var(--sx) * .3 + var(--s) * .12), calc(var(--ey) * .7 + var(--sy) * .3 + var(--s) * .16)) scale(1); }
+  50% { opacity: .5; transform: translate(calc(var(--ex) * .85 + var(--sx) * .15 + var(--s) * .3), calc(var(--ey) * .85 + var(--sy) * .15 + var(--s) * .35)) scale(.8); }
+  64%, 100% { opacity: .85; transform: translate(calc(var(--ex) + var(--s) * .12), calc(var(--ey) + var(--s) * .16)) scale(1); }
+}
+@keyframes bd3-contact { 0%, 80% { opacity: 0; } 100% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd3-die, .bd3-lift, .bd3-cube, .bd3-shadow, .bd3-contact, .bd3-label { animation: none !important; }
+  .bd3-die { transform: translate(var(--ex), var(--ey)); }
+}

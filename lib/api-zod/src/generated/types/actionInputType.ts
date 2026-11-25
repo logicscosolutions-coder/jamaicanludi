@@ -16,4 +16,7 @@ export const ActionInputType = {
   leave: 'leave',
   rematch: 'rematch',
   corner: 'corner',
+  add_cpu: 'add_cpu',
+  remove_cpu: 'remove_cpu',
+  cpu_tick: 'cpu_tick',
 } as const;

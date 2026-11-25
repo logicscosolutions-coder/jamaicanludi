@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyAction, createGame, join, legalMoves, publicGame, type Game } from "../src/index.ts";
+import { applyAction, chooseCpuMove, CPU_TURN_DELAY, createGame, join, legalMoves, publicGame, type Game } from "../src/index.ts";
 
 function playing(count = 4): Game {
   const game = createGame("DEMO", "Player", count, "human", "Jamaica");
@@ -102,4 +102,237 @@ test("rematches retain corner names and reset pieces", () => {
   assert.equal(game.status, "lobby");
   assert.equal(game.players[0].cornerName, "Jamaica");
   assert.deepEqual(game.players[0].pieces, [-1, -1, -1, -1]);
+});
+
+function cpuTable(count = 1) {
+  let game = createGame("CPUTEST", "Host", 2, "host");
+  for (let i = 0; i < count; i++) game = applyAction(game, "host", { type: "add_cpu" });
+  return game;
+}
+
+test("host can optionally add CPUs up to four total, opening seats when needed", () => {
+  let game = cpuTable(3);
+  assert.equal(game.players.length, 4);
+  assert.equal(game.capacity, 4);
+  assert.equal(game.players.filter(p => p.isCpu).length, 3);
+  assert.equal(new Set(game.players.map(p => p.color)).size, 4);
+  assert.equal(new Set(Object.values(game.members)).size, 4);
+  assert.throws(() => applyAction(game, "host", { type: "add_cpu" }), /four/);
+  const cpu = game.players[1];
+  game = applyAction(game, "host", { type: "remove_cpu", playerId: cpu.id });
+  assert.equal(game.players.length, 3);
+  assert.equal(game.members[cpu.id], undefined);
+  game = applyAction(game, "host", { type: "add_cpu" });
+  assert.equal(new Set(game.players.map(p => p.name)).size, 4);
+});
+
+test("CPU management is host-only, lobby-only, and cannot remove humans", () => {
+  const game = cpuTable();
+  game.capacity = 4;
+  join(game, "Friend", "friend");
+  for (const type of ["add_cpu", "remove_cpu"]) {
+    assert.throws(() => applyAction(game, "outsider", { type, playerId: game.players[1].id }), /Join/);
+    assert.throws(() => applyAction(game, "friend", { type, playerId: game.players[1].id }), /Only the host/);
+  }
+  assert.throws(() => applyAction(game, "host", { type: "remove_cpu", playerId: game.hostId }), /Choose a CPU/);
+  assert.throws(() => applyAction(game, "host", { type: "remove_cpu" }), /Choose a CPU/);
+  applyAction(game, "host", { type: "start" });
+  assert.throws(() => applyAction(game, "host", { type: "add_cpu" }), /before/);
+  assert.throws(() => applyAction(game, "host", { type: "remove_cpu", playerId: game.players[1].id }), /before/);
+});
+
+test("one human can start with CPUs; public snapshots never expose CPU identities or timers", () => {
+  const game = cpuTable(3);
+  applyAction(game, "host", { type: "start" }, 1000);
+  assert.equal(game.status, "playing");
+  assert.equal(game.trackLength, 52);
+  assert.equal(game.hostId, game.players[0].id);
+  assert.ok(game.players.every(p => p.pieces.every(v => v === -1)));
+  game.turnIndex = 1;
+  game.cpuNextActionAt = 2000;
+  const state = publicGame(game, "host");
+  assert.equal(state.players[1].isCpu, true);
+  assert.equal(state.meId, game.players[0].id);
+  assert.deepEqual(state.legalMoves, []);
+  for (const key of ["members", "departed", "cpuNextActionAt"]) assert.ok(!(key in state));
+  assert.throws(() => applyAction(game, "host", { type: "roll" }), /Wait for your turn/);
+});
+
+test("CPU ticks use real dice and enforce a saved deadline across clients and reloads", () => {
+  let game = cpuTable();
+  applyAction(game, "host", { type: "start" }, 1000);
+  game.turnIndex = 1;
+  game.cpuNextActionAt = 5000;
+  const before = game.events.map(e => e.id);
+  applyAction(game, "host", { type: "cpu_tick" }, 4999);
+  assert.deepEqual(game.events.map(e => e.id), before);
+  assert.throws(() => applyAction(game, "outsider", { type: "cpu_tick" }, 5000), /Join/);
+  assert.throws(() => applyAction(game, game.members[game.players[1].id], { type: "cpu_tick" }, 5000), /Join/);
+  game = applyAction(game, "host", { type: "cpu_tick", dice: [99, 99], piece: 99 }, 5000);
+  assert.equal(game.dice.length, 2);
+  assert.ok(game.dice.every(v => v >= 1 && v <= 6));
+  const after = game.events.map(e => e.id);
+  game = JSON.parse(JSON.stringify(game)) as Game;
+  applyAction(game, "host", { type: "cpu_tick" }, 5000);
+  applyAction(game, "host", { type: "cpu_tick" }, 5001);
+  assert.deepEqual(game.events.map(e => e.id), after);
+});
+
+test("CPU moves are legal and play returns to the person automatically", () => {
+  let game = cpuTable();
+  applyAction(game, "host", { type: "start" }, 0);
+  game.turnIndex = 1;
+  game.players[1].pieces = [0, -1, -1, -1];
+  game.dice = [2, 3]; game.remainingDice = [0, 1]; game.extraTurn = false;
+  game.cpuNextActionAt = 1000;
+  const selected = chooseCpuMove(game)!;
+  assert.ok(legalMoves(game).some(m => JSON.stringify(m) === JSON.stringify(selected)));
+  game = applyAction(game, "host", { type: "cpu_tick" }, 1000);
+  assert.equal(game.players[1].pieces[0], 5);
+  assert.equal(game.turnIndex, 0);
+  assert.equal(game.cpuNextActionAt, undefined);
+  const events = game.events.map(e => e.id);
+  applyAction(game, "host", { type: "cpu_tick" }, 99999);
+  assert.deepEqual(game.events.map(e => e.id), events);
+});
+
+test("CPU sixes keep the extra turn and ordinary corner edits cannot postpone it", () => {
+  let game = cpuTable();
+  applyAction(game, "host", { type: "start" }, 0);
+  game.turnIndex = 1;
+  game.players[1].pieces = [0, -1, -1, -1];
+  game.dice = [6, 3]; game.remainingDice = [0, 1]; game.extraTurn = true;
+  game.cpuNextActionAt = 1000;
+  applyAction(game, "host", { type: "corner", cornerName: "Kingston" }, 999);
+  assert.equal(game.cpuNextActionAt, 1000);
+  game = applyAction(game, "host", { type: "cpu_tick" }, 1000);
+  assert.equal(game.turnIndex, 1);
+  assert.equal(game.remainingDice.length, 0);
+  assert.equal(game.cpuNextActionAt, 1000 + CPU_TURN_DELAY);
+});
+
+test("CPU can finish with an exact roll and remains available for a rematch", () => {
+  let game = cpuTable();
+  applyAction(game, "host", { type: "start" }, 0);
+  game.turnIndex = 1;
+  const cpuId = game.players[1].id;
+  game.players[1].pieces = [56, 57, 57, 57];
+  game.players[1].homeUnlocked = true;
+  game.dice = [1, 2]; game.remainingDice = [0, 1]; game.extraTurn = false;
+  game.cpuNextActionAt = 1000;
+  game = applyAction(game, "host", { type: "cpu_tick" }, 1000);
+  assert.equal(game.status, "finished");
+  assert.equal(game.winnerId, cpuId);
+  assert.equal(game.cpuNextActionAt, undefined);
+  game = applyAction(game, "host", { type: "rematch" }, 2000);
+  assert.equal(game.status, "lobby");
+  assert.equal(game.players[1].isCpu, true);
+  assert.deepEqual(game.players[1].pieces, [-1, -1, -1, -1]);
+  game = applyAction(game, "host", { type: "remove_cpu", playerId: cpuId });
+  assert.equal(game.players.length, 1);
+});
+
+test("host transfers to a person, not a CPU, and unattended CPU tables stop", () => {
+  let game = cpuTable();
+  game.capacity = 4;
+  join(game, "Friend", "friend");
+  const friend = game.players[2].id;
+  game = applyAction(game, "host", { type: "leave" });
+  assert.equal(game.hostId, friend);
+  applyAction(game, "friend", { type: "remove_cpu", playerId: game.players[0].id });
+  assert.equal(game.players.length, 1);
+
+  game = cpuTable(2);
+  applyAction(game, "host", { type: "start" });
+  game = applyAction(game, "host", { type: "leave" });
+  assert.equal(game.status, "finished");
+  assert.equal(game.hostId, "");
+  assert.equal(game.cpuNextActionAt, undefined);
+
+  game = cpuTable(2);
+  game = applyAction(game, "host", { type: "leave" });
+  assert.equal(game.players.length, 0);
+  join(game, "New host", "new");
+  assert.equal(game.hostId, game.players[0].id);
+});
+
+test("full CPU tables explain how to invite friends; human-only large rooms still work", () => {
+  const game = cpuTable(3);
+  assert.throws(() => join(game, "Friend", "friend"), /remove a CPU/);
+  const large = createGame("LARGE", "Host", 10, "host");
+  for (let i = 1; i < 10; i++) join(large, `Friend ${i}`, `friend-${i}`);
+  applyAction(large, "host", { type: "start" });
+  assert.equal(large.players.length, 10);
+  assert.equal(large.trackLength, 130);
+  assert.ok(large.players.every(p => !p.isCpu));
+});
+
+test("only committed kills emit moments, including kills on each die of a combined move", () => {
+  let game = playing();
+  game.players[0].pieces = [10, -1, -1, -1];
+  game.players[1].pieces = [0, -1, -1, -1]; // global 13
+  game.players[2].pieces = [41, -1, -1, -1]; // global 15
+  game.dice = [3, 2]; game.remainingDice = [0, 1]; game.extraTurn = false;
+  const before = structuredClone(game.events);
+  legalMoves(game);
+  chooseCpuMove(game);
+  assert.deepEqual(game.events, before, "legal-move and CPU searches must not celebrate hypothetical kills");
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0, 1] });
+  const kills = game.events.filter(e => e.kind === "kill");
+  assert.equal(kills.length, 2);
+  assert.deepEqual(kills.map(e => e.targetId), [game.players[1].id, game.players[2].id]);
+  assert.ok(kills.every(e => e.actorId === game.players[0].id && e.piece === 0 && e.text.includes("killed")));
+  assert.equal(game.players[1].pieces[0], -1);
+  assert.equal(game.players[2].pieces[0], -1);
+  assert.equal(publicGame(game, "human").events.filter(e => e.kind === "kill").length, 2);
+});
+
+test("a new shared-track block celebrates once, not when adding a third piece", () => {
+  let game = playing();
+  game.players[0].pieces = [9, 10, 8, -1];
+  game.dice = [1, 2]; game.remainingDice = [0, 1];
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
+  assert.equal(game.events.filter(e => e.kind === "block").length, 1);
+  game = applyAction(game, "human", { type: "move", piece: 2, dice: [1] });
+  assert.equal(game.events.filter(e => e.kind === "block").length, 1);
+  assert.equal(game.players[0].pieces.filter(v => v === 10).length, 3);
+});
+
+test("entrance blocks announce the block once and still unlock home", () => {
+  let game = playing();
+  game.players[0].pieces = [51, 50, -1, -1];
+  game.dice = [1, 2]; game.remainingDice = [0, 1];
+  game = applyAction(game, "human", { type: "move", piece: 1, dice: [0] });
+  assert.equal(game.players[0].homeUnlocked, true);
+  assert.equal(game.events.filter(e => e.kind === "block").length, 1);
+  assert.ok(game.events.some(e => e.text.includes("home gate is unlocked")));
+});
+
+test("Heaven means the exact finish, not entering or stacking in the home lane", () => {
+  let game = playing();
+  game.players[0].pieces = [51, 52, -1, -1];
+  game.players[0].homeUnlocked = true;
+  game.dice = [1, 1]; game.remainingDice = [0, 1];
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
+  assert.equal(game.players[0].pieces[0], 52);
+  assert.equal(game.events.filter(e => e.kind).length, 0);
+  game.dice = [5, 2]; game.remainingDice = [0];
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
+  const heaven = game.events.filter(e => e.kind === "heaven");
+  assert.equal(heaven.length, 1);
+  assert.equal(heaven[0].actorId, game.players[0].id);
+  assert.equal(heaven[0].piece, 0);
+  assert.ok(heaven[0].text.includes("Heaven at the Jamaican flag"));
+  assert.equal(game.events.filter(e => e.kind === "win").length, 0);
+});
+
+test("the fourth piece records Heaven and a single winner moment", () => {
+  let game = playing();
+  game.players[0].pieces = [56, 57, 57, 57];
+  game.players[0].homeUnlocked = true;
+  game.dice = [1, 2]; game.remainingDice = [0, 1];
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
+  assert.equal(game.status, "finished");
+  assert.equal(game.events.filter(e => e.kind === "heaven").length, 1);
+  assert.equal(game.events.filter(e => e.kind === "win").length, 1);
 });

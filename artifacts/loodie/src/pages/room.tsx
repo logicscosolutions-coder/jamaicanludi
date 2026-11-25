@@ -9,6 +9,7 @@ import { JoinForm } from '@/components/room/join-form';
 import { Lobby } from '@/components/room/lobby';
 import { GameView } from '@/components/room/game-view';
 import { errorMessage, errorStatus } from '@/lib/game';
+import { useCpuTurns } from '@/hooks/use-cpu-turns';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -18,6 +19,7 @@ export default function RoomPage() {
   const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1 } });
   const action = useRoomAction();
   const [actionError, setActionError] = useState<string | null>(null);
+  const cpuError = useCpuTurns(code, roomQ.data);
   const mutateRef = action.mutateAsync;
 
   useEffect(() => {
@@ -106,7 +108,7 @@ export default function RoomPage() {
 
   return (
     <Shell>
-      <GameView room={room} act={act} busy={action.isPending} error={actionError} onLeave={leave} stale={roomQ.isError} />
+      <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError} />
     </Shell>
   );
 }

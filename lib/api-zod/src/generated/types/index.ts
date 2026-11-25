@@ -9,6 +9,7 @@
 export * from './actionInput';
 export * from './actionInputType';
 export * from './gameEvent';
+export * from './gameEventKind';
 export * from './healthStatus';
 export * from './legalMove';
 export * from './player';

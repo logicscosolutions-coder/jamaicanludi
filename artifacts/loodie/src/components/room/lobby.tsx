@@ -1,4 +1,4 @@
-import { Copy, Crown, Link2, Loader2, LogOut, Play } from 'lucide-react';
+import { Bot, Copy, Crown, Link2, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
@@ -23,6 +23,9 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
   const { toast } = useToast();
   const isHost = room.meId === room.hostId;
   const canStart = room.players.length >= 2;
+  const cpuCount = room.players.filter(p => p.isCpu).length;
+  const canAddCpu = isHost && room.status === 'lobby' && room.players.length < 4;
+  const opensSeat = room.players.length >= room.capacity;
   const expanded = room.capacity > 4 || room.players.length > 4;
 
   const copy = async (text: string, what: string) => {
@@ -92,16 +95,21 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
                   </span>
                   <span className="flex-1 min-w-0"><span className="font-bold block truncate">{p.name}</span><CornerTag player={p} /></span>
                   <span className="font-mono text-[11px] uppercase text-foreground/55">{c.label}</span>
+                  {p.isCpu && <span className="jm-cpu-badge" aria-label="Computer player, takes automatic turns" data-testid={`badge-cpu-${p.id}`}><Bot size={12} aria-hidden="true" /> CPU</span>}
                   {p.id === room.hostId && <Crown className="w-4 h-4 text-[#b88a00]" aria-label="Host" />}
                   {p.id === room.meId && <span className="rounded-full bg-[#0f8a43] text-[#fff6e6] text-[10px] font-bold px-2 py-0.5">YOU</span>}
+                  {isHost && p.isCpu && room.status === 'lobby' && <button type="button" className="jm-cpu-remove" disabled={busy} onClick={() => act({ type: 'remove_cpu', playerId: p.id })} aria-label={`Remove computer player ${p.name}`} data-testid={`button-remove-cpu-${p.id}`}><X size={15} /></button>}
                 </li>
               );
             })}
           </ul>
-        </div>
-
-        <div className="rounded-2xl bg-card sticker p-5" data-testid="panel-corner">
-          <CornerEditor room={room} act={act} busy={busy} />
+          {isHost && (canAddCpu || cpuCount > 0) && <div className="jm-cpu-panel" data-testid="panel-cpu">
+            {canAddCpu ? <button type="button" className="jm-cpu-add" disabled={busy} onClick={() => act({ type: 'add_cpu' })} data-testid="button-add-cpu">
+              <Plus size={16} aria-hidden="true" /> Add computer player{opensSeat ? ' (opens an extra seat)' : ''}
+            </button> : <p className="font-semibold">Your computer players are ready.</p>}
+            <p>Optional. Computers take their turns automatically. Remove them before starting if friends join.</p>
+          </div>}
+          {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
         </div>
 
         {error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}
@@ -109,13 +117,17 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
         {isHost ? (
           <PaintButton tone="green" className="w-full text-lg py-4" disabled={!canStart || busy} onClick={() => act({ type: 'start' })} data-testid="button-start">
             {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-            {canStart ? `Start with ${room.players.length} players` : 'Waiting for at least one more'}
+            {canStart ? `Start with ${room.players.length} players` : 'Invite a friend or add a computer'}
           </PaintButton>
         ) : (
           <div className="rounded-xl border-2 border-dashed border-foreground/30 p-4 text-center text-sm font-semibold text-foreground/70" data-testid="text-waiting-host">
             Waiting for the host to start. Everyone rolls one die for first turn.
           </div>
         )}
+
+        <div className="rounded-2xl bg-card sticker p-5" data-testid="panel-corner">
+          <CornerEditor room={room} act={act} busy={busy} />
+        </div>
 
         <button onClick={onLeave} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground/60 hover:text-[#d9342b] py-2" data-testid="button-leave-lobby">
           <LogOut className="w-4 h-4" /> Leave room

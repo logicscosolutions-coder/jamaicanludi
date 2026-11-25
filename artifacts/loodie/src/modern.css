@@ -178,3 +178,14 @@ body::before { display:none; }
 .jl-modern .jm-move-target:focus-visible { outline:none; }
 .jl-modern .jm-move-target:hover circle, .jl-modern .jm-move-target:focus-visible circle { fill:#ffe299; stroke:#163b30; stroke-width:5; }
 .jl-modern .jm-move-target text { pointer-events:none; font-family:'Space Mono',monospace; }
+.jl-modern .jm-3d-options { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin:-4px 2px 10px; font-size:12px; color:#375a48; }
+.jl-modern .jm-3d-options label { display:flex; align-items:center; gap:7px; font-weight:700; cursor:pointer; }
+.jl-modern .jm-3d-options input { accent-color:#176a4b; width:16px; height:16px; }
+.jl-modern .jm-3d-options button { padding:7px 12px; background:#fffdf5; border:1px solid #bdccbb; border-radius:9px; font-weight:700; }
+
+.jl-modern .jm-cpu-badge { display:inline-flex; align-items:center; gap:3px; padding:2px 7px; border-radius:99px; background:#163b30; color:#f2bd54; font:700 10px 'Space Mono',monospace; vertical-align:middle; }
+.jl-modern .jm-cpu-remove { display:grid; place-items:center; width:36px; height:36px; border:1px solid #edc3b8; border-radius:10px; background:#fdebe5; color:#9e1f18; }
+.jl-modern .jm-cpu-remove:disabled, .jl-modern .jm-cpu-add:disabled { opacity:.5; cursor:wait; }
+.jl-modern .jm-cpu-panel { margin-top:12px; padding-top:12px; border-top:1px solid #d9e0d4; font-size:12px; color:#587069; }
+.jl-modern .jm-cpu-panel p { margin:6px 0 0; }
+.jl-modern .jm-cpu-add { display:flex; width:100%; min-height:44px; align-items:center; justify-content:center; gap:6px; border:1px dashed #156a4b; border-radius:12px; background:#eef4e6; color:#156a4b; font-size:13px; font-weight:800; }

@@ -18,10 +18,16 @@ const PALETTE: Record<string, { fill: string; ink: string; label: string }> = {
   maroon: { fill: '#7d1f2a', ink: '#fff6e6', label: 'Maroon' },
 };
 
+const DIGITAL_COLOR_NAMES: Record<string, string> = {
+  '#e2493d': 'Red', '#e8b936': 'Gold', '#22965d': 'Green', '#3480ce': 'Blue',
+  '#a16bd5': 'Purple', '#ef843e': 'Orange', '#d359a1': 'Pink', '#34a8ab': 'Teal',
+  '#8d9b36': 'Lime', '#7958c6': 'Violet',
+};
+
 export function colorOf(color: string) {
   const key = color.toLowerCase().trim();
   if (PALETTE[key]) return PALETTE[key];
-  return { fill: color, ink: '#1a1410', label: color.charAt(0).toUpperCase() + color.slice(1) };
+  return { fill: color, ink: '#1a1410', label: DIGITAL_COLOR_NAMES[key] ?? color.charAt(0).toUpperCase() + color.slice(1) };
 }
 
 export function errorMessage(err: unknown): string {

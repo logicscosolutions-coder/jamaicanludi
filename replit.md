@@ -35,20 +35,25 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - No account signup is required. A server-generated, HTTP-only guest cookie grants access to a participant seat. Only its hash is stored in room state; never expose membership hashes to clients.
 - Persist every room action under a database row lock so simultaneous players cannot overwrite each other.
 - Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
+- Optional CPUs use the same authoritative rules as humans. Seated clients request CPU ticks; persisted deadlines and row locks allow only one paced CPU action across multiple clients. CPU identities and deadlines stay private, and hosts must always be human.
 - Digital adaptation: once a player forms a block at their home entrance, home stays unlocked. Two selected dice are resolved in order, with intermediate captures and blocks applied.
 - Online dice always land on the board; the physical off-board forfeit rule is not simulated.
 - Solo practice uses the same rules engine as multiplayer but stays isolated in the browser. Practice positions may begin mid-game; never let practice state or practice dice update an online room.
+- Kill, Block, Heaven, and win celebrations use structured events from committed engine moves, never hypothetical legal-move searches. Effects are cosmetic, ignore historical events on join/reload, and leave the board tappable.
 - Corner names are optional and separate from player names; blank corner names fall back to the player's name. Only the participant can edit their own corner.
 
 ## Product
 
-Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
+Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. With fewer than four players, the host can optionally add CPUs (opening a seat if necessary) up to four total; one person plus CPUs can start. CPUs can be removed by the host before starting. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
 
 ## User preferences
 - The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
 - Players sometimes name their corners after countries or whatever comes to mind; the user wants that personal naming tradition supported online.
 - The user wants direct board interaction without reading or scrolling between pieces and a move list. Keep dice controls beside the board and show tappable destinations for the selected piece.
+- The user wants a real-game feel but found the on-board 3D dice too big: keep dice in the small control bar above the board, not over the playing surface.
+- The user approved this direction and wants a more user-friendly game, with the choice to add computers/CPUs when fewer than four players are present. Computers must remain optional.
+- Back home, the user calls sending an opponent's piece back to base a "kill" and reaching the Jamaican flag "Heaven"; they want Kill, Block, and Heaven moments to feel epic without obstructing play.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.

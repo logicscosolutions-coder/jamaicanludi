@@ -9,6 +9,7 @@ import type { ActionInputType } from './actionInputType';
 
 export interface ActionInput {
   type: ActionInputType;
+  playerId?: string;
   /** @maxLength 24 */
   cornerName?: string;
   /**

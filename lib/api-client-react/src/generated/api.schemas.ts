@@ -40,10 +40,14 @@ export const ActionInputType = {
   leave: 'leave',
   rematch: 'rematch',
   corner: 'corner',
+  add_cpu: 'add_cpu',
+  remove_cpu: 'remove_cpu',
+  cpu_tick: 'cpu_tick',
 } as const;
 
 export interface ActionInput {
   type: ActionInputType;
+  playerId?: string;
   /** @maxLength 24 */
   cornerName?: string;
   /**
@@ -66,6 +70,7 @@ export interface Player {
   color: string;
   pieces: number[];
   homeUnlocked: boolean;
+  isCpu?: boolean;
 }
 
 export interface LegalMove {
@@ -74,9 +79,27 @@ export interface LegalMove {
   destination: number;
 }
 
+export type GameEventKind = typeof GameEventKind[keyof typeof GameEventKind];
+
+
+export const GameEventKind = {
+  kill: 'kill',
+  block: 'block',
+  heaven: 'heaven',
+  win: 'win',
+} as const;
+
 export interface GameEvent {
   id: string;
   text: string;
+  kind?: GameEventKind;
+  actorId?: string;
+  targetId?: string;
+  /**
+     * @minimum 0
+     * @maximum 3
+     */
+  piece?: number;
 }
 
 export type RoomStatus = typeof RoomStatus[keyof typeof RoomStatus];

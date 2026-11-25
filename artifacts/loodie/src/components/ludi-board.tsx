@@ -10,6 +10,7 @@ export interface BoardPlayer {
   color: string;
   pieces: number[];
   cornerName?: string;
+  homeUnlocked?: boolean;
 }
 
 interface Props {
@@ -22,6 +23,7 @@ interface Props {
   onDestinationClick?: (progress: number) => void;
   onDestinationHover?: (progress: number | null) => void;
   currentSeat?: number | null;
+  homeGuideSeat?: number;
   className?: string;
 }
 
@@ -31,7 +33,7 @@ const PALE = '#f2ead3';
 const GOLD = '#e8b952';
 const CENTER_STRIPE = '#17724f';
 
-export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, className }: Props) {
+export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, homeGuideSeat, className }: Props) {
   const svgId = useId().replace(/:/g, '');
   const prefersReducedMotion = useReducedMotion();
   const count = Math.max(2, players.length);
@@ -70,6 +72,12 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     return owner === undefined ? null : colorOf(players[owner].color).fill;
   };
   const seatColor = (seat: number) => colorOf(players[seat]?.color ?? 'green').fill;
+  const homeGuide = homeGuideSeat !== undefined && players[homeGuideSeat] ? {
+    gate: piecePoint(layout, homeGuideSeat, count, 0, layout.trackLength - 1),
+    lane: piecePoint(layout, homeGuideSeat, count, 0, layout.trackLength),
+    color: seatColor(homeGuideSeat),
+    unlocked: players[homeGuideSeat].homeUnlocked,
+  } : null;
   const flag = (size: number) => {
     const half = size / 2;
     return <g>
@@ -213,6 +221,15 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       const point = piecePoint(layout, highlight.seat, count, 0, highlight.progress);
       return <circle key={`highlight-${i}`} cx={point.x} cy={point.y} r={radius * 1.45} fill="none" stroke={GOLD} strokeWidth="4" strokeDasharray="7 5" />;
     })}
+    {homeGuide && <g
+      transform={`translate(${homeGuide.gate.x} ${homeGuide.gate.y}) rotate(${Math.atan2(homeGuide.lane.y - homeGuide.gate.y, homeGuide.lane.x - homeGuide.gate.x) * 180 / Math.PI})`}
+      pointerEvents="none" role="img" aria-label={homeGuide.unlocked ? 'Your Heaven entrance is unlocked. Follow this lane to the flag with an exact finish.' : 'Your white entrance to Heaven. Form a block here to unlock your lane.'}
+      data-testid="marker-home-entrance">
+      <rect x={-layout.cell * .45} y={-layout.cell * .45} width={layout.cell * .9} height={layout.cell * .9}
+        rx={layout.cell * .12} fill={PALE} stroke={homeGuide.color} strokeWidth="4" />
+      <path d={`M${-layout.cell * .22} 0 H${layout.cell * .22} M0 ${-layout.cell * .2} L${layout.cell * .22} 0 L0 ${layout.cell * .2}`}
+        fill="none" stroke={homeGuide.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </g>}
     {tokens.map((token) => {
       const color = colorOf(players[token.seat].color);
       const isSelected = selected?.seat === token.seat && selected.piece === token.piece;

@@ -45,7 +45,10 @@ function classic(): BoardLayout {
   const C = 40;
   const size = 600;
   const c = (col: number, row: number): Pt => ({ x: (col + 0.5) * C, y: (row + 0.5) * C });
-  const track = CLASSIC_PATH.map(([a, b]) => c(a, b));
+  // Start immediately after the white entrance, so relative step 51 ends
+  // ON that entrance and step 52 goes straight into this player's home lane.
+  // This rotates only drawing coordinates; saved progress and rules stay intact.
+  const track = [...CLASSIC_PATH.slice(-1), ...CLASSIC_PATH.slice(0, -1)].map(([a, b]) => c(a, b));
   const lanes: Pt[][] = [];
   const bases: Pt[][] = [];
   const baseCenters: Pt[] = [];

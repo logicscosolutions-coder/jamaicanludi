@@ -14,4 +14,5 @@ export interface Player {
   color: string;
   pieces: number[];
   homeUnlocked: boolean;
+  isCpu?: boolean;
 }

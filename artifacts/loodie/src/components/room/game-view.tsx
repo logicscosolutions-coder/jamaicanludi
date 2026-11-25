@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Eye, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
+import { Bot, Eye, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
 import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote } from '@/components/paint';
@@ -11,6 +11,10 @@ import { describeProgress } from '@/lib/board';
 import { colorOf, piecesHome } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { groupBoardMoves } from '@/lib/board-moves';
+import { BoardDice3D } from '@/components/board-dice-3d';
+import { MomentBoardEffect, MomentNotice, MomentPreviewTools, momentAnnouncement } from '@/components/game-moments';
+import { useGameMoments } from '@/hooks/use-game-moments';
+import type { MomentKind } from '@/lib/game-moments';
 
 interface Props {
   room: Room;
@@ -23,9 +27,13 @@ interface Props {
   finishedPanel?: ReactNode;
   leaveLabel?: string;
   rollNote?: string;
+  enable3DPreview?: boolean;
+  allowMomentPreview?: boolean;
+  initialMomentPreview?: MomentKind;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.' }: Props) {
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview }: Props) {
+  const { moment, preview } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const L = room.trackLength;
   const n = room.players.length;
   const mySeat = room.players.findIndex((p) => p.id === room.meId);
@@ -37,6 +45,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const [hover, setHover] = useState<LegalMove | null>(null);
   const [chosenDestination, setChosenDestination] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [show3D, setShow3D] = useState(true);
+  const [replay3D, setReplay3D] = useState(0);
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
@@ -84,6 +94,9 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   return (
     <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 lg:gap-8 pt-3 items-start">
       <div className="lg:sticky lg:top-4">
+        <p className="sr-only" role="status" aria-live="polite" data-testid="status-moment">{momentAnnouncement(moment)}</p>
+        <div className="gm-slot">
+        {moment && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
         <AnimatePresence mode="wait">
           {playing && current && cc && (
             <motion.div
@@ -95,12 +108,13 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
               style={{ background: cc.fill, color: cc.ink }}
               data-testid="banner-turn"
             >
-              <span className="font-display text-xl sm:text-2xl leading-none flex-1 truncate">{myTurn ? 'Your turn.' : `${current.name}'s turn`}</span>
+              <span className="font-display text-xl sm:text-2xl leading-none flex-1 truncate">{myTurn ? 'Your turn.' : current.isCpu ? `${current.name} (computer) is playing` : `${current.name}'s turn`}</span>
               {room.extraTurn && <span className="rounded-full bg-[#1a1410] text-[#f6c218] font-mono text-[11px] uppercase tracking-wider px-2.5 py-1" data-testid="badge-extra-turn">Six! Extra turn</span>}
               <span className="font-mono text-[11px] uppercase opacity-80 hidden sm:inline">{cc.label}</span>
             </motion.div>
           )}
         </AnimatePresence>
+        </div>
 
         {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting}
           selectedPiece={selPiece} choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
@@ -110,6 +124,10 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           onMove={move => void doMove(move)}
           onClear={() => { setSelPiece(null); setChosenDestination(null); setHover(null); }}
         />}
+        {enable3DPreview && playing && <div className="jm-3d-options">
+          <label><input type="checkbox" checked={show3D} onChange={e => setShow3D(e.target.checked)} data-testid="toggle-dice-3d" /> 3D dice preview</label>
+          <button type="button" onClick={() => { setShow3D(true); setSelPiece(null); setChosenDestination(null); setHover(null); setReplay3D(v => v + 1); }} title="Replay the animation only; this does not roll or use dice." data-testid="button-replay-3d">Replay throw</button>
+        </div>}
         {stale && <p role="status" className="mb-2 text-sm font-semibold text-red-700">Connection shaky. Moves are paused until the board reconnects.</p>}
         {error && <div className="mb-3"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
         <div className="relative max-w-[680px] mx-auto">
@@ -127,10 +145,19 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             onDestinationClick={onDestinationClick}
             onDestinationHover={progress => setHover(groups.find(g => g.destination === progress)?.moves[0] ?? null)}
             currentSeat={playing ? room.turnIndex : null}
+            homeGuideSeat={mySeat >= 0 ? mySeat : undefined}
             className="w-full drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]"
           />
+          {enable3DPreview && show3D && playing && <div className="absolute inset-0 pointer-events-none" aria-hidden={selPiece !== null} style={{ visibility: selPiece === null ? 'visible' : 'hidden' }}>
+            <BoardDice3D
+              dice={room.dice.length === 2 ? [room.dice[0], room.dice[1]] : [3, 5]}
+              rollKey={`${lastRollId ?? 'sample'}-${replay3D}`}
+              sample={room.dice.length !== 2}
+            />
+          </div>}
+          {moment && <MomentBoardEffect moment={moment} />}
           {room.status === 'finished' && (
-            <div className="absolute inset-0 grid place-items-center p-4 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
+            <div className="absolute inset-0 z-[4] grid place-items-center p-4 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
               {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
             </div>
           )}
@@ -138,6 +165,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         <p className="mt-2 text-center font-mono text-[11px] text-foreground/55" data-testid="text-board-label">
           {n <= 4 ? 'Traditional board' : `Expanded ${n}-sector board, custom adaptation`} &middot; {L} track squares &middot; play runs clockwise
         </p>
+        {allowMomentPreview && <MomentPreviewTools onPreview={preview} />}
       </div>
 
       <aside className="space-y-4">
@@ -212,13 +240,14 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                     <p className="font-bold truncate text-sm">
                       {p.name}
                       {p.id === room.meId && <span className="ml-1.5 text-[10px] rounded-full bg-[#0f8a43] text-[#fff6e6] px-1.5 py-0.5 align-middle">YOU</span>}
+                      {p.isCpu && <span className="jm-cpu-badge ml-1.5" aria-label="Computer player" data-testid={`badge-game-cpu-${p.id}`}><Bot size={11} aria-hidden="true" /> CPU</span>}
                     </p>
                     <CornerTag player={p} />
                     <p className="font-mono text-[11px] text-foreground/60">
-                      {home}/4 home &middot; {inBase} in base
+                      {home}/4 in Heaven &middot; {inBase} in base
                     </p>
                   </div>
-                  <div className="flex gap-0.5" aria-label={`${home} of 4 pieces home`}>
+                  <div className="flex gap-0.5" aria-label={`${home} of 4 pieces in Heaven`}>
                     {[0, 1, 2, 3].map((k) => (
                       <span key={k} className="w-2 h-4 rounded-sm border border-foreground" style={{ background: k < home ? c.fill : 'transparent' }} />
                     ))}

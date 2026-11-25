@@ -100,7 +100,8 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch, corner] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner, add_cpu, remove_cpu, cpu_tick] }
+        playerId: { type: string }
         cornerName: { type: string, maxLength: 24 }
         piece: { type: integer, minimum: 0, maximum: 3 }
         dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
@@ -114,6 +115,7 @@ components:
         color: { type: string }
         pieces: { type: array, items: { type: integer } }
         homeUnlocked: { type: boolean }
+        isCpu: { type: boolean }
     LegalMove:
       type: object
       required: [piece, dice, destination]
@@ -127,6 +129,10 @@ components:
       properties:
         id: { type: string }
         text: { type: string }
+        kind: { type: string, enum: [kill, block, heaven, win] }
+        actorId: { type: string }
+        targetId: { type: string }
+        piece: { type: integer, minimum: 0, maximum: 3 }
     Room:
       type: object
       required: [code, capacity, status, players, hostId, meId, turnIndex, dice, remainingDice, legalMoves, events, trackLength, winnerId, extraTurn, openingRolls]

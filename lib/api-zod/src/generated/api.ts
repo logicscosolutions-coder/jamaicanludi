@@ -25,6 +25,9 @@ export const CreateRoomBody = zod.object({
 
 export const createRoomResponsePlayersItemCornerNameMax = 24;
 
+export const createRoomResponseEventsItemPieceMin = 0;
+export const createRoomResponseEventsItemPieceMax = 3;
+
 
 
 export const CreateRoomResponse = zod.object({
@@ -39,7 +42,8 @@ export const CreateRoomResponse = zod.object({
   "cornerName": zod.string().max(createRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
-  "homeUnlocked": zod.boolean()
+  "homeUnlocked": zod.boolean(),
+  "isCpu": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -51,7 +55,11 @@ export const CreateRoomResponse = zod.object({
 })),
   "events": zod.array(zod.object({
   "id": zod.string(),
-  "text": zod.string()
+  "text": zod.string(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "actorId": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "piece": zod.int().min(createRoomResponseEventsItemPieceMin).max(createRoomResponseEventsItemPieceMax).optional()
 })),
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
@@ -65,6 +73,9 @@ export const GetRoomParams = zod.object({
 })
 
 export const getRoomResponsePlayersItemCornerNameMax = 24;
+
+export const getRoomResponseEventsItemPieceMin = 0;
+export const getRoomResponseEventsItemPieceMax = 3;
 
 
 
@@ -80,7 +91,8 @@ export const GetRoomResponse = zod.object({
   "cornerName": zod.string().max(getRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
-  "homeUnlocked": zod.boolean()
+  "homeUnlocked": zod.boolean(),
+  "isCpu": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -92,7 +104,11 @@ export const GetRoomResponse = zod.object({
 })),
   "events": zod.array(zod.object({
   "id": zod.string(),
-  "text": zod.string()
+  "text": zod.string(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "actorId": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "piece": zod.int().min(getRoomResponseEventsItemPieceMin).max(getRoomResponseEventsItemPieceMax).optional()
 })),
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
@@ -118,6 +134,9 @@ export const JoinRoomBody = zod.object({
 
 export const joinRoomResponsePlayersItemCornerNameMax = 24;
 
+export const joinRoomResponseEventsItemPieceMin = 0;
+export const joinRoomResponseEventsItemPieceMax = 3;
+
 
 
 export const JoinRoomResponse = zod.object({
@@ -132,7 +151,8 @@ export const JoinRoomResponse = zod.object({
   "cornerName": zod.string().max(joinRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
-  "homeUnlocked": zod.boolean()
+  "homeUnlocked": zod.boolean(),
+  "isCpu": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -144,7 +164,11 @@ export const JoinRoomResponse = zod.object({
 })),
   "events": zod.array(zod.object({
   "id": zod.string(),
-  "text": zod.string()
+  "text": zod.string(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "actorId": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "piece": zod.int().min(joinRoomResponseEventsItemPieceMin).max(joinRoomResponseEventsItemPieceMax).optional()
 })),
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
@@ -168,13 +192,17 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'cpu_tick']),
+  "playerId": zod.string().optional(),
   "cornerName": zod.string().max(roomActionBodyCornerNameMax).optional(),
   "piece": zod.int().min(roomActionBodyPieceMin).max(roomActionBodyPieceMax).optional(),
   "dice": zod.array(zod.int().min(roomActionBodyDiceItemMin).max(roomActionBodyDiceItemMax)).optional()
 })
 
 export const roomActionResponsePlayersItemCornerNameMax = 24;
+
+export const roomActionResponseEventsItemPieceMin = 0;
+export const roomActionResponseEventsItemPieceMax = 3;
 
 
 
@@ -190,7 +218,8 @@ export const RoomActionResponse = zod.object({
   "cornerName": zod.string().max(roomActionResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
-  "homeUnlocked": zod.boolean()
+  "homeUnlocked": zod.boolean(),
+  "isCpu": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -202,7 +231,11 @@ export const RoomActionResponse = zod.object({
 })),
   "events": zod.array(zod.object({
   "id": zod.string(),
-  "text": zod.string()
+  "text": zod.string(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "actorId": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "piece": zod.int().min(roomActionResponseEventsItemPieceMin).max(roomActionResponseEventsItemPieceMax).optional()
 })),
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
