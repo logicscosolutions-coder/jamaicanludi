@@ -12,4 +12,6 @@ export interface PlayerInput {
      * @maxLength 24
      */
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
 }

@@ -47,7 +47,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
   let game: Game | undefined;
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from(randomBytes(6), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
-    const candidate = createGame(code, body.data.name.trim(), body.data.capacity, identity);
+    const candidate = createGame(code, body.data.name.trim(), body.data.capacity, identity, body.data.cornerName);
     const records = await db.insert(roomsTable).values({ code, state: candidate }).onConflictDoNothing().returning({ code: roomsTable.code });
     if (records.length) { game = candidate; break; }
   }
@@ -69,7 +69,7 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   }
   const identity = guest(req, res);
   const game = await mutate(params.code.toUpperCase(), state => {
-    join(state, body.data.name.trim(), identity); return state;
+    join(state, body.data.name.trim(), identity, body.data.cornerName); return state;
   });
   res.json(GetRoomResponse.parse(publicGame(game, identity)));
 });

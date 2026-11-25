@@ -12,6 +12,8 @@ export interface RoomInput {
      * @maxLength 24
      */
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
   /**
      * @minimum 2
      * @maximum 10

@@ -10,6 +10,7 @@ export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
   const join = useJoinRoom();
   const [name, setName] = useState(() => localStorage.getItem('loodie:name') ?? '');
+  const [corner, setCorner] = useState('');
   const [error, setError] = useState<string | null>(null);
   const full = room.players.length >= room.capacity;
   const host = room.players.find((p) => p.id === room.hostId);
@@ -21,7 +22,7 @@ export function JoinForm({ room }: { room: Room }) {
     if (!n) return setError('Type a name so the table knows who you are.');
     localStorage.setItem('loodie:name', n);
     try {
-      const r = await join.mutateAsync({ code: room.code, data: { name: n } });
+      const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined } });
       qc.setQueryData(getGetRoomQueryKey(room.code), r);
     } catch (err) {
       setError(errorMessage(err));
@@ -40,6 +41,7 @@ export function JoinForm({ room }: { room: Room }) {
             <span key={p.id} className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 py-1 text-sm font-semibold">
               <span className="w-3 h-3 rounded-full border border-foreground" style={{ background: colorOf(p.color).fill }} />
               {p.name}
+              {p.cornerName && <span className="font-normal text-foreground/60 truncate max-w-[10rem]" title={p.cornerName}>· {p.cornerName}</span>}
             </span>
           ))}
           <span className="font-mono text-sm text-foreground/60 self-center">
@@ -55,6 +57,11 @@ export function JoinForm({ room }: { room: Room }) {
           <form onSubmit={submit} className="mt-8 rounded-2xl bg-card sticker p-5 max-w-md" data-testid="form-join">
             <Label htmlFor="join-name">Your name</Label>
             <PaintInput id="join-name" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Uncle Desmond" data-testid="input-join-name" autoFocus />
+            <div className="mt-4">
+              <Label htmlFor="join-corner">Corner name <span className="font-normal text-foreground/50">(optional)</span></Label>
+              <PaintInput id="join-corner" value={corner} maxLength={24} onChange={(e) => setCorner(e.target.value)} placeholder="A country, a parish, anything" data-testid="input-join-corner" />
+              <p className="mt-1 text-[11px] text-foreground/50">Shown on your corner of the board. Blank uses your name.</p>
+            </div>
             {error && (
               <div className="mt-3">
                 <ErrorNote testId="text-join-error">{error}</ErrorNote>

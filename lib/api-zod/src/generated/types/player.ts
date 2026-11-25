@@ -9,6 +9,8 @@
 export interface Player {
   id: string;
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
   color: string;
   pieces: number[];
   homeUnlocked: boolean;

@@ -15,4 +15,5 @@ export const ActionInputType = {
   move: 'move',
   leave: 'leave',
   rematch: 'rematch',
+  corner: 'corner',
 } as const;

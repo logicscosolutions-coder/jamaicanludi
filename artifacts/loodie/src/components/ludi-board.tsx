@@ -2,12 +2,14 @@ import { useId, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getLayout, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
+import { cornerLabel, shorten } from '@/components/corner-name';
 
 export interface BoardPlayer {
   id: string;
   name: string;
   color: string;
   pieces: number[];
+  cornerName?: string;
 }
 
 interface Props {
@@ -133,13 +135,14 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
   const expandedSurface = (board: BoardLayout) => {
     const center = board.size / 2;
     const cell = board.cell;
-    const flagRadius = Math.max(70, Math.hypot(board.lanes[0][4].x - center, board.lanes[0][4].y - center) - cell * .9);
+    const baseClearance = Math.min(...board.baseCenters.map(p => Math.hypot(p.x - center, p.y - center))) - cell * 2.1;
+    const flagRadius = Math.max(70, Math.min(baseClearance, Math.hypot(board.lanes[0][4].x - center, board.lanes[0][4].y - center) - cell * .9));
     return <g>
       <circle className="jm-board-trim" cx={center} cy={center} r="496" />
       <circle className="jm-board-bg" cx={center} cy={center} r="477" />
       <circle cx={center} cy={center} r="461" fill="#1d4839" stroke="#35634c" strokeWidth="2" />
       {board.baseCenters.map((base, sector) => <g key={`base-${sector}`}>
-        <circle className="jm-base" cx={base.x} cy={base.y} r={cell * 1.75} fill={ownerColor(sector) ?? '#285545'}
+        <circle className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} cx={base.x} cy={base.y} r={cell * 1.75} fill={ownerColor(sector) ?? '#285545'}
           stroke={active(sector) ? GOLD : '#f2ead3'} strokeOpacity={active(sector) ? 1 : .38} strokeWidth={active(sector) ? 6 : 2} />
         {board.bases[sector].map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={cell * .42}
           fill="#102e25" fillOpacity=".42" stroke="#ffffff20" strokeWidth="1.5" />)}
@@ -168,13 +171,41 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     </g>;
   };
 
-  return <svg viewBox={viewBox} className={`jm-board ${className ?? ''}`} role="group" aria-label={`${count}-player Jamaica Ludi board`} data-testid="board-svg">
+  return <svg viewBox={viewBox} className={`jm-board ${className ?? ''}`} role="group" aria-label={`${count}-player Jamaican Ludi board`} data-testid="board-svg">
     <defs>
       <radialGradient id={`${svgId}-piece-gloss`} cx=".3" cy=".2" r=".85">
         <stop offset="0" stopColor="#fff" stopOpacity=".7" /><stop offset=".45" stopColor="#fff" stopOpacity=".15" /><stop offset="1" stopColor="#112c22" stopOpacity=".28" />
       </radialGradient>
     </defs>
     {layout.kind === 'classic' ? classicSurface(layout) : expandedSurface(layout)}
+    {players.map((player, seat) => {
+      const sector = seatSector(seat, count);
+      const full = cornerLabel(player);
+      const custom = !!player.cornerName?.trim();
+      let x: number; let y: number; let max: number; let font: number;
+      if (layout.kind === 'classic') {
+        const b = layout.bases[sector];
+        x = (b[0].x + b[1].x + b[2].x + b[3].x) / 4;
+        y = Math.min(...b.map((p) => p.y)) - layout.cell * 1.02;
+        max = 22; font = 14;
+      } else {
+        const c = layout.baseCenters[sector];
+        const half = layout.size / 2;
+        const d = Math.hypot(c.x - half, c.y - half) || 1;
+        const pull = layout.cell * 2.55;
+        x = c.x - ((c.x - half) / d) * pull;
+        y = c.y - ((c.y - half) / d) * pull;
+        max = layout.sectors > 7 ? 12 : 16; font = layout.sectors > 7 ? 15 : 17;
+      }
+      const text = shorten(full, max);
+      const w = Math.max(56, text.length * font * .6 + 22);
+      const h = font + 12;
+      return <g key={`corner-${player.id}`} className="jm-corner-label" transform={`translate(${x} ${y})`} data-testid={`label-corner-${seat}`}>
+        <title>{custom ? `${full} (${player.name})` : full}</title>
+        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={h / 2} fill="#fffaea" fillOpacity={custom ? .94 : .8} stroke={active(sector) ? GOLD : DARK} strokeWidth={active(sector) ? 3 : 1.5} />
+        <text textAnchor="middle" dominantBaseline="central" fontSize={font} fontWeight={custom ? 800 : 700} fill={DARK} style={{ fontFamily: "'Bricolage Grotesque', sans-serif" }}>{text}</text>
+      </g>;
+    })}
     {highlights.map((highlight, i) => {
       const point = piecePoint(layout, highlight.seat, count, 0, highlight.progress);
       return <circle key={`highlight-${i}`} cx={point.x} cy={point.y} r={radius * 1.45} fill="none" stroke={GOLD} strokeWidth="4" strokeDasharray="7 5" />;

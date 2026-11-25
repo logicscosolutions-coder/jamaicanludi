@@ -6,7 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 const COLORS = ['#0f8a43', '#f6c218', '#d9342b', '#1f6fd1'];
 
 const RULES: { title: string; body: string[]; note?: string }[] = [
-  { title: 'Choose a colour', body: ['Choose a color and place your playing pieces in the starting section for your color.'], note: 'Jamaica Ludi seats you with your own colour and base automatically.' },
+  { title: 'Choose a colour', body: ['Choose a color and place your playing pieces in the starting section for your color.'], note: 'Jamaican Ludi seats you with your own colour and base automatically.' },
   { title: 'Who goes first', body: ['Players take turns in a clockwise order to roll one die to see who goes first. The highest number wins the advantage.'], note: 'Ties roll again. You can see the opening rolls during the game.' },
   {
     title: 'Dice on the board',
@@ -48,7 +48,7 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
 
 export default function RulesPage() {
   useEffect(() => {
-    document.title = 'Jamaican Ludi rules | Jamaica Ludi';
+    document.title = 'Rules | Jamaican Ludi';
   }, []);
   return (
     <div className="min-h-[100dvh]">
@@ -61,7 +61,7 @@ export default function RulesPage() {
             This game is played by 2, 3, or 4 players, with a game board, 4 markers or pieces per player, and a set of two dice.
           </p>
           <p className="mt-3 text-sm text-foreground/60 border-l-4 border-[#1f6fd1] pl-3">
-            Jamaica Ludi also seats 5 to 10 players on an expanded ring board, one sector per player. That layout is a custom adaptation; the rules
+            Jamaican Ludi also seats 5 to 10 players on an expanded ring board, one sector per player. That layout is a custom adaptation; the rules
             stay the same.
           </p>
         </header>
@@ -82,7 +82,7 @@ export default function RulesPage() {
                     {b}
                   </p>
                 ))}
-                {r.note && <p className="mt-3 inline-block rounded-lg bg-[#f6c218]/35 px-3 py-1.5 text-sm font-semibold">Jamaica Ludi: {r.note}</p>}
+                {r.note && <p className="mt-3 inline-block rounded-lg bg-[#f6c218]/35 px-3 py-1.5 text-sm font-semibold">Jamaican Ludi: {r.note}</p>}
               </div>
             </li>
           ))}

@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { ArrowUpRight, CircleDot, Loader2, Users } from 'lucide-react';
-import { useLocation } from 'wouter';
+import { ArrowUpRight, CircleDot, Dices, Loader2, Users } from 'lucide-react';
+import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
 import { LudiBoard, type BoardPlayer } from '@/components/ludi-board';
@@ -18,6 +18,7 @@ export default function Home() {
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [name, setName] = useState(() => localStorage.getItem('loodie:name') ?? '');
   const [seats, setSeats] = useState(4);
+  const [corner, setCorner] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [boardSize, setBoardSize] = useState(4);
@@ -37,11 +38,12 @@ export default function Home() {
     if (!playerName) { setError('Tell the table your name first.'); return; }
     const code = inviteCode.trim().toUpperCase();
     if (mode === 'join' && !code) { setError('Enter the room code your friend sent.'); return; }
+    const cornerName = corner.trim();
     localStorage.setItem('loodie:name', playerName);
     try {
       const room = mode === 'create'
-        ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats } })
-        : await joinRoom.mutateAsync({ code, data: { name: playerName } });
+        ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats, cornerName: cornerName || undefined } })
+        : await joinRoom.mutateAsync({ code, data: { name: playerName, cornerName: cornerName || undefined } });
       queryClient.setQueryData(getGetRoomQueryKey(room.code), room);
       navigate(`/room/${room.code}`);
     } catch (err) {
@@ -72,6 +74,11 @@ export default function Home() {
           <p className="jm-eyebrow">Roll in together</p>
           <h1 className="jm-title">Good times.<span>Good company.</span></h1>
           <p className="jm-deck">Pull up a seat for a round of Ludi. Make a private room, share the code, and let the family talk get lively.</p>
+          <Link href="/demo" className="jm-try" data-testid="link-try-demo">
+            <span className="jm-try-icon" aria-hidden="true"><Dices size={18} /></span>
+            <span className="jm-try-copy"><strong>Try gameplay solo</strong><span>Practice table against three computer players. No room needed.</span></span>
+            <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
           <div className="jm-mode-switch" role="group" aria-label="Choose room action">
             <button type="button" disabled={busy} data-testid="tab-create" aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setError(''); }}>Create a room</button>
             <button type="button" disabled={busy} data-testid="tab-join" aria-pressed={mode === 'join'} onClick={() => { setMode('join'); setError(''); }}>Join a room</button>
@@ -80,6 +87,10 @@ export default function Home() {
             <label className="jm-field">
               <span className="jm-label">Your name</span>
               <input className="jm-control" data-testid="input-name" autoComplete="nickname" value={name} onChange={(event) => setName(event.target.value)} placeholder="What should we call you?" maxLength={24} disabled={busy} required />
+            </label>
+            <label className="jm-field">
+              <span className="jm-label">Corner name <span>Optional · {corner.length}/24</span></span>
+              <input className="jm-control" data-testid="input-corner" autoComplete="off" value={corner} onChange={(event) => setCorner(event.target.value)} placeholder="Jamaica, Brazil, Uncle's verandah..." maxLength={24} disabled={busy} />
             </label>
             {mode === 'create' ? <div className="jm-form-row">
               <label className="jm-field">
@@ -112,7 +123,7 @@ export default function Home() {
           </label>
         </section>
       </main>
-      <footer className="jm-footer"><span><strong>Jamaica Ludi</strong> · Pass the good times around.</span><span>2–10 players · Private rooms</span></footer>
+      <footer className="jm-footer"><span><strong>Jamaican Ludi</strong> · Pass the good times around.</span><span>2–10 players · Private rooms</span></footer>
     </div>
   </div>;
 }

@@ -10,6 +10,8 @@ import * as zod from 'zod';
 
 export const createRoomBodyNameMax = 24;
 
+export const createRoomBodyCornerNameMax = 24;
+
 export const createRoomBodyCapacityMin = 2;
 export const createRoomBodyCapacityMax = 10;
 
@@ -17,8 +19,13 @@ export const createRoomBodyCapacityMax = 10;
 
 export const CreateRoomBody = zod.object({
   "name": zod.string().min(1).max(createRoomBodyNameMax),
+  "cornerName": zod.string().max(createRoomBodyCornerNameMax).optional(),
   "capacity": zod.int().min(createRoomBodyCapacityMin).max(createRoomBodyCapacityMax)
 })
+
+export const createRoomResponsePlayersItemCornerNameMax = 24;
+
+
 
 export const CreateRoomResponse = zod.object({
   "code": zod.string(),
@@ -29,6 +36,7 @@ export const CreateRoomResponse = zod.object({
   "players": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "cornerName": zod.string().max(createRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean()
@@ -56,6 +64,10 @@ export const GetRoomParams = zod.object({
   "code": zod.coerce.string()
 })
 
+export const getRoomResponsePlayersItemCornerNameMax = 24;
+
+
+
 export const GetRoomResponse = zod.object({
   "code": zod.string(),
   "capacity": zod.int(),
@@ -65,6 +77,7 @@ export const GetRoomResponse = zod.object({
   "players": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "cornerName": zod.string().max(getRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean()
@@ -94,11 +107,18 @@ export const JoinRoomParams = zod.object({
 
 export const joinRoomBodyNameMax = 24;
 
+export const joinRoomBodyCornerNameMax = 24;
+
 
 
 export const JoinRoomBody = zod.object({
-  "name": zod.string().min(1).max(joinRoomBodyNameMax)
+  "name": zod.string().min(1).max(joinRoomBodyNameMax),
+  "cornerName": zod.string().max(joinRoomBodyCornerNameMax).optional()
 })
+
+export const joinRoomResponsePlayersItemCornerNameMax = 24;
+
+
 
 export const JoinRoomResponse = zod.object({
   "code": zod.string(),
@@ -109,6 +129,7 @@ export const JoinRoomResponse = zod.object({
   "players": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "cornerName": zod.string().max(joinRoomResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean()
@@ -136,6 +157,8 @@ export const RoomActionParams = zod.object({
   "code": zod.coerce.string()
 })
 
+export const roomActionBodyCornerNameMax = 24;
+
 export const roomActionBodyPieceMin = 0;
 export const roomActionBodyPieceMax = 3;
 
@@ -145,10 +168,15 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner']),
+  "cornerName": zod.string().max(roomActionBodyCornerNameMax).optional(),
   "piece": zod.int().min(roomActionBodyPieceMin).max(roomActionBodyPieceMax).optional(),
   "dice": zod.array(zod.int().min(roomActionBodyDiceItemMin).max(roomActionBodyDiceItemMax)).optional()
 })
+
+export const roomActionResponsePlayersItemCornerNameMax = 24;
+
+
 
 export const RoomActionResponse = zod.object({
   "code": zod.string(),
@@ -159,6 +187,7 @@ export const RoomActionResponse = zod.object({
   "players": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
+  "cornerName": zod.string().max(roomActionResponsePlayersItemCornerNameMax).optional(),
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean()

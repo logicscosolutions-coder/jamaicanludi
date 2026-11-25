@@ -88,17 +88,20 @@ components:
       required: [name]
       properties:
         name: { type: string, minLength: 1, maxLength: 24 }
+        cornerName: { type: string, maxLength: 24 }
     RoomInput:
       type: object
       required: [name, capacity]
       properties:
         name: { type: string, minLength: 1, maxLength: 24 }
+        cornerName: { type: string, maxLength: 24 }
         capacity: { type: integer, minimum: 2, maximum: 10 }
     ActionInput:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner] }
+        cornerName: { type: string, maxLength: 24 }
         piece: { type: integer, minimum: 0, maximum: 3 }
         dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
     Player:
@@ -107,6 +110,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
+        cornerName: { type: string, maxLength: 24 }
         color: { type: string }
         pieces: { type: array, items: { type: integer } }
         homeUnlocked: { type: boolean }

@@ -11,6 +11,8 @@ export interface PlayerInput {
      * @maxLength 24
      */
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
 }
 
 export interface RoomInput {
@@ -19,6 +21,8 @@ export interface RoomInput {
      * @maxLength 24
      */
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
   /**
      * @minimum 2
      * @maximum 10
@@ -35,10 +39,13 @@ export const ActionInputType = {
   move: 'move',
   leave: 'leave',
   rematch: 'rematch',
+  corner: 'corner',
 } as const;
 
 export interface ActionInput {
   type: ActionInputType;
+  /** @maxLength 24 */
+  cornerName?: string;
   /**
      * @minimum 0
      * @maximum 3
@@ -54,6 +61,8 @@ export interface ActionInput {
 export interface Player {
   id: string;
   name: string;
+  /** @maxLength 24 */
+  cornerName?: string;
   color: string;
   pieces: number[];
   homeUnlocked: boolean;

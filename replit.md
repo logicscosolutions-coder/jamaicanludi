@@ -1,4 +1,4 @@
-# Jamaica Ludi
+# Jamaican Ludi
 
 Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite link.
 
@@ -9,6 +9,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
+- `pnpm --filter @workspace/ludi-engine test` — check shared game rules and corner-name permissions
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 
@@ -24,7 +25,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 ## Where things live
 
 - `artifacts/loodie` — mobile-friendly React game, board rendering, lobby, rules.
-- `artifacts/api-server/src/lib/game.ts` — authoritative game engine.
+- `lib/ludi-engine` — shared game rules for authoritative online games and isolated browser practice.
 - `artifacts/api-server/src/routes/rooms.ts` — room invitations and actions.
 - `lib/db/src/schema/rooms.ts` — persistent room snapshots.
 - `lib/api-spec/openapi.yaml` — request/response contracts; regenerate after edits.
@@ -36,13 +37,15 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
 - Digital adaptation: once a player forms a block at their home entrance, home stays unlocked. Two selected dice are resolved in order, with intermediate captures and blocks applied.
 - Online dice always land on the board; the physical off-board forfeit rule is not simulated.
+- Solo practice uses the same rules engine as multiplayer but stays isolated in the browser. Practice positions may begin mid-game; never let practice state or practice dice update an online room.
+- Corner names are optional and separate from player names; blank corner names fall back to the player's name. Only the participant can edit their own corner.
 
 ## Product
 
 Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
 
 ## User preferences
-- The user approved the public name "Jamaica Ludi", replacing "Loodie", and asked for modern, very attractive mobile-game graphics.
+- The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
 - Players sometimes name their corners after countries or whatever comes to mind; the user wants that personal naming tradition supported online.
 

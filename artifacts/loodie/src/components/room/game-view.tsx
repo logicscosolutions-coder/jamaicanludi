@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Dices, Eye, Loader2, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
 import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
@@ -6,6 +6,7 @@ import { LudiBoard } from '@/components/ludi-board';
 import { Die, EmptyDie } from '@/components/dice';
 import { ErrorNote, PaintButton } from '@/components/paint';
 import { WinnerPanel } from '@/components/room/winner-panel';
+import { CornerEditor, CornerTag } from '@/components/corner-name';
 import { describeProgress } from '@/lib/board';
 import { colorOf, piecesHome } from '@/lib/game';
 import { cn } from '@/lib/utils';
@@ -17,9 +18,13 @@ interface Props {
   error: string | null;
   onLeave: () => void;
   stale: boolean;
+  /** Replaces the online winner panel (used by the solo practice table). */
+  finishedPanel?: ReactNode;
+  leaveLabel?: string;
+  rollNote?: string;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.' }: Props) {
   const L = room.trackLength;
   const n = room.players.length;
   const mySeat = room.players.findIndex((p) => p.id === room.meId);
@@ -31,6 +36,8 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
   const [selPiece, setSelPiece] = useState<number | null>(null);
   const [hover, setHover] = useState<LegalMove | null>(null);
   const turnKey = `${room.turnIndex}-${room.dice.join('')}-${room.remainingDice.join('')}-${room.events[room.events.length - 1]?.id ?? ''}`;
+  // Equal consecutive rolls still animate, without re-rolling on a move or rename.
+  const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
 
   useEffect(() => {
     setSelPiece(null);
@@ -89,7 +96,7 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
           />
           {room.status === 'finished' && (
             <div className="absolute inset-0 grid place-items-center p-4 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
-              <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />
+              {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
             </div>
           )}
         </div>
@@ -119,7 +126,8 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
                     <Die
                       key={i}
                       value={v}
-                      rollKey={`${turnKey.split('-').slice(0, 2).join('-')}-${i}`}
+                      rollKey={`${lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}-${i}`}
+                      index={i}
                       used={!room.remainingDice.includes(i)}
                       selected={!!hover && hover.dice.includes(i)}
                       testId={`die-${i}`}
@@ -183,7 +191,7 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
                 </div>
               </div>
             )}
-            <p className="mt-3 text-[11px] text-foreground/50">Online rolls always land on the board, so every roll is valid.</p>
+            <p className="mt-3 text-[11px] text-foreground/50">{rollNote}</p>
           </section>
         )}
 
@@ -205,6 +213,7 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
                       {p.name}
                       {p.id === room.meId && <span className="ml-1.5 text-[10px] rounded-full bg-[#0f8a43] text-[#fff6e6] px-1.5 py-0.5 align-middle">YOU</span>}
                     </p>
+                    <CornerTag player={p} />
                     <p className="font-mono text-[11px] text-foreground/60">
                       {home}/4 home &middot; {inBase} in base
                     </p>
@@ -223,6 +232,12 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
           </ul>
           <p className="mt-2 text-[11px] text-foreground/50">The lock opens once you stack two pieces on the square before your home lane.</p>
         </section>
+
+        {mySeat >= 0 && room.status !== 'finished' && (
+          <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-corner">
+            <CornerEditor room={room} act={act} busy={busy} compact />
+          </section>
+        )}
 
         {room.openingRolls.length > 0 && (
           <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-opening">
@@ -261,7 +276,7 @@ export function GameView({ room, act, busy, error, onLeave, stale }: Props) {
 
         {mySeat >= 0 && room.status !== 'finished' && (
           <button onClick={onLeave} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground/60 hover:text-[#d9342b] py-2" data-testid="button-leave-game">
-            <LogOut className="w-4 h-4" /> Leave game
+            <LogOut className="w-4 h-4" /> {leaveLabel}
           </button>
         )}
       </aside>

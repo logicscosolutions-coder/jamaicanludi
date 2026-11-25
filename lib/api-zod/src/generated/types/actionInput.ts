@@ -9,6 +9,8 @@ import type { ActionInputType } from './actionInputType';
 
 export interface ActionInput {
   type: ActionInputType;
+  /** @maxLength 24 */
+  cornerName?: string;
   /**
      * @minimum 0
      * @maximum 3

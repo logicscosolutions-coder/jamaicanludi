@@ -4,6 +4,7 @@ import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
 import { useToast } from '@/hooks/use-toast';
 import { colorOf } from '@/lib/game';
+import { CornerEditor, CornerTag } from '@/components/corner-name';
 
 interface Props {
   room: Room;
@@ -89,7 +90,7 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
                   <span className="w-8 h-8 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold" style={{ background: c.fill, color: c.ink }}>
                     {p.name.slice(0, 1).toUpperCase()}
                   </span>
-                  <span className="font-bold flex-1 truncate">{p.name}</span>
+                  <span className="flex-1 min-w-0"><span className="font-bold block truncate">{p.name}</span><CornerTag player={p} /></span>
                   <span className="font-mono text-[11px] uppercase text-foreground/55">{c.label}</span>
                   {p.id === room.hostId && <Crown className="w-4 h-4 text-[#b88a00]" aria-label="Host" />}
                   {p.id === room.meId && <span className="rounded-full bg-[#0f8a43] text-[#fff6e6] text-[10px] font-bold px-2 py-0.5">YOU</span>}
@@ -97,6 +98,10 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
               );
             })}
           </ul>
+        </div>
+
+        <div className="rounded-2xl bg-card sticker p-5" data-testid="panel-corner">
+          <CornerEditor room={room} act={act} busy={busy} />
         </div>
 
         {error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}

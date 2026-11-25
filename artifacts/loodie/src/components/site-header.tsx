@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 export function Wordmark({ small }: { small?: boolean }) {
   return (
     <span className={small ? 'text-[19px] font-bold leading-none tracking-tight whitespace-nowrap' : 'text-2xl font-bold leading-none tracking-tight whitespace-nowrap'}>
-      Jamaica Ludi
+      Jamaican Ludi
     </span>
   );
 }

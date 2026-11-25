@@ -16,6 +16,9 @@
   },
   "references": [
     {
+      "path": "../../lib/ludi-engine"
+    },
+    {
       "path": "../../lib/api-client-react"
     }
   ]
