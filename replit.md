@@ -44,6 +44,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 ## User preferences
 - The user approved the public name "Jamaica Ludi", replacing "Loodie", and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
+- Players sometimes name their corners after countries or whatever comes to mind; the user wants that personal naming tradition supported online.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
