@@ -117,8 +117,7 @@ export default function DemoPage() {
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         <div className="jm-demo-banner" data-testid="banner-demo">
           <p>
-            <strong>Solo practice, mid-game setup.</strong> Every player starts with two pieces already on the track and two at base, so you can try moves right away.
-            Dice are rolled by the real game rules. Nothing goes online; reloading or resetting starts fresh.
+            <strong>Solo practice.</strong> Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh.
           </p>
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
@@ -127,7 +126,7 @@ export default function DemoPage() {
               </button>
             ))}
           </div>
-          <button type="button" className="jm-ghost" onClick={() => restart()} data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /> Reset</button>
+          <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>
         </div>
         <GameView
           key={size}

@@ -18,6 +18,9 @@ interface Props {
   selected?: { seat: number; piece: number } | null;
   onPieceClick?: (seat: number, piece: number) => void;
   highlights?: { seat: number; progress: number }[];
+  destinations?: { progress: number; label: string; description: string }[];
+  onDestinationClick?: (progress: number) => void;
+  onDestinationHover?: (progress: number | null) => void;
   currentSeat?: number | null;
   className?: string;
 }
@@ -28,7 +31,7 @@ const PALE = '#f2ead3';
 const GOLD = '#e8b952';
 const CENTER_STRIPE = '#17724f';
 
-export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], currentSeat = null, className }: Props) {
+export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, className }: Props) {
   const svgId = useId().replace(/:/g, '');
   const prefersReducedMotion = useReducedMotion();
   const count = Math.max(2, players.length);
@@ -236,6 +239,29 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         <text className="jm-piece-label" y={radius * .04} fill={color.ink}>{token.piece + 1}</text>
         {isClickable && <circle r={radius * 1.5} fill="transparent" />}
       </motion.g>;
+    })}
+    {selected && destinations.map(destination => {
+      const point = piecePoint(layout, selected.seat, count, selected.piece, destination.progress);
+      return <g key={`destination-${destination.progress}`}
+        transform={`translate(${point.x} ${point.y})`}
+        className="jm-move-target" role="button" tabIndex={0}
+        aria-label={destination.description}
+        data-testid={`destination-${destination.progress}`}
+        onClick={() => onDestinationClick?.(destination.progress)}
+        onPointerEnter={() => onDestinationHover?.(destination.progress)}
+        onPointerLeave={() => onDestinationHover?.(null)}
+        onFocus={() => onDestinationHover?.(destination.progress)}
+        onBlur={() => onDestinationHover?.(null)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onDestinationClick?.(destination.progress);
+          }
+        }}>
+        <title>{destination.description}</title>
+        <circle r={layout.cell * .59} fill="#fff9e6" fillOpacity=".96" stroke={GOLD} strokeWidth="4" />
+        <text textAnchor="middle" dominantBaseline="central" fontSize={layout.cell * (destination.label.length > 2 ? .34 : .46)} fontWeight="900" fill={DARK}>{destination.label}</text>
+      </g>;
     })}
   </svg>;
 }

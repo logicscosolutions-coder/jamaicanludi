@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Dices, Eye, Loader2, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
+import { Eye, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
 import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
-import { Die, EmptyDie } from '@/components/dice';
-import { ErrorNote, PaintButton } from '@/components/paint';
+import { ErrorNote } from '@/components/paint';
+import { MoveControls } from '@/components/room/move-controls';
 import { WinnerPanel } from '@/components/room/winner-panel';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
 import { describeProgress } from '@/lib/board';
 import { colorOf, piecesHome } from '@/lib/game';
 import { cn } from '@/lib/utils';
+import { groupBoardMoves } from '@/lib/board-moves';
 
 interface Props {
   room: Room;
@@ -32,31 +33,48 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const playing = room.status === 'playing';
   const myTurn = playing && mySeat >= 0 && mySeat === room.turnIndex;
   const moves = useMemo(() => (myTurn ? room.legalMoves : []), [myTurn, room.legalMoves]);
-  const canRoll = myTurn && room.remainingDice.length === 0;
   const [selPiece, setSelPiece] = useState<number | null>(null);
   const [hover, setHover] = useState<LegalMove | null>(null);
-  const turnKey = `${room.turnIndex}-${room.dice.join('')}-${room.remainingDice.join('')}-${room.events[room.events.length - 1]?.id ?? ''}`;
+  const [chosenDestination, setChosenDestination] = useState<number | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
+  const turnKey = `${room.meId}-${room.turnIndex}-${lastRollId}-${room.remainingDice.join('')}-${room.players.map(p => p.pieces.join(',')).join(';')}`;
+  const locked = busy || submitting || stale;
 
   useEffect(() => {
     setSelPiece(null);
     setHover(null);
+    setChosenDestination(null);
   }, [turnKey]);
 
-  const clickable = useMemo(() => new Set(moves.map((m) => `${mySeat}:${m.piece}`)), [moves, mySeat]);
+  const clickable = useMemo(() => new Set(locked ? [] : moves.map((m) => `${mySeat}:${m.piece}`)), [moves, mySeat, locked]);
   const shownMoves = selPiece === null ? moves : moves.filter((m) => m.piece === selPiece);
-  const highlights = (hover ? [hover] : selPiece !== null ? shownMoves : []).map((m) => ({ seat: mySeat, progress: m.destination }));
+  const groups = groupBoardMoves(selPiece === null ? [] : shownMoves, room.dice);
+  const highlights = (hover ? [hover] : []).map((m) => ({ seat: mySeat, progress: m.destination }));
 
-  const doMove = (m: LegalMove) => act({ type: 'move', piece: m.piece, dice: m.dice });
+  const submitAction = async (action: ActionInput) => {
+    if (locked || actionLock.current || !myTurn) return;
+    actionLock.current = true;
+    setSubmitting(true);
+    try { await act(action); }
+    finally { actionLock.current = false; setSubmitting(false); }
+  };
+  const doMove = (m: LegalMove) => submitAction({ type: 'move', piece: m.piece, dice: m.dice });
 
   const onPieceClick = (_seat: number, piece: number) => {
-    const opts = moves.filter((m) => m.piece === piece);
-    if (opts.length === 1) {
-      doMove(opts[0]);
-      return;
-    }
+    if (locked || !moves.some(m => m.piece === piece)) return;
+    setChosenDestination(null);
+    setHover(null);
     setSelPiece((s) => (s === piece ? null : piece));
+  };
+  const onDestinationClick = (progress: number) => {
+    if (locked) return;
+    const group = groups.find(g => g.destination === progress);
+    if (!group) return;
+    if (group.moves.length === 1) void doMove(group.moves[0]);
+    else { setChosenDestination(progress); setHover(group.moves[0]); }
   };
 
   const diceLabel = (m: LegalMove) => m.dice.map((i) => room.dice[i]).join(' + ');
@@ -84,6 +102,16 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           )}
         </AnimatePresence>
 
+        {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting}
+          selectedPiece={selPiece} choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
+          rollKey={lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}
+          hoveredDice={hover?.dice}
+          onRoll={() => void submitAction({ type: 'roll' })}
+          onMove={move => void doMove(move)}
+          onClear={() => { setSelPiece(null); setChosenDestination(null); setHover(null); }}
+        />}
+        {stale && <p role="status" className="mb-2 text-sm font-semibold text-red-700">Connection shaky. Moves are paused until the board reconnects.</p>}
+        {error && <div className="mb-3"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
         <div className="relative max-w-[680px] mx-auto">
           <LudiBoard
             players={room.players}
@@ -91,6 +119,13 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             selected={selPiece !== null ? { seat: mySeat, piece: selPiece } : null}
             onPieceClick={onPieceClick}
             highlights={highlights}
+            destinations={locked ? [] : groups.map(group => ({
+              progress: group.destination,
+              label: group.label,
+              description: `Move piece ${(selPiece ?? 0) + 1} to ${describeProgress(group.destination, L).toLowerCase()}, using ${group.label}${group.moves.length > 1 ? ', choose dice order' : ''}`,
+            }))}
+            onDestinationClick={onDestinationClick}
+            onDestinationHover={progress => setHover(groups.find(g => g.destination === progress)?.moves[0] ?? null)}
             currentSeat={playing ? room.turnIndex : null}
             className="w-full drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]"
           />
@@ -118,49 +153,16 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         )}
 
         {playing && (
-          <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-dice">
-            <div className="flex items-center gap-3">
-              <div className="flex gap-3">
-                {room.dice.length ? (
-                  room.dice.map((v, i) => (
-                    <Die
-                      key={i}
-                      value={v}
-                      rollKey={`${lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}-${i}`}
-                      index={i}
-                      used={!room.remainingDice.includes(i)}
-                      selected={!!hover && hover.dice.includes(i)}
-                      testId={`die-${i}`}
-                    />
-                  ))
-                ) : (
-                  <>
-                    <EmptyDie />
-                    <EmptyDie />
-                  </>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                {canRoll ? (
-                  <PaintButton tone="gold" className="w-full text-lg" onClick={() => act({ type: 'roll' })} disabled={busy} data-testid="button-roll">
-                    {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Dices className="w-5 h-5" />} Roll
-                  </PaintButton>
-                ) : myTurn ? (
-                  <p className="text-sm font-semibold">{moves.length ? 'Tap a glowing piece, or pick a move below.' : 'No legal move with these dice.'}</p>
-                ) : (
-                  <p className="text-sm text-foreground/65">Waiting on {current?.name ?? 'the next player'}.</p>
-                )}
-              </div>
-            </div>
-
-            {myTurn && moves.length > 0 && (
+          <details className="rounded-2xl bg-card sticker p-4" data-testid="panel-move-list">
+            <summary className="font-bold cursor-pointer">Move list (optional)</summary>
+            {myTurn && moves.length > 0 ? (
               <div className="mt-4">
                 <div className="flex items-center justify-between mb-2">
                   <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                     {selPiece === null ? 'All your moves' : `Piece ${selPiece + 1}`}
                   </p>
                   {selPiece !== null && (
-                    <button onClick={() => setSelPiece(null)} className="text-xs font-bold underline" data-testid="button-clear-piece">
+                    <button onClick={() => { setSelPiece(null); setChosenDestination(null); setHover(null); }} className="text-xs font-bold underline">
                       Show all
                     </button>
                   )}
@@ -169,7 +171,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                   {shownMoves.map((m, i) => (
                     <button
                       key={`${m.piece}-${m.dice.join('')}-${i}`}
-                      disabled={busy}
+                      disabled={locked}
                       onClick={() => doMove(m)}
                       onMouseEnter={() => setHover(m)}
                       onMouseLeave={() => setHover(null)}
@@ -190,12 +192,10 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                   ))}
                 </div>
               </div>
-            )}
+            ) : <p className="mt-3 text-sm text-foreground/60">{myTurn ? 'Roll the dice to see your legal moves.' : 'Moves appear here on your turn.'}</p>}
             <p className="mt-3 text-[11px] text-foreground/50">{rollNote}</p>
-          </section>
+          </details>
         )}
-
-        {error && <ErrorNote testId="text-game-error">{error}</ErrorNote>}
 
         <section className="rounded-2xl bg-card sticker p-4">
           <h2 className="font-display text-xl">Players</h2>
