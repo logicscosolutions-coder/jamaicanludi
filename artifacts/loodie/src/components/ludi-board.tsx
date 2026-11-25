@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { useId, useMemo } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { getLayout, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
 
@@ -20,279 +20,191 @@ interface Props {
   className?: string;
 }
 
-const INK = '#1a1410';
-const CREAM = '#f4ecd8';
-const G = '#0f8a43';
-const Y = '#f6c218';
-const R = '#d9342b';
-const B = '#1f6fd1';
-const ARM_PALETTES = [
-  [G, Y, B],
-  [R, CREAM, B],
-  [Y, G, R],
-  [B, CREAM, G],
-];
-const RING = [G, Y, R, B, CREAM, Y];
+const COLORS = ['#69b98a', '#f1c65e', '#e57662', '#70a8d5', '#d7c98a', '#b89bd6', '#e5a875', '#7fc5be'];
+const DARK = '#163b30';
+const PALE = '#f2ead3';
+const GOLD = '#e8b952';
+const CENTER_STRIPE = '#17724f';
 
 export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], currentSeat = null, className }: Props) {
-  const n = Math.max(2, players.length);
-  const layout = getLayout(n);
+  const svgId = useId().replace(/:/g, '');
+  const prefersReducedMotion = useReducedMotion();
+  const count = Math.max(2, players.length);
+  const layout = getLayout(count);
   const sectorOwner = useMemo(() => {
-    const m = new Map<number, number>();
-    players.forEach((_, i) => m.set(seatSector(i, n), i));
-    return m;
-  }, [players, n]);
-
+    const map = new Map<number, number>();
+    players.forEach((_, index) => map.set(seatSector(index, count), index));
+    return map;
+  }, [players, count]);
   const tokens = useMemo(() => {
-    const list: { seat: number; piece: number; p: Pt; key: string }[] = [];
-    players.forEach((pl, seat) =>
-      pl.pieces.forEach((prog, piece) => {
-        list.push({ seat, piece, p: piecePoint(layout, seat, n, piece, prog), key: `${seat}:${piece}` });
-      }),
-    );
-    const groups = new Map<string, typeof list>();
-    list.forEach((t) => {
-      const k = `${Math.round(t.p.x)}_${Math.round(t.p.y)}`;
-      groups.set(k, [...(groups.get(k) ?? []), t]);
+    const all: { seat: number; piece: number; point: Pt; key: string }[] = [];
+    players.forEach((player, seat) => player.pieces.forEach((progress, piece) => {
+      all.push({ seat, piece, point: piecePoint(layout, seat, count, piece, progress), key: `${seat}:${piece}` });
+    }));
+    const grouped = new Map<string, typeof all>();
+    all.forEach((token) => {
+      const k = `${Math.round(token.point.x)}:${Math.round(token.point.y)}`;
+      grouped.set(k, [...(grouped.get(k) ?? []), token]);
     });
-    const off = layout.cell * 0.2;
-    groups.forEach((g) => {
-      if (g.length < 2) return;
-      g.forEach((t, i) => {
-        const a = (i / g.length) * Math.PI * 2 - Math.PI / 4;
-        t.p = { x: t.p.x + Math.cos(a) * off, y: t.p.y + Math.sin(a) * off };
+    grouped.forEach((group) => {
+      if (group.length < 2) return;
+      group.forEach((token, i) => {
+        const angle = (i / group.length) * Math.PI * 2 - Math.PI / 4;
+        const offset = layout.cell * .21;
+        token.point = { x: token.point.x + Math.cos(angle) * offset, y: token.point.y + Math.sin(angle) * offset };
       });
     });
-    return list;
-  }, [players, layout, n]);
+    return all;
+  }, [players, layout, count]);
 
-  const pad = layout.kind === 'classic' ? 26 : 0;
-  const vb = `${-pad} ${-pad} ${layout.size + pad * 2} ${layout.size + pad * 2}`;
-  const tokenR = layout.cell * 0.34;
-
-  return (
-    <svg viewBox={vb} className={className} role="img" aria-label="Ludi board" data-testid="board-svg">
-      <defs>
-        <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#e2b578" />
-          <stop offset=".35" stopColor="#c48a4c" />
-          <stop offset=".6" stopColor="#d6a264" />
-          <stop offset="1" stopColor="#9c6230" />
-        </linearGradient>
-        <pattern id="grain" width="60" height="8" patternUnits="userSpaceOnUse">
-          <path d="M0 4 Q15 1 30 4 T60 4" stroke="#7a4a20" strokeOpacity=".18" fill="none" strokeWidth="1.2" />
-        </pattern>
-        <radialGradient id="tokenShine" cx=".35" cy=".3" r=".7">
-          <stop offset="0" stopColor="#fff" stopOpacity=".55" />
-          <stop offset=".5" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {layout.kind === 'classic' ? (
-        <ClassicSurface layout={layout} players={players} sectorOwner={sectorOwner} currentSeat={currentSeat} />
-      ) : (
-        <ExpandedSurface layout={layout} players={players} sectorOwner={sectorOwner} currentSeat={currentSeat} />
-      )}
-
-      {highlights.map((h, i) => {
-        const pt = piecePoint(layout, h.seat, n, 0, h.progress);
-        return (
-          <g key={`hl-${i}`} transform={`translate(${pt.x} ${pt.y})`} pointerEvents="none">
-            <circle r={tokenR * 1.25} fill="none" stroke={Y} strokeWidth={3} strokeDasharray="5 4" className="token-pulse" />
-            <circle r={tokenR * 0.3} fill={Y} stroke={INK} strokeWidth={1.5} />
-          </g>
-        );
-      })}
-
-      {tokens.map((t) => {
-        const c = colorOf(players[t.seat].color);
-        const can = clickable?.has(t.key) ?? false;
-        const sel = selected?.seat === t.seat && selected.piece === t.piece;
-        return (
-          <motion.g
-            key={t.key}
-            initial={false}
-            animate={{ x: t.p.x, y: t.p.y }}
-            transition={{ type: 'spring', stiffness: 170, damping: 19 }}
-            style={{ cursor: can ? 'pointer' : 'default' }}
-            onClick={can && onPieceClick ? () => onPieceClick(t.seat, t.piece) : undefined}
-            data-testid={`token-${t.seat}-${t.piece}`}
-          >
-            {can && <circle r={tokenR * 1.45} fill="none" stroke={Y} strokeWidth={3} className="token-pulse" />}
-            <ellipse cx={1.5} cy={tokenR * 0.35} rx={tokenR} ry={tokenR * 0.9} fill={INK} opacity={0.45} />
-            <circle r={tokenR} fill={c.fill} stroke={sel ? Y : INK} strokeWidth={sel ? 4 : 2.2} />
-            <circle r={tokenR * 0.55} fill="none" stroke={c.ink} strokeOpacity={0.55} strokeWidth={1.4} />
-            <circle r={tokenR} fill="url(#tokenShine)" />
-            <text
-              y={tokenR * 0.32}
-              textAnchor="middle"
-              fontSize={tokenR * 0.9}
-              fontFamily="Space Mono, monospace"
-              fontWeight={700}
-              fill={c.ink}
-              pointerEvents="none"
-            >
-              {t.piece + 1}
-            </text>
-            {can && <circle r={tokenR * 1.6} fill="transparent" />}
-          </motion.g>
-        );
-      })}
-    </svg>
-  );
-}
-
-interface SurfaceProps {
-  layout: BoardLayout;
-  players: BoardPlayer[];
-  sectorOwner: Map<number, number>;
-  currentSeat: number | null;
-}
-
-function ownerFill(players: BoardPlayer[], sectorOwner: Map<number, number>, s: number) {
-  const o = sectorOwner.get(s);
-  return o === undefined ? null : colorOf(players[o].color).fill;
-}
-
-function Flag({ size }: { size: number }) {
-  const h = size / 2;
-  return (
-    <g>
-      <rect x={-h} y={-h} width={size} height={size} fill={G} />
-      <path d={`M${-h} ${-h} L0 0 L${-h} ${h}Z`} fill={INK} />
-      <path d={`M${h} ${-h} L0 0 L${h} ${h}Z`} fill={INK} />
-      <path d={`M${-h} ${-h} L${h} ${h} M${h} ${-h} L${-h} ${h}`} stroke={Y} strokeWidth={size * 0.13} />
-    </g>
-  );
-}
-
-function ClassicSurface({ layout, players, sectorOwner, currentSeat }: SurfaceProps) {
-  const C = layout.cell;
-  const S = layout.size;
-  const rotRect = (s: number) => {
-    const pts = [
-      { x: 0, y: 0 },
-      { x: 240, y: 240 },
-    ].map((p) => {
-      let { x, y } = p;
-      for (let i = 0; i < s; i++) [x, y] = [S - y, x];
-      return { x, y };
-    });
-    return { x: Math.min(pts[0].x, pts[1].x), y: Math.min(pts[0].y, pts[1].y) };
+  const pad = layout.kind === 'classic' ? 32 : 0;
+  const viewBox = `${-pad} ${-pad} ${layout.size + pad * 2} ${layout.size + pad * 2}`;
+  const radius = layout.cell * .34;
+  const ownerColor = (sector: number) => {
+    const owner = sectorOwner.get(sector);
+    return owner === undefined ? null : colorOf(players[owner].color).fill;
   };
-  return (
-    <g>
-      <rect x={-26} y={-26} width={S + 52} height={S + 52} rx={10} fill="url(#wood)" />
-      <rect x={-26} y={-26} width={S + 52} height={S + 52} rx={10} fill="url(#grain)" />
-      <rect x={-4} y={-4} width={S + 8} height={S + 8} fill={R} />
-      <rect x={0} y={0} width={S} height={S} fill={INK} />
-      {[0, 1, 2, 3].map((s) => {
-        const o = rotRect(s);
-        const fill = ownerFill(players, sectorOwner, s);
-        const seat = sectorOwner.get(s);
-        const active = seat !== undefined && seat === currentSeat;
-        return (
-          <g key={s}>
-            <rect x={o.x + 4} y={o.y + 4} width={232} height={232} fill={fill ?? '#2a221c'} stroke={active ? Y : 'none'} strokeWidth={6} />
-            {layout.bases[s].map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y} r={C * 0.48} fill={INK} fillOpacity={fill ? 0.18 : 0.5} stroke={INK} strokeOpacity={0.35} />
-            ))}
-          </g>
-        );
-      })}
-      {layout.track.map((p, i) => {
-        const col = Math.floor(p.x / C);
-        const row = Math.floor(p.y / C);
-        const arm = Math.floor(i / 13);
-        const inArmCol = col >= 6 && col <= 8 && !(row >= 6 && row <= 8);
-        const ri = inArmCol ? col - 6 : row - 6;
-        const isStart = i % 13 === 0;
-        const startFill = isStart ? ownerFill(players, sectorOwner, arm) : null;
-        const fill = startFill ?? ARM_PALETTES[(arm + (inArmCol ? 1 : 0)) % 4][Math.max(0, Math.min(2, ri))];
-        return (
-          <g key={i}>
-            <rect x={col * C} y={row * C} width={C} height={C} fill={fill} stroke={INK} strokeWidth={1.6} />
-            {isStart && <circle cx={p.x} cy={p.y} r={C * 0.16} fill={INK} stroke={CREAM} strokeWidth={2} />}
-          </g>
-        );
-      })}
-      {layout.lanes.map((lane, s) => {
-        const fill = ownerFill(players, sectorOwner, s) ?? '#3a3028';
-        return lane.map((p, i) => (
-          <rect key={`${s}-${i}`} x={p.x - C / 2} y={p.y - C / 2} width={C} height={C} fill={fill} stroke={INK} strokeWidth={1.6} />
-        ));
-      })}
-      <g transform={`translate(${S / 2} ${S / 2})`}>
-        <Flag size={C * 3} />
-        <rect x={-C * 1.5} y={-C * 1.5} width={C * 3} height={C * 3} fill="none" stroke={INK} strokeWidth={3} />
-      </g>
-    </g>
-  );
-}
+  const seatColor = (seat: number) => colorOf(players[seat]?.color ?? 'green').fill;
+  const flag = (size: number) => {
+    const half = size / 2;
+    return <g>
+      <rect x={-half} y={-half} width={size} height={size} fill="#17724f" />
+      <path d={`M${-half} ${-half} L0 0 L${-half} ${half}Z`} fill={DARK} />
+      <path d={`M${half} ${-half} L0 0 L${half} ${half}Z`} fill={DARK} />
+      <path d={`M${-half} ${-half} L${half} ${half} M${half} ${-half} L${-half} ${half}`} stroke={GOLD} strokeWidth={size * .13} />
+    </g>;
+  };
+  const active = (sector: number) => sectorOwner.get(sector) === currentSeat;
 
-function ExpandedSurface({ layout, players, sectorOwner, currentSeat }: SurfaceProps) {
-  const c = layout.size / 2;
-  const cell = layout.cell;
-  const flagR = Math.max(70, Math.hypot(layout.lanes[0][4].x - c, layout.lanes[0][4].y - c) - cell * 0.9);
-  return (
-    <g>
-      <circle cx={c} cy={c} r={498} fill="url(#wood)" />
-      <circle cx={c} cy={c} r={498} fill="url(#grain)" />
-      <circle cx={c} cy={c} r={472} fill={R} />
-      <circle cx={c} cy={c} r={466} fill={INK} />
-      {layout.baseCenters.map((bc, s) => {
-        const fill = ownerFill(players, sectorOwner, s);
-        const seat = sectorOwner.get(s);
-        const active = seat !== undefined && seat === currentSeat;
-        return (
-          <g key={s}>
-            <circle cx={bc.x} cy={bc.y} r={cell * 1.75} fill={fill ?? '#2a221c'} stroke={active ? Y : CREAM} strokeOpacity={active ? 1 : 0.25} strokeWidth={active ? 6 : 2} />
-            {layout.bases[s].map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y} r={cell * 0.42} fill={INK} fillOpacity={0.22} />
-            ))}
-          </g>
-        );
+  const classicSurface = (board: BoardLayout) => {
+    const cell = board.cell;
+    const size = board.size;
+    const rotatedBox = (turn: number) => {
+      const points = [{ x: 0, y: 0 }, { x: 240, y: 240 }].map((point) => {
+        let { x, y } = point;
+        for (let i = 0; i < turn; i++) [x, y] = [size - y, x];
+        return { x, y };
+      });
+      return { x: Math.min(points[0].x, points[1].x), y: Math.min(points[0].y, points[1].y) };
+    };
+    const armColors = [
+      ['#69b98a', '#f1c65e', '#70a8d5'],
+      ['#e57662', PALE, '#70a8d5'],
+      ['#f1c65e', '#69b98a', '#e57662'],
+      ['#70a8d5', PALE, '#69b98a'],
+    ];
+    return <g>
+      <rect className="jm-board-bg" x="-29" y="-29" width={size + 58} height={size + 58} rx="38" />
+      <rect className="jm-board-trim" x="-25" y="-25" width={size + 50} height={size + 50} rx="34" />
+      <rect x="-7" y="-7" width={size + 14} height={size + 14} rx="12" fill={DARK} />
+      {[0, 1, 2, 3].map((sector) => {
+        const origin = rotatedBox(sector);
+        const fill = ownerColor(sector);
+        return <g key={`base-${sector}`}>
+          <rect className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} x={origin.x + 4} y={origin.y + 4} width="232" height="232" rx="13"
+            fill={fill ?? '#245143'} stroke={active(sector) ? GOLD : DARK} strokeWidth={active(sector) ? 6 : 2} />
+          {board.bases[sector].map((point, i) => <circle key={i} cx={point.x} cy={point.y} r={cell * .48}
+            fill="#102e25" fillOpacity=".46" stroke="#f4eedb" strokeOpacity=".13" strokeWidth="2" />)}
+        </g>;
       })}
-      {layout.track.map((p, i) => {
-        const a = (Math.atan2(p.y - c, p.x - c) * 180) / Math.PI;
-        const isStart = i % 13 === 0;
-        const fill = (isStart && ownerFill(players, sectorOwner, i / 13)) || RING[i % RING.length];
-        return (
-          <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${a + 90})`}>
-            <rect x={-cell / 2} y={-cell * 0.55} width={cell} height={cell * 1.1} rx={2} fill={fill} stroke={INK} strokeWidth={1.5} />
-            {isStart && <circle r={cell * 0.16} fill={INK} stroke={CREAM} strokeWidth={2} />}
-          </g>
-        );
+      {board.track.map((point, index) => {
+        const col = Math.floor(point.x / cell);
+        const row = Math.floor(point.y / cell);
+        const arm = Math.floor(index / 13);
+        const inVerticalArm = col >= 6 && col <= 8 && !(row >= 6 && row <= 8);
+        const offset = inVerticalArm ? col - 6 : row - 6;
+        const isStart = index % 13 === 0;
+        const fill = (isStart ? ownerColor(arm) : null) ?? armColors[(arm + (inVerticalArm ? 1 : 0)) % 4][Math.max(0, Math.min(2, offset))];
+        return <g key={`track-${index}`}>
+          <rect className="jm-track-cell" x={col * cell} y={row * cell} width={cell} height={cell} rx="4" fill={fill} />
+          {isStart && <circle cx={point.x} cy={point.y} r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2" />}
+        </g>;
       })}
-      {layout.lanes.map((lane, s) => {
-        const fill = ownerFill(players, sectorOwner, s) ?? '#3a3028';
-        return lane.map((p, i) => {
-          const a = (Math.atan2(p.y - c, p.x - c) * 180) / Math.PI;
-          return (
-            <rect
-              key={`${s}-${i}`}
-              transform={`translate(${p.x} ${p.y}) rotate(${a + 90})`}
-              x={-cell / 2}
-              y={-cell / 2}
-              width={cell}
-              height={cell}
-              rx={3}
-              fill={fill}
-              stroke={INK}
-              strokeWidth={1.5}
-            />
-          );
-        });
-      })}
-      <clipPath id="flagClip">
-        <circle cx={0} cy={0} r={flagR} />
-      </clipPath>
-      <g transform={`translate(${c} ${c})`}>
-        <g clipPath="url(#flagClip)">
-          <Flag size={flagR * 2} />
-        </g>
-        <circle r={flagR} fill="none" stroke={CREAM} strokeWidth={4} />
+      {board.lanes.map((lane, sector) => lane.map((point, i) =>
+        <rect className="jm-lane" key={`lane-${sector}-${i}`} x={point.x - cell / 2} y={point.y - cell / 2}
+          width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />))}
+      <g transform={`translate(${size / 2} ${size / 2})`}>
+        <rect x={-cell * 1.5} y={-cell * 1.5} width={cell * 3} height={cell * 3} rx="7" className="jm-home-base" />
+        <g transform="scale(.84)">{flag(cell * 3)}</g>
       </g>
-    </g>
-  );
+    </g>;
+  };
+
+  const expandedSurface = (board: BoardLayout) => {
+    const center = board.size / 2;
+    const cell = board.cell;
+    const flagRadius = Math.max(70, Math.hypot(board.lanes[0][4].x - center, board.lanes[0][4].y - center) - cell * .9);
+    return <g>
+      <circle className="jm-board-trim" cx={center} cy={center} r="496" />
+      <circle className="jm-board-bg" cx={center} cy={center} r="477" />
+      <circle cx={center} cy={center} r="461" fill="#1d4839" stroke="#35634c" strokeWidth="2" />
+      {board.baseCenters.map((base, sector) => <g key={`base-${sector}`}>
+        <circle className="jm-base" cx={base.x} cy={base.y} r={cell * 1.75} fill={ownerColor(sector) ?? '#285545'}
+          stroke={active(sector) ? GOLD : '#f2ead3'} strokeOpacity={active(sector) ? 1 : .38} strokeWidth={active(sector) ? 6 : 2} />
+        {board.bases[sector].map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={cell * .42}
+          fill="#102e25" fillOpacity=".42" stroke="#ffffff20" strokeWidth="1.5" />)}
+      </g>)}
+      {board.track.map((point, index) => {
+        const angle = (Math.atan2(point.y - center, point.x - center) * 180) / Math.PI;
+        const isStart = index % 13 === 0;
+        const palette = [COLORS[0], COLORS[1], COLORS[2], COLORS[3], PALE, COLORS[1]];
+        const fill = (isStart ? ownerColor(index / 13) : null) ?? palette[index % palette.length];
+        return <g key={`track-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}>
+          <rect className="jm-track-cell" x={-cell / 2} y={-cell * .55} width={cell} height={cell * 1.1} rx={cell * .14} fill={fill} />
+          {isStart && <circle r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2" />}
+        </g>;
+      })}
+      {board.lanes.map((lane, sector) => lane.map((point, index) => {
+        const angle = (Math.atan2(point.y - center, point.x - center) * 180) / Math.PI;
+        return <rect className="jm-lane" key={`lane-${sector}-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}
+          x={-cell / 2} y={-cell / 2} width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />;
+      }))}
+      <defs><clipPath id={`${svgId}-flag-clip`}><circle cx="0" cy="0" r={flagRadius} /></clipPath></defs>
+      <g transform={`translate(${center} ${center})`}>
+        <g clipPath={`url(#${svgId}-flag-clip)`}>{flag(flagRadius * 2)}</g>
+        <circle r={flagRadius} fill="none" stroke={PALE} strokeWidth="5" />
+        <circle r={flagRadius + 8} fill="none" stroke={GOLD} strokeOpacity=".8" strokeWidth="2" />
+      </g>
+    </g>;
+  };
+
+  return <svg viewBox={viewBox} className={`jm-board ${className ?? ''}`} role="group" aria-label={`${count}-player Jamaica Ludi board`} data-testid="board-svg">
+    <defs>
+      <radialGradient id={`${svgId}-piece-gloss`} cx=".3" cy=".2" r=".85">
+        <stop offset="0" stopColor="#fff" stopOpacity=".7" /><stop offset=".45" stopColor="#fff" stopOpacity=".15" /><stop offset="1" stopColor="#112c22" stopOpacity=".28" />
+      </radialGradient>
+    </defs>
+    {layout.kind === 'classic' ? classicSurface(layout) : expandedSurface(layout)}
+    {highlights.map((highlight, i) => {
+      const point = piecePoint(layout, highlight.seat, count, 0, highlight.progress);
+      return <circle key={`highlight-${i}`} cx={point.x} cy={point.y} r={radius * 1.45} fill="none" stroke={GOLD} strokeWidth="4" strokeDasharray="7 5" />;
+    })}
+    {tokens.map((token) => {
+      const color = colorOf(players[token.seat].color);
+      const isSelected = selected?.seat === token.seat && selected.piece === token.piece;
+      const isClickable = clickable?.has(token.key) ?? false;
+      return <motion.g key={token.key} initial={false} animate={{ x: token.point.x, y: token.point.y }}
+        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 190, damping: 20 }}
+        style={{ cursor: isClickable ? 'pointer' : 'default' }}
+        onClick={isClickable && onPieceClick ? () => onPieceClick(token.seat, token.piece) : undefined}
+        role={isClickable ? 'button' : undefined}
+        tabIndex={isClickable ? 0 : undefined}
+        aria-label={`${players[token.seat].name}, piece ${token.piece + 1}${isClickable ? ', select a move' : ''}`}
+        onKeyDown={isClickable && onPieceClick ? event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onPieceClick(token.seat, token.piece);
+          }
+        } : undefined}
+        data-testid={`token-${token.seat}-${token.piece}`}>
+        {isClickable && <circle className="token-pulse" r={radius * 1.45} fill="none" stroke={GOLD} strokeWidth="3" />}
+        <ellipse className="jm-piece-shadow" cx="1.5" cy={radius * .43} rx={radius * .95} ry={radius * .78} />
+        <circle className="jm-piece" style={isSelected ? { stroke: GOLD, strokeWidth: 4 } : undefined} r={radius} fill={color.fill} stroke={isSelected ? GOLD : '#fff6db'} strokeWidth={isSelected ? 4 : 2.5} />
+        <circle className="jm-piece-ring" r={radius * .7} />
+        <circle r={radius} fill={`url(#${svgId}-piece-gloss)`} />
+        <text className="jm-piece-label" y={radius * .04} fill={color.ink}>{token.piece + 1}</text>
+        {isClickable && <circle r={radius * 1.5} fill="transparent" />}
+      </motion.g>;
+    })}
+  </svg>;
 }

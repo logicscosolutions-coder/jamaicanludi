@@ -4,23 +4,18 @@ import type { ReactNode } from 'react';
 
 export function Wordmark({ small }: { small?: boolean }) {
   return (
-    <span className={small ? 'font-display text-2xl leading-none' : 'font-display text-3xl leading-none'}>
-      Jamaica <span className="text-primary">Ludi</span>
+    <span className={small ? 'text-[19px] font-bold leading-none tracking-tight whitespace-nowrap' : 'text-2xl font-bold leading-none tracking-tight whitespace-nowrap'}>
+      Jamaica Ludi
     </span>
   );
 }
 
-export function SiteHeader({ right }: { right?: ReactNode }) {
+export function SiteHeader({ right, compact = false }: { right?: ReactNode; compact?: boolean }) {
   return (
-    <header className="relative z-10">
-      <div className="paint-stripe h-2 w-full" />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-2" data-testid="link-home">
-          <span className="grid grid-cols-2 gap-[2px] w-7 h-7 p-[2px] rounded-md bg-foreground">
-            <span className="bg-[#0f8a43] rounded-[2px]" />
-            <span className="bg-[#f6c218] rounded-[2px]" />
-            <span className="bg-[#1f6fd1] rounded-[2px]" />
-            <span className="bg-[#d9342b] rounded-[2px]" />
+    <header className={compact ? 'jm-nav' : 'jm-nav jm-site-nav relative z-10'}>
+        <Link href="/" className="jm-brand" data-testid="link-home">
+          <span className="jm-mark shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16M12 4v16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /><circle cx="12" cy="12" r="7.6" stroke="currentColor" strokeWidth="1.5" /><circle cx="12" cy="12" r="2.1" fill="#e9bb58" /></svg>
           </span>
           <Wordmark small />
         </Link>
@@ -34,7 +29,6 @@ export function SiteHeader({ right }: { right?: ReactNode }) {
             <BookOpen className="w-4 h-4" /> Rules
           </Link>
         </div>
-      </div>
     </header>
   );
 }

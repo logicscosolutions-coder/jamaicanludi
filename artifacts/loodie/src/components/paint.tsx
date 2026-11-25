@@ -4,8 +4,8 @@ import { cn } from '@/lib/utils';
 
 type Tone = 'green' | 'gold' | 'red' | 'ink' | 'paper';
 const TONES: Record<Tone, string> = {
-  green: 'bg-[#0f8a43] text-[#fff6e6]',
-  gold: 'bg-[#f6c218] text-[#1a1410]',
+  green: 'bg-[#176a4b] text-[#fffdf5]',
+  gold: 'bg-[#e8b952] text-[#163b30]',
   red: 'bg-[#d9342b] text-[#fff6e6]',
   ink: 'bg-[#1a1410] text-[#f6e9c9]',
   paper: 'bg-card text-foreground',
@@ -36,7 +36,7 @@ export function PaintInput({ className, ...rest }: InputHTMLAttributes<HTMLInput
     <input
       {...rest}
       className={cn(
-        'w-full rounded-xl border-2 border-foreground bg-[#fffaf0] px-4 py-3 text-base font-semibold placeholder:text-foreground/35 placeholder:font-normal focus:outline-none focus:ring-4 focus:ring-[#f6c218]/50',
+        'w-full rounded-xl border border-[#d7dfd3] bg-[#fbfcf5] px-4 py-3 text-base font-semibold placeholder:text-foreground/45 placeholder:font-normal focus:outline-none focus:ring-4 focus:ring-[#4e9171]/20',
         className,
       )}
     />

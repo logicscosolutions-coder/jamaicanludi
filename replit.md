@@ -43,10 +43,11 @@ Create a private room, choose capacity, invite friends, start with at least two 
 
 ## User preferences
 - The user approved the public name "Jamaica Ludi", replacing "Loodie", and asked for modern, very attractive mobile-game graphics.
+- The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
-- Graphics should follow the supplied Jamaican boards, including their painted tracks, wooden frame, and Jamaican flag centre.
+- Graphics retain the supplied Jamaican boards' painted tracks and Jamaican flag centre; the approved refresh replaces the wooden frame with rounded green-and-gold trim.
 
 ## Gotchas
 
