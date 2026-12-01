@@ -57,6 +57,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user approved this direction and wants a more user-friendly game, with the choice to add computers/CPUs when fewer than four players are present. Computers must remain optional.
 - Back home, the user calls sending an opponent's piece back to base a "kill" and reaching the Jamaican flag "Heaven"; they want Kill, Block, and Heaven moments to feel epic without obstructing play.
 - The user chose optional timer and pause: casual games stay untimed by default; the host may enable 60-second turns before starting and Pause/Resume the whole table. Solo practice pauses when backgrounded and waits for Resume; one player switching apps must never automatically pause multiplayer.
+- The user confirmed that Heaven still requires a block at the player's own home entrance, and that "born one block up" means the next square along the track, rotated consistently for each colour.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
