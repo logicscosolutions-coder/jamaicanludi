@@ -1,3 +1,4 @@
+import { ReleaseFooterLinks } from '@/components/release-shell';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, CircleDot, Dices, Loader2, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
@@ -131,7 +132,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           </label>
         </section>
       </main>
-      <footer className="jm-footer"><span><strong>Jamaican Ludi</strong> · Pass the good times around.</span><span>2–6 players · Private rooms</span></footer>
+      <footer className="jm-footer"><span><strong>Jamaican Ludi</strong> · Pass the good times around.</span><span>2–6 players · Private rooms</span><ReleaseFooterLinks /></footer>
     </div>
   </div>;
 }

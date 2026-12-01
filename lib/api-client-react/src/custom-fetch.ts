@@ -17,6 +17,12 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _guestCredentialGetter: AuthTokenGetter | null = null;
+
+/** Native only. Guest credentials stay separate from Clerk's account token. */
+export function setGuestCredentialGetter(getter: AuthTokenGetter | null): void {
+  _guestCredentialGetter = getter;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -349,16 +355,21 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
-  // Attach bearer token when an auth getter is configured and no
-  // Authorization header has been explicitly provided.
-  if (_authTokenGetter && !headers.has("authorization")) {
+  const requestInfo = { method, url: resolveUrl(input) };
+  const trustedApi = !!_baseUrl && requestInfo.url.startsWith(`${_baseUrl}/api/`);
+  // Native account and seat credentials belong only to our configured API.
+  // Web clients leave both getters unset and continue using same-origin cookies.
+  if (_authTokenGetter && trustedApi && !headers.has("authorization")) {
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
     }
   }
 
-  const requestInfo = { method, url: resolveUrl(input) };
+  if (_guestCredentialGetter && trustedApi) {
+    const credential = await _guestCredentialGetter();
+    if (credential) headers.set("x-ludi-guest", credential);
+  }
 
   const response = await fetch(input, { ...init, method, headers });
 

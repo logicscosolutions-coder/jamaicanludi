@@ -1,7 +1,7 @@
 kind = "web"
 previewPath = "/"
 title = "Jamaican Ludi"
-description = "Jamaican Ludi for friends: private multiplayer rooms for 2–10 players, joining by code or invitation link, traditional and expanded boards."
+description = "Jamaican Ludi for friends: private rooms for 2–6 players, four seats by default, joining by code or invitation, with traditional and expanded boards."
 version = "1.0.0"
 id = "artifacts/loodie"
 router = "path"

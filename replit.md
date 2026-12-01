@@ -4,7 +4,7 @@ Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite lin
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (use its managed workflow's injected port)
 - `pnpm --filter @workspace/loodie run dev` — frontend (use its managed workflow for the correct port)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
@@ -26,6 +26,7 @@ Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite lin
 ## Where things live
 
 - `artifacts/loodie` — mobile-friendly React game, board rendering, lobby, rules.
+- `artifacts/ludi-mobile` — separate native Expo companion; keep the existing website.
 - `lib/ludi-engine` — shared game rules for authoritative online games and isolated browser practice.
 - `artifacts/api-server/src/routes/rooms.ts` — room invitations and actions.
 - `lib/db/src/schema/rooms.ts` — persistent room snapshots.
@@ -34,11 +35,17 @@ Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite lin
 ## Architecture decisions
 
 - No account signup is required. A server-generated, HTTP-only guest cookie grants access to a participant seat. Only its hash is stored in room state; never expose membership hashes to clients. Optional Clerk accounts provide private cross-device records. Account-linked seats require both that original guest cookie and the owning signed-in account to act; an account or invitation never silently recovers a seat.
-- Freeze account attribution when an online round starts, in the same row-locked transaction as the room state. Record earned places immediately and update that same ledger row when the table finishes. Every rematch has a fresh round identity. Keep account bindings and records outside public room state; never credit local practice, previews, old anonymous games, mid-round sign-ins, automatic last-place assignments or forfeit wins as normal wins. Colour preference remains browser-local.
+- Freeze account attribution when an online round starts, in the same row-locked transaction as the room state. Record earned places immediately and update that same ledger row when the table finishes. Every rematch has a fresh round identity. Keep account bindings and records outside public room state; never credit local practice, previews, old anonymous games, mid-round sign-ins, automatic last-place assignments or forfeit wins as normal wins. Colour preference remains browser/device-local.
 - `node lib/db/scripts/migrate-records.mjs` applies the additive, idempotent records schema without prompts; the post-merge script runs it after dependency installation.
 - Private feedback is separate from game state and records. `FEEDBACK_OWNER_EMAIL` is a server-only, explicitly configured creator identity: every inbox read verifies that the signed-in Clerk user's primary email is verified and matches it. Unset configuration or identity-provider failures deny access. Never assign ownership from registration order, a seat, browser metadata or a public button. See `FEEDBACK.md` for setup and safeguards.
 - Persist every room action under a database row lock so simultaneous players cannot overwrite each other.
 - Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
+- Native guest seats use a signed, device-bound credential in SecureStore, separate from Clerk tokens and browser cookies. A linked native seat still requires both its original credential and its owning account. Do not rotate an unreadable credential silently or copy it into links, ordinary practice saves, logs or AsyncStorage.
+- Native networking scopes account/seat headers to the configured API. Web requests retain cookie authentication without bearer-token injection. Keep `SESSION_SECRET` stable across releases so native credentials remain valid.
+- Account deletion first revokes local writes, forfeits linked seats and anonymizes personal records, then deletes the provider identity outside database locks. Provider failure must remain retryable and must not report full success. All room writes share the deletion barrier so an in-flight request cannot recreate deleted attribution.
+- `node lib/db/scripts/migrate-release.mjs` applies the additive account-revocation schema. It is included in the idempotent post-merge setup.
+- Store links come only from validated `APP_STORE_URL` / `GOOGLE_PLAY_URL` settings. `PUBLIC_DOWNLOAD_URL` must be the verified production `/download` URL, not a development or Expo Go URL. Leave unavailable listings/QR codes honestly pending. Public support uses the separately approved `PUBLIC_SUPPORT_EMAIL`, never the private inbox owner identity.
+- Public store reviews are optional and user-initiated, independent of private feedback, wins and rating sentiment. The operating system controls whether native review prompts appear. Never report a posted review from a prompt request or link click.
 - Optional CPUs use the same authoritative rules as humans. Seated clients request CPU ticks; persisted deadlines and row locks allow only one paced CPU action across multiple clients. CPU identities and deadlines stay private, and hosts must always be human.
 - Heaven entry needs NO partner or entrance block. After a lap, continue through the player's own arrow into the home lane using the same die/ordered dice, without a compulsory stop. The final count into Heaven must still be exact. The legacy homeUnlocked field is retained for saved-room compatibility but never gates entry.
 - Online dice always land on the board; the physical off-board forfeit rule is not simulated.

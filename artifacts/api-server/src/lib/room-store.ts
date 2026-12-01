@@ -2,10 +2,12 @@ import { db, roomsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { committedCompletions, GameError, type Game } from "@workspace/ludi-engine";
 import { cleanSeatLinks, commitRound, requireSeatOwner, type RecordTx } from "./records";
+import { roomWriteGuard } from "./account-guard";
 
 /** The room snapshot and its official results commit or roll back together. */
 export async function mutateRoom(code: string, identity: string, account: string | null, update: (game: Game, tx: RecordTx) => Game | Promise<Game>, forceWrite = false) {
   return db.transaction(async tx => {
+    await roomWriteGuard(tx, account);
     const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, code)).for("update");
     if (!record) throw new GameError("Room not found. Check your invite code.", 404);
     await requireSeatOwner(tx, record.state as Game, identity, account);

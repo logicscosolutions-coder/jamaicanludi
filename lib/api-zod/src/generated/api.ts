@@ -9,6 +9,37 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Public, validated store availability and support information
+ */
+export const GetReleaseResponse = zod.object({
+  "iosUrl": zod.string().nullable(),
+  "androidUrl": zod.string().nullable(),
+  "downloadUrl": zod.string().nullable(),
+  "supportEmail": zod.string().nullable()
+})
+
+
+/**
+ * @summary Issue a separate signed native guest credential, not a room or account
+ */
+export const CreateMobileGuestResponse = zod.object({
+  "credential": zod.string().describe('Private native guest credential. Never place it in a URL, log, or ordinary saved game.')
+})
+
+
+/**
+ * @summary Permanently delete the signed-in account and unlink its personal game data
+ */
+export const DeleteMyAccountBody = zod.object({
+  "confirm": zod.enum(['DELETE MY ACCOUNT'])
+})
+
+export const DeleteMyAccountResponse = zod.object({
+  "deleted": zod.literal(true)
+})
+
+
+/**
  * @summary Send private feedback without changing any game or seat
  */
 export const submitFeedbackBodySubmissionIdMin = 36;

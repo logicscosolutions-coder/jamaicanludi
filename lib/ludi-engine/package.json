@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": { ".": "./src/index.ts", "./geometry": "./src/geometry.ts", "./practice": "./src/practice.ts" },
   "scripts": { "test": "node --experimental-transform-types --test tests/*.test.ts" },
-  "dependencies": { "@workspace/api-zod": "workspace:*" }
+  "dependencies": { "@workspace/api-zod": "workspace:*", "zod": "catalog:" }
 }

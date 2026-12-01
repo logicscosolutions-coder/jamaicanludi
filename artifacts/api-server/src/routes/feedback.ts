@@ -3,11 +3,12 @@ import { randomBytes, createHmac } from "node:crypto";
 import { SubmitFeedbackBody, GetFeedbackInboxQueryParams } from "@workspace/api-zod";
 import { FeedbackError, saveFeedback, feedbackInbox } from "../lib/feedback";
 import { resolveFeedbackOwner, type FeedbackOwner } from "../lib/feedback-owner";
+import { nativeIdentity, isAppRequest } from "../lib/mobile-guest";
 
 function anonymousHashes(req: Request, res: Response) {
   const secret = process.env.SESSION_SECRET;
   if (!secret) throw new FeedbackError("Feedback is not available right now. Please try again later.", 503);
-  let token = req.cookies?.loodie_feedback;
+  let token = nativeIdentity(req) ?? req.cookies?.loodie_feedback;
   if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
     token = randomBytes(32).toString("hex");
     res.cookie("loodie_feedback", token, {
@@ -20,14 +21,7 @@ function anonymousHashes(req: Request, res: Response) {
 }
 
 function appOrigin(req: Request) {
-  if (req.get("sec-fetch-site") === "cross-site") return false;
-  const origin = req.get("origin");
-  if (!origin) return req.get("sec-fetch-site") === "same-origin";
-  try {
-    const url = new URL(origin);
-    const hosts = [req.get("host"), req.get("x-forwarded-host")?.split(",")[0]?.trim()];
-    return ["http:", "https:"].includes(url.protocol) && url.origin === origin && hosts.includes(url.host);
-  } catch { return false; }
+  return isAppRequest(req);
 }
 
 // Test injection is server-side only; production always uses Clerk and HTTP-only hashes.

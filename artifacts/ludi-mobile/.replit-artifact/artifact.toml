@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "Jamaican Ludi Mobile"
+description = "Native iOS and Android companion for Jamaican Ludi, with private code-based rooms, optional accounts, 2–6 players and local practice."
+version = "1.0.0"
+id = "artifacts/ludi-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/mobile/" ]
+localPort = 22570
+
+[services.development]
+run = "pnpm --filter @workspace/ludi-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ludi-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/ludi-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "22570"
+BASE_PATH = "/mobile/"

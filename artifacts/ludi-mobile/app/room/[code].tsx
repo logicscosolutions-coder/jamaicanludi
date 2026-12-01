@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Share, Linking } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAuth } from "@clerk/expo";
+import { useQueryClient } from "@tanstack/react-query";
+import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelease, getGetRoomQueryKey, type Room, type ActionInput } from "@workspace/api-client-react";
+import { COLORS } from "@workspace/ludi-engine";
+import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
+import { GameTable } from "@/components/game-table";
+import { useDevice, errorText } from "@/lib/device";
+
+const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
+export default function RoomScreen() {
+  const params=useLocalSearchParams<{code:string}>(),code=(params.code??"").toUpperCase();
+  const d=useDevice(),router=useRouter(),qc=useQueryClient(),{userId,isSignedIn}=useAuth();
+  const key=[...getGetRoomQueryKey(code),userId??"guest"],owner=useRef(userId);owner.current=userId;
+  const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&/^[A-Z0-9]{6}$/.test(code),refetchInterval:d.active?1000:false,
+    retry:1,structuralSharing:(a,b)=>newer(a as Room|undefined,b as Room)}});
+  const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
+  const [error,setError]=useState<string|null>(null),[name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
+  const lock=useRef(false),room=query.data,joined=!!room?.meId;
+  const act=useCallback(async(data:ActionInput)=>{
+    if(lock.current)return null;lock.current=true;setError(null);const atStart=owner.current;
+    try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current)qc.setQueryData<Room>(key,old=>newer(old,next));return next;}
+    catch(err){setError(errorText(err));return null;}finally{lock.current=false;}
+  },[code,qc,JSON.stringify(key),mutation.mutateAsync]);
+  useEffect(()=>{if(joined)void d.remember(code).catch(()=>{});},[joined,code]);
+  useEffect(()=>{
+    if(!joined||!d.active||room?.status!=="playing"||room.paused)return;
+    const timer=setInterval(()=>{if(!lock.current)void act({type:"game_tick"});},900);
+    return()=>clearInterval(timer);
+  },[joined,d.active,room?.status,room?.paused,act]);
+  const join=async()=>{
+    if(joining.isPending||!name.trim())return;
+    try{setError(null);const next=await joining.mutateAsync({code,data:{name:name.trim(),cornerName:corner?.trim()||undefined}});
+      qc.setQueryData(key,next);void d.remember(code).catch(()=>{});
+    }catch(err){setError(errorText(err));}
+  };
+  const share=async()=>{
+    try{const base=release.data?.downloadUrl?new URL(release.data.downloadUrl).origin:null;
+      await Share.share({message:`Join my Jamaican Ludi table. Room code: ${code}${base?` — ${base}/room/${code}`:""}`});}
+    catch{setError("The share sheet could not open. You can still send your friend the room code.");}
+  };
+  const saveReturn=async()=>{
+    try{await d.remember(code);router.replace("/");}
+    catch(err){setError(errorText(err));}
+  };
+  if(!room)return <Page title={`Room ${code}`} back><Notice>{d.onlineReady?query.isLoading?"Finding your table…":query.isError?errorText(query.error):"Enter a valid six-character room code.":"Restoring your secure device connection…"}</Notice>
+    <Button title="Retry" secondary onPress={()=>{d.retry();void query.refetch();}}/></Page>;
+  const host=room.hostId===room.meId,me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError;
+  return <Page title={`Table ${code}`} back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
+    <Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
+      <Button title="Save & return" secondary onPress={()=>void saveReturn()}/></Row>
+    {d.error&&<Notice error>{d.error}</Notice>}
+    {!joined&&room.status==="lobby"?<Card><Copy large>Join this table</Copy>
+      <Copy muted>A link or an account does not transfer an existing browser seat.</Copy>
+      <Field label="Your name" value={name} onChangeText={setName} maxLength={24}/>
+      <Field label="Corner name · optional" value={corner??""} onChangeText={setCorner} maxLength={24}/>
+      <Button title="Join table" onPress={()=>void join()} disabled={!name.trim()} busy={joining.isPending}/></Card>:null}
+    {!joined&&room.status!=="lobby"&&<Notice>This game has already started. You can watch; new seats wait for the next lobby.</Notice>}
+    {room.status==="lobby"?<Card><Copy large>{room.players.length}/{room.capacity} seated</Copy>
+      {room.players.length>6&&<Notice>This older table can keep its existing history, but new rounds support at most six. Nobody is removed automatically; players may voluntarily leave before starting again.</Notice>}
+      {room.players.map(p=><Row key={p.id}><Copy>{p.name}{p.id===room.meId?" · You":""}{p.isCpu?" · CPU":""}</Copy>
+        {host&&p.isCpu&&<><Button secondary title="Remove CPU" disabled={busy} onPress={()=>void act({type:"remove_cpu",playerId:p.id})}/>
+          {(["easy","standard","hard"] as const).map(value=><Button key={value} title={value} secondary={p.cpuDifficulty!==value}
+            disabled={busy} onPress={()=>void act({type:"set_cpu_difficulty",playerId:p.id,cpuDifficulty:value})}/>)}</>}</Row>)}
+      {joined&&<><Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
+        <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
+        <Row>{COLORS.slice(0,Math.max(4,room.capacity)).map((color,i)=><Button key={color} title={["Red","Green","Gold","Black","Purple","Orange"][i]??`Colour ${i+1}`}
+          secondary={me?.color!==color} disabled={busy||room.players.some(p=>p.id!==me?.id&&p.color===color)} onPress={()=>void act({type:"color",color})}/>)}</Row></>}
+      {host&&<><Button secondary title="Add computer" icon="hardware-chip-outline" disabled={busy||room.players.length>=4} onPress={()=>void act({type:"add_cpu"})}/>
+        <Copy muted>Computers are optional and keep online tables to four participants. Remove them before inviting a larger human group.</Copy>
+        <Row><Button title="No turn timer" secondary={room.turnSeconds===60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:0})}/>
+          <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row>
+        <Button title="Start game" disabled={busy||room.players.length<2||room.players.length>6} onPress={()=>void act({type:"start"})}/></>}
+    </Card>:<GameTable room={room} act={act} busy={mutation.isPending} error={error} stale={query.isError}/>}
+    {joined&&room.status!=="lobby"&&<Card>
+      <Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
+      <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
+    </Card>}
+    {joined&&<Notice>{room.recordingStatus==="recording"?"This round is recording eligible results for your account.":room.recordingStatus==="linked"?"Your seat is linked. Your next round can count toward records.":"Only eligible account-linked online rounds count. Practice never changes your record."}</Notice>}
+    {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void linking.mutateAsync({code,data:{confirm:true}})
+      .then(next=>qc.setQueryData(key,next)).catch(err=>setError(errorText(err)))}/>}
+    {host&&room.status==="finished"&&<Button title="Arrange rematch" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
+    {room.status==="lobby"&&error&&<Notice error>{error}</Notice>}
+    {joined&&<LeaveControl onLeave={async()=>{
+      const next=await act({type:"leave"});if(next){void d.forget(code).catch(()=>{});router.replace("/");}
+    }} busy={mutation.isPending}/>}
+    <Button secondary title="Private feedback" onPress={()=>router.push("/feedback")}/>
+    {!!release.data?.downloadUrl&&<Button secondary title="Public download page" onPress={()=>void Linking.openURL(release.data!.downloadUrl!).catch(()=>setError("Could not open the public page."))}/>}
+  </Page>;
+}
+function LeaveControl({onLeave,busy}:{onLeave:()=>Promise<void>;busy:boolean}) {
+  const [confirm,setConfirm]=useState(false);
+  return confirm?<Card><Copy>Permanently leave? You forfeit this seat. A link or account cannot reclaim it. Earned placings stay; this is not Save & return.</Copy>
+    <Row><Button title="Keep my seat" secondary onPress={()=>setConfirm(false)}/><Button title="Forfeit and leave" danger busy={busy} onPress={()=>void onLeave()}/></Row></Card>:
+    <Button title="Permanently leave table" secondary onPress={()=>setConfirm(true)}/>;
+}

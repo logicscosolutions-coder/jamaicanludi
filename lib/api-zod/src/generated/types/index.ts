@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accountDeletionConfirmation';
+export * from './accountDeletionConfirmationConfirm';
+export * from './accountDeletionReceipt';
 export * from './actionInput';
 export * from './actionInputColor';
 export * from './actionInputTurnSeconds';
@@ -27,6 +30,7 @@ export * from './gameEventKind';
 export * from './getFeedbackInboxParams';
 export * from './healthStatus';
 export * from './legalMove';
+export * from './mobileGuest';
 export * from './personalResult';
 export * from './personalResultFinishKind';
 export * from './player';
@@ -35,6 +39,7 @@ export * from './playerRecord';
 export * from './preferredColor';
 export * from './recordAchievement';
 export * from './recordSummary';
+export * from './release';
 export * from './room';
 export * from './roomInput';
 export * from './roomRecordingStatus';

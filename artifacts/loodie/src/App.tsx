@@ -12,6 +12,10 @@ import DemoPage from '@/pages/demo';
 import UserPortal from '@/pages/user-portal';
 import MyRecordPage from '@/pages/my-record';
 import FeedbackInboxPage from '@/pages/feedback-inbox';
+import DownloadPage from '@/pages/download';
+import PrivacyPage from '@/pages/privacy';
+import SupportPage from '@/pages/support';
+import DeleteAccountPage from '@/pages/delete-account';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
@@ -20,6 +24,7 @@ import { useAccount } from '@/hooks/use-account';
 import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import '@/account.css';
 import '@/feedback.css';
+import '@/release.css';
 
 const queryClient = new QueryClient();
 
@@ -58,6 +63,10 @@ function Router() {
         <Route path="/feedback-inbox" component={FeedbackInboxPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/demo" component={DemoPage} />
+        <Route path="/download" component={DownloadPage} />
+        <Route path="/privacy" component={PrivacyPage} />
+        <Route path="/support" component={SupportPage} />
+        <Route path="/delete-account" component={DeleteAccountPage} />
         <Route component={NotFound} />
       </Switch>
       <FeedbackSlot />

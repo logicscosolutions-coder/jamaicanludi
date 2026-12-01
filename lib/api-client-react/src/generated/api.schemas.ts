@@ -5,6 +5,37 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface Release {
+  /** @nullable */
+  iosUrl: string | null;
+  /** @nullable */
+  androidUrl: string | null;
+  /** @nullable */
+  downloadUrl: string | null;
+  /** @nullable */
+  supportEmail: string | null;
+}
+
+export interface MobileGuest {
+  /** Private native guest credential. Never place it in a URL, log, or ordinary saved game. */
+  credential: string;
+}
+
+export type AccountDeletionConfirmationConfirm = typeof AccountDeletionConfirmationConfirm[keyof typeof AccountDeletionConfirmationConfirm];
+
+
+export const AccountDeletionConfirmationConfirm = {
+  DELETE_MY_ACCOUNT: 'DELETE MY ACCOUNT',
+} as const;
+
+export interface AccountDeletionConfirmation {
+  confirm: AccountDeletionConfirmationConfirm;
+}
+
+export interface AccountDeletionReceipt {
+  deleted: true;
+}
+
 export type FeedbackInputRating = typeof FeedbackInputRating[keyof typeof FeedbackInputRating];
 
 

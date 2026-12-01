@@ -88,3 +88,4 @@ timeoutMs = 120000
 
 [userenv.shared]
 FEEDBACK_OWNER_EMAIL = "davii00prinse@gmail.com"
+PUBLIC_SUPPORT_EMAIL = "info@logicsco.com"

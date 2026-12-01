@@ -11,6 +11,45 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /release:
+    get:
+      operationId: getRelease
+      summary: Public, validated store availability and support information
+      responses:
+        "200":
+          description: Release configuration; missing listings are explicitly unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Release" }
+  /mobile/guest:
+    post:
+      operationId: createMobileGuest
+      summary: Issue a separate signed native guest credential, not a room or account
+      responses:
+        "201":
+          description: Save securely before creating or joining a room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileGuest" }
+        "503": { description: Native guest signing unavailable }
+  /me/delete-account:
+    post:
+      operationId: deleteMyAccount
+      summary: Permanently delete the signed-in account and unlink its personal game data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountDeletionConfirmation" }
+      responses:
+        "200":
+          description: Deletion confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionReceipt" }
+        "401": { description: Sign in required }
+        "403": { description: Fresh sign-in and same-app request required }
+        "503": { description: Deletion incomplete; retry to finish }
   /feedback:
     post:
       operationId: submitFeedback
@@ -156,6 +195,30 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    Release:
+      type: object
+      required: [iosUrl, androidUrl, downloadUrl, supportEmail]
+      properties:
+        iosUrl: { type: ["string", "null"] }
+        androidUrl: { type: ["string", "null"] }
+        downloadUrl: { type: ["string", "null"] }
+        supportEmail: { type: ["string", "null"] }
+    MobileGuest:
+      type: object
+      required: [credential]
+      properties:
+        credential: { type: string, description: "Private native guest credential. Never place it in a URL, log, or ordinary saved game." }
+    AccountDeletionConfirmation:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm: { type: string, enum: ["DELETE MY ACCOUNT"] }
+    AccountDeletionReceipt:
+      type: object
+      required: [deleted]
+      properties:
+        deleted: { type: boolean, enum: [true] }
     FeedbackInput:
       type: object
       additionalProperties: false

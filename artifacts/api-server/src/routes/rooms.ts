@@ -10,9 +10,13 @@ import {
 import { applyAction, createGame, GameError, join, type Game } from "../lib/game";
 import { linkSeat, roomView } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
+import { nativeIdentity } from "../lib/mobile-guest";
+import { roomWriteGuard } from "../lib/account-guard";
 
 const router: IRouter = Router();
 function guest(req: Request, res: Response) {
+  const native = nativeIdentity(req);
+  if (native !== null) return native;
   let id = req.cookies?.loodie_guest;
   if (typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id)) {
     id = randomBytes(32).toString("hex");
@@ -23,7 +27,7 @@ function guest(req: Request, res: Response) {
   }
   return createHash("sha256").update(id).digest("hex");
 }
-router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); res.vary("Cookie"); next(); });
+router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); res.vary("Cookie"); res.vary("Authorization"); res.vary("X-Ludi-Guest"); next(); });
 // Browser-origin checks protect guest room actions without requiring account signup.
 router.use("/rooms", (req, res, next) => {
   if (req.method !== "GET" && req.get("sec-fetch-site") === "cross-site") {
@@ -50,6 +54,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
     const code = Array.from(randomBytes(6), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const candidate = createGame(code, body.data.name.trim(), body.data.capacity, identity, body.data.cornerName, body.data.preferredColor);
     const created = await db.transaction(async tx => {
+      await roomWriteGuard(tx, account);
       const records = await tx.insert(roomsTable).values({ code, state: candidate }).onConflictDoNothing().returning({ code: roomsTable.code });
       if (!records.length) return false;
       if (account) await linkSeat(tx, candidate, identity, account);

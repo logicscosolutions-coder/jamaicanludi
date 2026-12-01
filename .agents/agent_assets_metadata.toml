@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "wAjAyOUscnvnb61Ov6-x_"
+uri = "file://generated-artifacts/jamaican-ludi-release-checklist.html"
+type = "html"
+title = "Jamaican Ludi release checklist"
+description = "What is prepared, what was verified, the store-description draft, and the remaining Apple/Android release checks. No store submission is claimed."
+logical_id = "2fb3aa12-24ca-40f0-b1e7-951d7b6486b7"
+content_hash = "sha256:9425daf800d203f262abf1d2569767e943e3f778dee65f0dbd8482b4d7e091d6"
+size = 4673
+mtime_ms = 1796164825425
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/2fb3aa12-24ca-40f0-b1e7-951d7b6486b7/66408eed-b3b3-4345-a9c8-6d813710583b"
+storage_version_token = "1796165821185069"
+content_type = "text/html"
