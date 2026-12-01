@@ -10,6 +10,45 @@ function playing(count = 4): Game {
   return game;
 }
 
+test("new tables keep every piece in base and start clockwise without an opening contest, for 2–10 players", () => {
+  for (let count = 2; count <= 10; count++) {
+    const game = createGame("START", "Host", count, "host");
+    for (let i = 1; i < count; i++) join(game, `Player ${i}`, `guest-${i}`);
+    applyAction(game, "host", { type: "start" });
+    assert.equal(game.turnIndex, 0);
+    assert.deepEqual(game.openingRolls, []);
+    assert.deepEqual(game.dice, []);
+    assert.deepEqual(game.remainingDice, []);
+    assert.ok(game.players.every(p => p.pieces.every(pos => pos === -1)));
+    assert.ok(!game.events.some(e => /highest|tied|won the opening/i.test(e.text)));
+  }
+});
+
+test("clockwise rolls keep everyone in base until their own six, with no automatic birth", (t) => {
+  let game = createGame("SIX", "Host", 4, "host");
+  for (let i = 1; i < 4; i++) join(game, `Player ${i}`, `guest-${i}`);
+  const samples = [1, 2, 5, 1]; // Actual dice: 2,3 then 6,2.
+  let draws = 0;
+  t.mock.method(globalThis.crypto, "getRandomValues", (array: Uint32Array) => {
+    assert.ok(draws < samples.length, "Starting must not secretly roll dice to choose a winner.");
+    array[0] = samples[draws++];
+    return array;
+  });
+  applyAction(game, "host", { type: "start" });
+  assert.equal(draws, 0);
+  applyAction(game, "host", { type: "roll" });
+  assert.equal(game.turnIndex, 1);
+  assert.ok(game.players.every(p => p.pieces.every(pos => pos === -1)));
+  applyAction(game, "guest-1", { type: "roll" });
+  assert.deepEqual(game.dice, [6, 2]);
+  assert.ok(game.players.every(p => p.pieces.every(pos => pos === -1)));
+  game = applyAction(game, "guest-1", { type: "move", piece: 0, dice: [0] });
+  assert.equal(game.players[1].pieces[0], 1, "Born on the next track square with the player's own six.");
+  assert.ok(game.players.filter((_, i) => i !== 1).every(p => p.pieces.every(pos => pos === -1)));
+  game = applyAction(game, "guest-1", { type: "move", piece: 0, dice: [1] });
+  assert.equal(game.turnIndex, 1, "A six still earns the usual extra turn.");
+});
+
 test("corner names are trimmed and do not replace player names", () => {
   const game = createGame("ABCD", "Shanice", 4, "host", "  One Love  ");
   join(game, "Andre", "guest", "Trinidad");

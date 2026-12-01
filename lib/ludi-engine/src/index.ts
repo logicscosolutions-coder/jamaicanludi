@@ -287,20 +287,13 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     if (me.id !== game.hostId) throw new GameError("Only the host can start the game.", 403);
     if (game.status !== "lobby" || game.players.length < 2) throw new GameError("At least two players are needed to start.");
     game.trackLength = Math.max(4, game.players.length) * 13;
-    game.openingRolls = game.players.map(() => randomInt(1, 7));
-    let contenders = game.players.map((_, i) => i);
-    while (contenders.length > 1) {
-      const highest = Math.max(...contenders.map(i => game.openingRolls[i]!));
-      contenders = contenders.filter(i => game.openingRolls[i] === highest);
-      if (contenders.length > 1) {
-        event(game, "Opening roll tied. Tied players roll again.");
-        contenders.forEach(i => { game.openingRolls[i] = randomInt(1, 7); });
-      }
-    }
-    game.turnIndex = contenders[0]!;
+    // There is no separate highest-roll contest or automatic birth. Begin at
+    // the first seat and roll clockwise; only a player's own six can born.
+    game.openingRolls = [];
+    game.turnIndex = 0;
     game.status = "playing";
     game.turnSerial = (game.turnSerial ?? 0) + 1;
-    event(game, `${game.players[game.turnIndex]!.name} won the opening roll. Let the game begin!`);
+    event(game, `Everyone starts in base. Roll clockwise: the first player to roll a six can born a piece. ${game.players[0]!.name} rolls first.`);
     return game;
   }
   if (game.status !== "playing") throw new GameError("The game is not in play.");

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { ArrowLeft, RotateCcw, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Users } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { applyAction, createGame, join, publicGame, type Game } from '@workspace/ludi-engine';
 import { SiteHeader } from '@/components/site-header';
 import { GameView } from '@/components/room/game-view';
 import { Standings } from '@/components/room/standings';
+import { ResultHeader } from '@/components/room/result-header';
 import { errorMessage } from '@/lib/game';
-import { isMomentKind } from '@/lib/game-moments';
+import { practiceVisualPreview } from '@/lib/game-moments';
 import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
 import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
 import { reportPracticeCommit } from '@/lib/analytics';
@@ -28,10 +29,8 @@ function buildGame(players: number, corner: string): Game {
   game.remainingDice = [];
   game.extraTurn = false;
   game.openingRolls = [];
-  // Mid-game practice setup: two pieces already out on the track, two at base.
-  game.players.forEach((p) => { p.pieces = [2, 8, -1, -1]; p.homeUnlocked = false; });
   game.events = [];
-  game.events.push({ id: `demo-${Date.now()}`, text: 'Practice table set mid-game: everyone has two pieces on the track and two at base. You roll first.' });
+  game.events.push({ id: `demo-${Date.now()}`, text: 'Practice table ready: everyone stays in base until they roll their own six. You roll first.' });
   return game;
 }
 
@@ -42,8 +41,10 @@ const guestFor = (game: Game) => {
 
 export default function DemoPage() {
   const [, navigate] = useLocation();
-  const [initialEffect] = useState(() => { const v = new URLSearchParams(window.location.search).get('effect'); return isMomentKind(v) ? v : undefined; });
+  const [visual] = useState(() => practiceVisualPreview(window.location.search));
+  const { effect: initialEffect, resultsCount: initialResultsPreview, isolated: visualPreview } = visual;
   const [boot] = useState(() => {
+    if (visualPreview) return { saved: { kind: 'none' } as const, auto: false };
     const saved = readPractice();
     return { saved, auto: saved.kind === 'saved' && new URLSearchParams(window.location.search).get('continue') === '1' };
   });
@@ -59,6 +60,8 @@ export default function DemoPage() {
   const gameRef = useRef(game);
   gameRef.current = game;
   const persist = useCallback((next: Game): Game | null => {
+    // Direct visual preview links never read, replace or create an ordinary save.
+    if (visualPreview) return next;
     try {
       const paused = savePractice(next);
       setSaved(true); setSaveError(null);
@@ -67,7 +70,7 @@ export default function DemoPage() {
       setSaveError('Practice could not be saved. Browser storage may be full or blocked. Your last successful save was not replaced; keep this page open to avoid losing newer moves.');
       return null;
     }
-  }, []);
+  }, [visualPreview]);
 
   useEffect(() => {
     document.title = 'Practice table | Jamaican Ludi';
@@ -82,13 +85,13 @@ export default function DemoPage() {
       const saved = !guideRef.current ? persist(next) : null;
       gameRef.current = next;
       setGame(next);
-      if (saved && !initialEffect) void reportPracticeCommit(before, next);
+      if (saved && !visualPreview) void reportPracticeCommit(before, next);
       return next;
     } catch (err) {
       setError(errorMessage(err));
       return null;
     }
-  }, [persist, initialEffect]);
+  }, [persist, visualPreview]);
 
   const room: Room = useMemo(() => guide ? guideRoom(game, HUMAN, guide) : publicGame(game, HUMAN), [game, guide]);
 
@@ -139,7 +142,7 @@ export default function DemoPage() {
   }, [step, choice]);
 
   const restart = (players = size) => {
-    if (!window.confirm('Start over and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.')) return;
+    if (!visualPreview && !window.confirm('Start over and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.')) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const next = buildGame(players, corner);
     if (!persist(next)) return;
@@ -159,6 +162,7 @@ export default function DemoPage() {
     setGame(result.game); setSize(result.game.players.length); setGuide(null); setChoice(false); setError(null);
   };
   const saveReturn = () => {
+    if (visualPreview) { navigate('/'); return; }
     if (guideRef.current) { navigate('/'); return; }
     const paused = persist(gameRef.current);
     if (!paused) {
@@ -193,16 +197,12 @@ export default function DemoPage() {
     setError(null);
   };
 
-  const winner = room.players.find((p) => p.id === room.winnerId);
-  const youWon = !!winner && winner.id === room.meId;
-
   const finishedPanel = (
-    <div className="w-full max-w-sm rounded-2xl bg-card sticker p-6 text-center" data-testid="panel-demo-finished">
-      <span className="mx-auto grid place-items-center w-12 h-12 rounded-2xl bg-[#f2bd54] text-[#163b30]"><Trophy className="w-6 h-6" aria-hidden="true" /></span>
-      <h2 className="font-display text-3xl mt-3">{youWon ? 'You took the table.' : `${winner?.name ?? 'Someone'} won this one.`}</h2>
-      <p className="mt-2 text-sm text-foreground/65">That was a practice game. {saveError ? 'The latest result could not be saved.' : saved ? 'Your result is saved on this browser.' : 'Use Save & return to keep the result.'}</p>
+    <div className="wp" data-testid="panel-demo-finished">
+      <ResultHeader room={room} />
+      <p className="px-4 pt-4 text-sm text-foreground/65">{visualPreview ? 'Visual sandbox only. Nothing is saved or counted.' : <>That was a practice game. {saveError ? 'The latest result could not be saved.' : saved ? 'Your result is saved on this browser.' : 'Use Save & return to keep the result.'}</>}</p>
       <Standings room={room} />
-      <div className="mt-5 grid gap-2">
+      <div className="wp-actions">
         <button type="button" onClick={() => restart()} className="jm-submit" data-testid="button-demo-again"><RotateCcw size={16} aria-hidden="true" /> Reset practice table</button>
         <Link href="/" className="jm-ghost justify-center py-3" data-testid="link-demo-real">
           <Users size={15} aria-hidden="true" /> Play a real room with friends
@@ -213,7 +213,7 @@ export default function DemoPage() {
 
   return (
     <div className="min-h-[100dvh]">
-      <SiteHeader right={<button className="jm-ghost" onClick={choice ? () => navigate('/') : saveReturn} data-testid="button-save-practice"><ArrowLeft size={14} aria-hidden="true" />{choice ? 'Home' : guide ? 'Return home' : 'Save & return'}</button>} />
+      <SiteHeader right={<button className="jm-ghost" onClick={choice ? () => navigate('/') : saveReturn} data-testid="button-save-practice"><ArrowLeft size={14} aria-hidden="true" />{choice || visualPreview ? 'Home' : guide ? 'Return home' : 'Save & return'}</button>} />
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         {saveError && <p className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" role="alert" data-testid="text-save-error">{saveError}</p>}
         {choice ? <section className="jm-demo-banner mt-4" data-testid="panel-restore-practice">
@@ -230,7 +230,10 @@ export default function DemoPage() {
             }}>Play without saving</button>}
           </div>
         </section> : <>
-        <div className="jm-demo-banner" data-testid="banner-demo">
+        {visualPreview ? <div className="jm-demo-banner" data-testid="banner-visual-preview">
+          <p><strong>Visual preview only.</strong> Your saved practice is untouched. Nothing here is saved, counted as a win or reported as a completed game.</p>
+          <a className="jm-ghost" href={`${import.meta.env.BASE_URL}demo`}>Back to ordinary practice</a>
+        </div> : <div className="jm-demo-banner" data-testid="banner-demo">
           <p>
             <strong>{guide ? 'Guided practice.' : 'Solo practice.'}</strong> {guide ? 'Fixed dice and example positions. Your ordinary save stays separate; lessons are not saved.' : 'Random dice and computers. Moves are saved only on this browser, not in the cloud. Returning waits paused for Resume.'} Leaving the tab pauses practice until you tap Resume.
           </p>
@@ -243,7 +246,7 @@ export default function DemoPage() {
             ))}
           </div>
           {!guide && <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>}
-        </div>
+        </div>}
         <GameView
           key={`${size}-${guide ?? 'practice'}`}
           room={room}
@@ -253,9 +256,10 @@ export default function DemoPage() {
           onLeave={saveReturn}
           stale={false}
           finishedPanel={finishedPanel}
-          leaveLabel={guide ? 'Return home (guide not saved)' : 'Save & return'}
+          leaveLabel={visualPreview ? 'Leave visual preview' : guide ? 'Return home (guide not saved)' : 'Save & return'}
           allowMomentPreview
           initialMomentPreview={initialEffect}
+          initialResultsPreview={initialResultsPreview}
           rollNote="Practice table: computer players take one roll or move at a time."
           controlsDisabled={!!guide && (!!lesson?.next || guide === 'complete')}
           guidance={guide && lesson ? (

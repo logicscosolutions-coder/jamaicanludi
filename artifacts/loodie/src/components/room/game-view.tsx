@@ -18,6 +18,8 @@ import { useTurnClock } from '@/hooks/use-turn-clock';
 import { TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
 import { ordinal } from '@workspace/ludi-engine';
+import { previewResults } from '@/components/room/result-model';
+import { ResultHeader } from '@/components/room/result-header';
 import type { MomentKind } from '@/lib/game-moments';
 
 interface Props {
@@ -36,10 +38,11 @@ interface Props {
   guidance?: ReactNode;
   controlsDisabled?: boolean;
   initialMomentPreview?: MomentKind;
+  initialResultsPreview?: number;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, guidance, controlsDisabled = false }: Props) {
-  const { moment, preview } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, controlsDisabled = false }: Props) {
+  const { moment, preview, dismiss } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
   const L = room.trackLength;
@@ -55,6 +58,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const [submitting, setSubmitting] = useState(false);
   const [show3D, setShow3D] = useState(true);
   const [replay3D, setReplay3D] = useState(0);
+  const [resultsPreview, setResultsPreview] = useState<number | null>(allowMomentPreview ? initialResultsPreview ?? null : null);
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
@@ -99,12 +103,32 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const winner = room.players.find((p) => p.id === room.winnerId);
   const cc = current ? colorOf(current.color) : null;
 
+  if (allowMomentPreview && resultsPreview !== null) {
+    const sample = previewResults(room, resultsPreview);
+    return <section className="mx-auto mt-4 max-w-[680px]" data-testid="panel-results-preview">
+      <div className="rounded-xl border-2 border-[#163b30] bg-[#fff3cf] p-4">
+        <h2 className="font-display text-xl">Rankings preview — sample only</h2>
+        <p className="mt-1 text-sm">These are sample placings, not your game result. Previewing does not save a result, earn achievements or report a completed game.</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sample player count">
+          {[2, 4, 6, 10].map(n => <button key={n} className="jm-ghost" style={resultsPreview === n ? { background: '#f2bd54' } : undefined} aria-pressed={resultsPreview === n} onClick={() => setResultsPreview(n)} data-testid={`button-sample-count-${n}`}>{n} players</button>)}
+        </div>
+        <button className="jm-ghost mt-3" onClick={() => setResultsPreview(null)} data-testid="button-close-results-preview">Back to practice table</button>
+      </div>
+      <div className="wp mt-4">
+        <ResultHeader room={sample} />
+        <Standings room={sample} />
+      </div>
+      <button className="jm-ghost mt-4" onClick={() => setResultsPreview(null)}>Back to practice table</button>
+    </section>;
+  }
+
   return (
     <div className="grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 lg:gap-8 pt-3 items-start">
-      <div className="lg:sticky lg:top-4">
+      <div className={playing ? 'lg:sticky lg:top-4' : undefined}>
         <p className="sr-only" role="status" aria-live="polite" data-testid="status-moment">{momentAnnouncement(moment)}</p>
+        {moment?.kind === 'win' && <MomentNotice moment={moment} inFlow onDismiss={dismiss} />}
         <div className="gm-slot">
-        {moment && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
+        {moment && moment.kind !== 'win' && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
         <AnimatePresence mode="wait">
           {playing && current && cc && (
             <motion.div
@@ -168,18 +192,14 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             />
           </div>}
           {moment && <MomentBoardEffect moment={moment} />}
-          {room.status === 'finished' && (
-            <div className="absolute inset-0 z-[4] overflow-y-auto overscroll-contain p-3 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
-              <div className="flex min-h-full items-center justify-center">
-                {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
-              </div>
-            </div>
-          )}
         </div>
         <p className="mt-2 text-center font-mono text-[11px] text-foreground/55" data-testid="text-board-label">
           {n <= 4 ? 'Traditional board' : `Expanded ${n}-sector board, custom adaptation`} &middot; {L} track squares &middot; play runs clockwise
         </p>
-        {allowMomentPreview && <MomentPreviewTools onPreview={preview} />}
+        {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
+          {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+        </div>}
+        {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(n)} />}
       </div>
 
       <aside className="space-y-4">

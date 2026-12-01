@@ -13,8 +13,45 @@ export interface GameMoment {
   piece?: number;
 }
 
+export interface MomentHistory {
+  code: string;
+  roster: string;
+  status: Room['status'];
+  winnerId: string | null;
+  seen: Set<string>;
+}
+
+export function createMomentHistory(room: Room): MomentHistory {
+  return {
+    code: room.code, roster: room.players.map(p => p.id).join('\0'),
+    status: room.status, winnerId: room.winnerId,
+    seen: new Set(room.events.map(e => e.id)),
+  };
+}
+
+/** Seed on entry/new rounds, never replay an older table's events. */
+export function advanceMomentHistory(room: Room, history: MomentHistory) {
+  const reset = room.code !== history.code ||
+    room.players.map(p => p.id).join('\0') !== history.roster ||
+    room.status === 'lobby' ||
+    (!!history.winnerId && !room.winnerId) ||
+    (history.status === 'finished' && room.status === 'playing');
+  if (reset) return { history: createMomentHistory(room), reset, moments: [] as GameMoment[] };
+  const moments = collectNewMoments(room, history.seen);
+  return { history: { ...history, status: room.status, winnerId: room.winnerId }, reset, moments };
+}
+
 export function isMomentKind(value: unknown): value is MomentKind {
   return value === 'kill' || value === 'block' || value === 'heaven' || value === 'win';
+}
+
+export function practiceVisualPreview(search: string) {
+  const params = new URLSearchParams(search);
+  const value = params.get('effect');
+  const effect = isMomentKind(value) ? value : undefined;
+  const count = Number(params.get('players') ?? 4);
+  const resultsCount = params.get('results') === 'preview' && Number.isInteger(count) && count >= 2 && count <= 10 ? count : undefined;
+  return { effect, resultsCount, isolated: !!effect || resultsCount !== undefined };
 }
 
 // Seed with the current snapshot on mount. Old game events must never replay
@@ -30,6 +67,13 @@ export function collectNewMoments(room: Room, seen: Set<string>): GameMoment[] {
   const moments = incoming.flatMap(e => {
     const actor = room.players.find(p => p.id === e.actorId);
     if (!isMomentKind(e.kind) || !actor) return [];
+    // Only the normal, earned first place gets the winner treatment. A later
+    // Heaven, stale round event or last-survivor award is not a first-place win.
+    if (e.kind === 'win' && (
+      room.status === 'lobby' || room.winnerId !== actor.id ||
+      (room.finishOrder?.[0] ?? actor.id) !== actor.id ||
+      !actor.pieces.every(p => p === room.trackLength + 5)
+    )) return [];
     return [{
       id: e.id, kind: e.kind, actorId: actor.id, actorName: actor.name,
       targetName: room.players.find(p => p.id === e.targetId)?.name,
@@ -48,12 +92,18 @@ export function previewMoment(room: Room, kind: MomentKind, id: string): GameMom
   const text = kind === 'kill' ? `${actor.name} killed a piece from ${target?.name ?? 'an opponent'}. Back to base!`
     : kind === 'block' ? `${actor.name} formed a block. No passing!`
     : kind === 'heaven' ? `${actor.name} reached Heaven at the Jamaican flag!`
-    : `${actor.name} brought all four pieces to Heaven and won!`;
+    : `${actor.name} takes 1st place! All four pieces are home in Heaven.`;
   return { id, kind, actorId: actor.id, actorName: actor.name, targetName: target?.name, color: actor.color, text, preview: true };
 }
 
 export function queueMoments(previous: GameMoment[], incoming: GameMoment[]) {
   const latest = [...incoming].reverse();
-  const major = latest.find(m => m.kind === 'win') ?? latest.find(m => m.kind === 'heaven');
+  const win = latest.find(m => m.kind === 'win');
+  const heldWin = previous.find(m => m.kind === 'win' && !m.preview);
+  if (heldWin && !win) {
+    const following = latest.find(m => m.kind === 'heaven');
+    return [heldWin, ...(following ? [following] : incoming)].slice(0, 4);
+  }
+  const major = win ?? latest.find(m => m.kind === 'heaven');
   return major ? [major] : [...previous, ...incoming].slice(-4);
 }

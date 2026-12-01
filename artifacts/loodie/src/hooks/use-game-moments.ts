@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Room } from '@workspace/api-client-react';
-import { collectNewMoments, previewMoment, queueMoments, type GameMoment, type MomentKind } from '@/lib/game-moments';
+import { advanceMomentHistory, createMomentHistory, previewMoment, queueMoments, type GameMoment, type MomentKind } from '@/lib/game-moments';
 
 export function useGameMoments(room: Room, initialPreview?: MomentKind) {
-  const history = useRef({ code: room.code, seen: new Set(room.events.map(e => e.id)) });
+  const history = useRef(createMomentHistory(room));
   const sequence = useRef(0);
   const [queue, setQueue] = useState<GameMoment[]>(() => {
     const sample = initialPreview ? previewMoment(room, initialPreview, 'initial-effect-preview') : null;
@@ -12,19 +12,16 @@ export function useGameMoments(room: Room, initialPreview?: MomentKind) {
   const moment = queue[0] ?? null;
 
   useEffect(() => {
-    if (history.current.code !== room.code) {
-      history.current = { code: room.code, seen: new Set(room.events.map(e => e.id)) };
-      setQueue([]);
-      return;
-    }
-    const incoming = collectNewMoments(room, history.current.seen);
-    if (incoming.length) setQueue(previous => queueMoments(previous, incoming));
-  }, [room.code, room.events, room.players]);
+    const next = advanceMomentHistory(room, history.current);
+    history.current = next.history;
+    if (next.reset) setQueue([]);
+    else if (next.moments.length) setQueue(previous => queueMoments(previous, next.moments));
+  }, [room.code, room.events, room.players, room.status, room.winnerId]);
 
   useEffect(() => {
     if (!moment) return;
     const timer = setTimeout(() => setQueue(previous => previous[0]?.id === moment.id ? previous.slice(1) : previous),
-      moment.kind === 'heaven' || moment.kind === 'win' ? 2900 : 1900);
+      moment.kind === 'win' ? 4200 : moment.kind === 'heaven' ? 2900 : 1900);
     return () => clearTimeout(timer);
   }, [moment?.id]);
 
@@ -32,6 +29,7 @@ export function useGameMoments(room: Room, initialPreview?: MomentKind) {
     const sample = previewMoment(room, kind, `effect-preview-${++sequence.current}`);
     if (sample) setQueue([sample]);
   }, [room]);
+  const dismiss = useCallback(() => setQueue([]), []);
 
-  return { moment, preview };
+  return { moment, preview, dismiss };
 }

@@ -7,7 +7,7 @@ const COLORS = ['#0f8a43', '#f6c218', '#d9342b', '#1f6fd1'];
 
 const RULES: { title: string; body: string[]; note?: string }[] = [
   { title: 'Choose a colour', body: ['Choose a color and place your playing pieces in the starting section for your color.'], note: 'Jamaican Ludi seats you with your own colour and base automatically.' },
-  { title: 'Who goes first', body: ['Players take turns in a clockwise order to roll one die to see who goes first. The highest number wins the advantage.'], note: 'Ties roll again. You can see the opening rolls during the game.' },
+  { title: 'Who goes first', body: ['Everyone starts with all four pieces in their own base. Players take turns rolling clockwise. The first player to roll a six can born a piece and starts playing on the board. Each other player must roll their own six before bringing a piece out.'], note: 'First to throw a six / born first plays. There is no highest-roll contest or tie-break roll, and no pieces leave base automatically.' },
   {
     title: 'Dice on the board',
     body: ['All rolls of the dice must be made on the game board to be valid. Once play begins if one or both die rolled touches the board and comes to rest off the board, then play passes to the next player.'],
