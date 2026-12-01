@@ -21,3 +21,4 @@ export * from "./rooms";
 export * from "./seat-accounts";
 export * from "./game-rounds";
 export * from "./round-results";
+export * from "./feedback";

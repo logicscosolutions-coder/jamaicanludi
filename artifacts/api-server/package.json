@@ -8,7 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:records": "node ./scripts/test-records.mjs"
+    "test:records": "node ./scripts/test-records.mjs",
+    "test:feedback": "node ./scripts/test-feedback.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",

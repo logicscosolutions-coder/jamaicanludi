@@ -47,6 +47,18 @@ app.use(
 
 app.use("/api", router);
 app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (req.path === "/api/feedback" || req.path.startsWith("/api/feedback/")) {
+    // Body-parser errors happen before the feedback router. Never log their
+    // `body`/SQL parameters, which may contain a player's private comment.
+    const status = (err as { status?: number } | null)?.status;
+    if (status === 400 || status === 413) {
+      res.status(status).json({ error: status === 413 ? "That feedback request is too large." : "Please send valid feedback with a thumb and an optional short comment." });
+    } else {
+      req.log.error("Private feedback request failed");
+      res.status(503).json({ error: "Feedback is unavailable right now. Please retry later." });
+    }
+    return;
+  }
   if (err instanceof GameError) { res.status(err.status).json({ error: err.message }); return; }
   req.log.error({ err }, "Request failed");
   res.status(500).json({ error: "Something went wrong. Please try again." });

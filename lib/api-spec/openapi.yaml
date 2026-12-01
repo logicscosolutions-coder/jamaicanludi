@@ -11,6 +11,50 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /feedback:
+    post:
+      operationId: submitFeedback
+      summary: Send private feedback without changing any game or seat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeedbackInput" }
+      responses:
+        "201":
+          description: Saved, or safely replayed using the same submission key
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackReceipt" }
+        "400": { description: Invalid feedback }
+        "403": { description: App origin required }
+        "409": { description: Submission key already used for different content }
+        "429": { description: Please wait before sending more feedback }
+  /feedback/access:
+    get:
+      operationId: getFeedbackAccess
+      summary: Whether the current verified account can open the creator inbox
+      responses:
+        "200":
+          description: Access capability only, never inbox contents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackAccess" }
+  /feedback/inbox:
+    get:
+      operationId: getFeedbackInbox
+      summary: Creator-only private inbox, newest first
+      parameters:
+        - { name: before, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: A page of private feedback
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FeedbackPage" }
+        "401": { description: Sign in required }
+        "403": { description: Creator account required or not configured }
+        "503": { description: Account verification unavailable }
   /me/record:
     get:
       operationId: getMyRecord
@@ -112,6 +156,40 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required: [submissionId, rating]
+      properties:
+        submissionId: { type: string, format: uuid, minLength: 36, maxLength: 36 }
+        rating: { type: string, enum: [up, down] }
+        comment: { type: string, maxLength: 1000 }
+    FeedbackReceipt:
+      type: object
+      required: [saved, submittedAt]
+      properties:
+        saved: { type: boolean, enum: [true] }
+        submittedAt: { type: string }
+    FeedbackAccess:
+      type: object
+      required: [canRead, configured]
+      properties:
+        canRead: { type: boolean }
+        configured: { type: boolean }
+    FeedbackItem:
+      type: object
+      required: [id, rating, comment, submittedAt]
+      properties:
+        id: { type: string }
+        rating: { type: string, enum: [up, down] }
+        comment: { type: string }
+        submittedAt: { type: string }
+    FeedbackPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FeedbackItem" } }
+        nextCursor: { type: ["string", "null"] }
     SeatAccountInput:
       type: object
       required: [confirm]

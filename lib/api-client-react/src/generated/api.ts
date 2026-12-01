@@ -26,6 +26,11 @@ import type {
 
 import type {
   ActionInput,
+  FeedbackAccess,
+  FeedbackInput,
+  FeedbackPage,
+  FeedbackReceipt,
+  GetFeedbackInboxParams,
   HealthStatus,
   PlayerInput,
   PlayerRecord,
@@ -60,6 +65,303 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSubmitFeedbackUrl = () => {
+
+
+
+
+  return `/api/feedback`
+}
+
+/**
+ * @summary Send private feedback without changing any game or seat
+ */
+export const submitFeedback = async (feedbackInput: FeedbackInput, options?: Parameters<typeof customFetch>[1]): Promise<FeedbackReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FeedbackReceipt>(getSubmitFeedbackUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(feedbackInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitFeedbackMutationKey = () => ['submitFeedback'] as const;
+
+export const getSubmitFeedbackMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitFeedback>>, TError,SubmitFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitFeedback>>, TError,SubmitFeedbackMutationVariables, TContext> => {
+
+const mutationKey = getSubmitFeedbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitFeedback>>, SubmitFeedbackMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitFeedback(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof submitFeedback>>>
+    export type SubmitFeedbackMutationBody = BodyType<FeedbackInput>
+    export type SubmitFeedbackMutationError = ErrorType<void>
+    export type SubmitFeedbackMutationVariables = {data: BodyType<FeedbackInput>}
+
+    /**
+ * @summary Send private feedback without changing any game or seat
+ */
+export const useSubmitFeedback = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitFeedback>>, TError,SubmitFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitFeedback>>,
+        TError,
+        SubmitFeedbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitFeedbackMutationOptions(options), queryClient);
+    }
+
+export const getGetFeedbackAccessUrl = () => {
+
+
+
+
+  return `/api/feedback/access`
+}
+
+/**
+ * @summary Whether the current verified account can open the creator inbox
+ */
+export const getFeedbackAccess = async ( options?: Parameters<typeof customFetch>[1]): Promise<FeedbackAccess> => {
+
+  return customFetch<FeedbackAccess>(getGetFeedbackAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeedbackAccessQueryKey = () => {
+    return [
+    `/api/feedback/access`
+    ] as const;
+    }
+
+
+export const getGetFeedbackAccessQueryOptions = <TData = Awaited<ReturnType<typeof getFeedbackAccess>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeedbackAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeedbackAccess>>> = ({ signal }) => getFeedbackAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFeedbackAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getFeedbackAccess>>>
+export type GetFeedbackAccessQueryError = ErrorType<unknown>
+
+
+export function useGetFeedbackAccess<TData = Awaited<ReturnType<typeof getFeedbackAccess>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeedbackAccess<TData = Awaited<ReturnType<typeof getFeedbackAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeedbackAccess<TData = Awaited<ReturnType<typeof getFeedbackAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Whether the current verified account can open the creator inbox
+ */
+
+export function useGetFeedbackAccess<TData = Awaited<ReturnType<typeof getFeedbackAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFeedbackAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFeedbackInboxUrl = (params?: GetFeedbackInboxParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/feedback/inbox?${stringifiedParams}` : `/api/feedback/inbox`
+}
+
+/**
+ * @summary Creator-only private inbox, newest first
+ */
+export const getFeedbackInbox = async (params?: GetFeedbackInboxParams, options?: Parameters<typeof customFetch>[1]): Promise<FeedbackPage> => {
+
+  return customFetch<FeedbackPage>(getGetFeedbackInboxUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFeedbackInboxQueryKey = (params?: GetFeedbackInboxParams,) => {
+    return [
+    `/api/feedback/inbox`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFeedbackInboxQueryOptions = <TData = Awaited<ReturnType<typeof getFeedbackInbox>>, TError = ErrorType<void>>(params?: GetFeedbackInboxParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFeedbackInboxQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFeedbackInbox>>> = ({ signal }) => getFeedbackInbox(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFeedbackInboxQueryResult = NonNullable<Awaited<ReturnType<typeof getFeedbackInbox>>>
+export type GetFeedbackInboxQueryError = ErrorType<void>
+
+
+export function useGetFeedbackInbox<TData = Awaited<ReturnType<typeof getFeedbackInbox>>, TError = ErrorType<void>>(
+ params: undefined |  GetFeedbackInboxParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackInbox>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeedbackInbox<TData = Awaited<ReturnType<typeof getFeedbackInbox>>, TError = ErrorType<void>>(
+ params?: GetFeedbackInboxParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFeedbackInbox>>,
+          TError,
+          Awaited<ReturnType<typeof getFeedbackInbox>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFeedbackInbox<TData = Awaited<ReturnType<typeof getFeedbackInbox>>, TError = ErrorType<void>>(
+ params?: GetFeedbackInboxParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Creator-only private inbox, newest first
+ */
+
+export function useGetFeedbackInbox<TData = Awaited<ReturnType<typeof getFeedbackInbox>>, TError = ErrorType<void>>(
+ params?: GetFeedbackInboxParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFeedbackInbox>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFeedbackInboxQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetMyRecordUrl = () => {
 

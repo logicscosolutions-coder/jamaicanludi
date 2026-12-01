@@ -11,12 +11,15 @@ import RulesPage from '@/pages/rules';
 import DemoPage from '@/pages/demo';
 import UserPortal from '@/pages/user-portal';
 import MyRecordPage from '@/pages/my-record';
+import FeedbackInboxPage from '@/pages/feedback-inbox';
+import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
 import { basePath } from '@/components/auth/clerk-config';
 import { useAccount } from '@/hooks/use-account';
 import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import '@/account.css';
+import '@/feedback.css';
 
 const queryClient = new QueryClient();
 
@@ -52,12 +55,21 @@ function Router() {
         <Route path="/sign-in/*?" component={SignInPage} />
         <Route path="/sign-up/*?" component={SignUpPage} />
         <Route path="/room/:code" component={RoomPage} />
+        <Route path="/feedback-inbox" component={FeedbackInboxPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/demo" component={DemoPage} />
         <Route component={NotFound} />
       </Switch>
+      <FeedbackSlot />
     </RoutedErrorBoundary>
   );
+}
+
+/** Optional feedback foldout in normal flow below game/home content; never overlays the board. */
+function FeedbackSlot() {
+  const [location] = useLocation();
+  const show = location === '/' || location === '/user-portal' || location === '/demo' || location.startsWith('/room/');
+  return show ? <FeedbackFoldout /> : null;
 }
 
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {

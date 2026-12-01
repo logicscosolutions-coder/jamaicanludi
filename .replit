@@ -28,6 +28,10 @@ args = "rendered-colour-types"
 task = "workflow.run"
 args = "online-records"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "private-feedback"
+
 [[workflows.workflow]]
 name = "rendered-colours"
 author = "agent"
@@ -61,6 +65,17 @@ args = "node lib/db/scripts/migrate-records.mjs && pnpm --filter @workspace/api-
 [workflows.workflow.metadata]
 isValidation = true
 
+[[workflows.workflow]]
+name = "private-feedback"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "node lib/db/scripts/migrate-feedback.mjs && pnpm run typecheck:libs && pnpm --filter @workspace/api-server typecheck && pnpm --filter @workspace/loodie typecheck && pnpm --filter @workspace/api-server test:feedback"
+
+[workflows.workflow.metadata]
+isValidation = true
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
@@ -68,3 +83,8 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 120000
+
+[userenv]
+
+[userenv.shared]
+FEEDBACK_OWNER_EMAIL = "davii00prinse@gmail.com"

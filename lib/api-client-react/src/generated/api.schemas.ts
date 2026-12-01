@@ -5,6 +5,56 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type FeedbackInputRating = typeof FeedbackInputRating[keyof typeof FeedbackInputRating];
+
+
+export const FeedbackInputRating = {
+  up: 'up',
+  down: 'down',
+} as const;
+
+export interface FeedbackInput {
+  /**
+     * @minLength 36
+     * @maxLength 36
+     */
+  submissionId: string;
+  rating: FeedbackInputRating;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface FeedbackReceipt {
+  saved: true;
+  submittedAt: string;
+}
+
+export interface FeedbackAccess {
+  canRead: boolean;
+  configured: boolean;
+}
+
+export type FeedbackItemRating = typeof FeedbackItemRating[keyof typeof FeedbackItemRating];
+
+
+export const FeedbackItemRating = {
+  up: 'up',
+  down: 'down',
+} as const;
+
+export interface FeedbackItem {
+  id: string;
+  rating: FeedbackItemRating;
+  comment: string;
+  submittedAt: string;
+}
+
+export interface FeedbackPage {
+  items: FeedbackItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
 export interface SeatAccountInput {
   confirm: true;
 }
@@ -351,4 +401,8 @@ export interface Room {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetFeedbackInboxParams = {
+before?: string;
+};
 

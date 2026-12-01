@@ -9,6 +9,55 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Send private feedback without changing any game or seat
+ */
+export const submitFeedbackBodySubmissionIdMin = 36;
+export const submitFeedbackBodySubmissionIdMax = 36;
+
+export const submitFeedbackBodyCommentMax = 1000;
+
+
+
+export const SubmitFeedbackBody = zod.object({
+  "submissionId": zod.uuid().min(submitFeedbackBodySubmissionIdMin).max(submitFeedbackBodySubmissionIdMax),
+  "rating": zod.enum(['up', 'down']),
+  "comment": zod.string().max(submitFeedbackBodyCommentMax).optional()
+})
+
+export const SubmitFeedbackResponse = zod.object({
+  "saved": zod.literal(true),
+  "submittedAt": zod.string()
+})
+
+
+/**
+ * @summary Whether the current verified account can open the creator inbox
+ */
+export const GetFeedbackAccessResponse = zod.object({
+  "canRead": zod.boolean(),
+  "configured": zod.boolean()
+})
+
+
+/**
+ * @summary Creator-only private inbox, newest first
+ */
+export const GetFeedbackInboxQueryParams = zod.object({
+  "before": zod.uuid().optional()
+})
+
+export const GetFeedbackInboxResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "rating": zod.enum(['up', 'down']),
+  "comment": zod.string(),
+  "submittedAt": zod.string()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+/**
  * @summary Private verified online results for the current account
  */
 export const GetMyRecordResponse = zod.object({
