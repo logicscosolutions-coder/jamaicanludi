@@ -25,6 +25,7 @@ export function guidePosition(base: Game, stage: GuideStage): Game {
   game.turnIndex = 0;
   game.status = 'playing';
   game.winnerId = null;
+  game.finishOrder = [];
   game.extraTurn = false;
   game.paused = false;
   game.pausedBy = null;

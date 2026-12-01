@@ -44,7 +44,7 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
     ],
     note: 'No partner needed. Follow your own arrow after a lap and finish at the flag with an exact count.',
   },
-  { title: 'Winning', body: ['The first person to move all four pieces into their HOME triangle wins!'] },
+  { title: 'Winning and placings', body: ['Bring all four pieces into your own coloured Heaven triangle to claim a place. The first player home takes 1st, then the remaining players keep playing for 2nd and 3rd. In a four-player game, the last remaining player takes 4th without having to finish every piece. Expanded games continue the same way for all remaining places.'] },
 ];
 
 export default function RulesPage() {

@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { getLayout, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
+import { getLayout, heavenRadius, heavenTriangle, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
 import { cornerLabel, shorten } from '@/components/corner-name';
 
@@ -27,7 +27,7 @@ interface Props {
   className?: string;
 }
 
-const COLORS = ['#69b98a', '#f1c65e', '#e57662', '#70a8d5', '#d7c98a', '#b89bd6', '#e5a875', '#7fc5be'];
+const COLORS = ['#339666', '#e8b936', '#e2493d', '#242622', '#d7c98a', '#b89bd6', '#e5a875', '#7fc5be'];
 const DARK = '#163b30';
 const PALE = '#f2ead3';
 const GOLD = '#e8b952';
@@ -87,6 +87,15 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     </g>;
   };
   const active = (sector: number) => sectorOwner.get(sector) === currentSeat;
+  const heaven = (board: BoardLayout) => Array.from({ length: board.sectors }, (_, sector) => {
+    const triangle = heavenTriangle(board, sector);
+    const owner = sectorOwner.get(sector);
+    const name = owner === undefined ? 'Unoccupied corner' : cornerLabel(players[owner]);
+    return <polygon key={`heaven-${sector}`} points={triangle.points.map(p => `${p.x},${p.y}`).join(' ')}
+      fill={ownerColor(sector) ?? '#315e4d'} stroke={GOLD} strokeWidth={board.kind === 'classic' ? 3 : 4}
+      strokeLinejoin="round" role="img" aria-label={`${name}'s Heaven triangle`}
+      data-testid={`heaven-triangle-${sector}`}><title>{`${name} · Heaven`}</title></polygon>;
+  });
 
   const classicSurface = (board: BoardLayout) => {
     const cell = board.cell;
@@ -100,10 +109,10 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       return { x: Math.min(points[0].x, points[1].x), y: Math.min(points[0].y, points[1].y) };
     };
     const armColors = [
-      ['#69b98a', '#f1c65e', '#70a8d5'],
-      ['#e57662', PALE, '#70a8d5'],
-      ['#f1c65e', '#69b98a', '#e57662'],
-      ['#70a8d5', PALE, '#69b98a'],
+      ['#339666', '#e8b936', '#242622'],
+      ['#e2493d', PALE, '#242622'],
+      ['#e8b936', '#339666', '#e2493d'],
+      ['#242622', PALE, '#339666'],
     ];
     return <g>
       <rect className="jm-board-bg" x="-29" y="-29" width={size + 58} height={size + 58} rx="38" />
@@ -138,16 +147,16 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
           width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />))}
       <g transform={`translate(${size / 2} ${size / 2})`}>
         <rect x={-cell * 1.5} y={-cell * 1.5} width={cell * 3} height={cell * 3} rx="7" className="jm-home-base" />
-        <g transform="scale(.84)">{flag(cell * 3)}</g>
       </g>
+      {heaven(board)}
+      <g transform={`translate(${size / 2} ${size / 2})`} pointerEvents="none">{flag(cell * .6)}</g>
     </g>;
   };
 
   const expandedSurface = (board: BoardLayout) => {
     const center = board.size / 2;
     const cell = board.cell;
-    const baseClearance = Math.min(...board.baseCenters.map(p => Math.hypot(p.x - center, p.y - center))) - cell * 2.1;
-    const flagRadius = Math.max(70, Math.min(baseClearance, Math.hypot(board.lanes[0][4].x - center, board.lanes[0][4].y - center) - cell * .9));
+    const flagRadius = heavenRadius(board);
     return <g>
       <circle className="jm-board-trim" cx={center} cy={center} r="496" />
       <circle className="jm-board-bg" cx={center} cy={center} r="477" />
@@ -175,9 +184,9 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         return <rect className="jm-lane" key={`lane-${sector}-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}
           x={-cell / 2} y={-cell / 2} width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />;
       }))}
-      <defs><clipPath id={`${svgId}-flag-clip`}><circle cx="0" cy="0" r={flagRadius} /></clipPath></defs>
+      {heaven(board)}
       <g transform={`translate(${center} ${center})`}>
-        <g clipPath={`url(#${svgId}-flag-clip)`}>{flag(flagRadius * 2)}</g>
+        {flag(cell * .9)}
         <circle r={flagRadius} fill="none" stroke={PALE} strokeWidth="5" />
         <circle r={flagRadius + 8} fill="none" stroke={GOLD} strokeOpacity=".8" strokeWidth="2" />
       </g>

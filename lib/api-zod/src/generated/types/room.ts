@@ -27,6 +27,10 @@ export interface Room {
   trackLength: number;
   /** @nullable */
   winnerId: string | null;
+  /** Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games. */
+  finishOrder?: string[];
+  /** Departed players without a placing. */
+  forfeitedIds?: string[];
   extraTurn: boolean;
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;

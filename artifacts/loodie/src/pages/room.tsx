@@ -59,7 +59,8 @@ export default function RoomPage() {
   );
 
   const leave = async () => {
-    if (!window.confirm('Permanently leave this table? You forfeit this seat and your pieces. During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.')) return;
+    const placed = room?.finishOrder?.includes(room.meId ?? '') || room?.status === 'finished';
+    if (!window.confirm(`Permanently leave this table? ${placed ? 'Your recorded result stays, but you give up your seat for the next game.' : 'You forfeit this seat and your pieces.'} During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.`)) return;
     const r = await act({ type: 'leave' });
     if (r) {
       try { forgetRoom(code); }

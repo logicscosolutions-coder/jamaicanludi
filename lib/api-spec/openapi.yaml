@@ -157,6 +157,8 @@ components:
         events: { type: array, items: { $ref: "#/components/schemas/GameEvent" } }
         trackLength: { type: integer }
         winnerId: { type: ["string", "null"] }
+        finishOrder: { type: array, items: { type: string }, description: "Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games." }
+        forfeitedIds: { type: array, items: { type: string }, description: "Departed players without a placing." }
         extraTurn: { type: boolean }
         openingRolls: { type: array, items: { type: integer } }
         turnSeconds: { type: integer, enum: [0, 60] }

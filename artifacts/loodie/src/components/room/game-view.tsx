@@ -16,6 +16,8 @@ import { MomentBoardEffect, MomentNotice, MomentPreviewTools, momentAnnouncement
 import { useGameMoments } from '@/hooks/use-game-moments';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { TableClock } from '@/components/room/table-clock';
+import { Standings } from '@/components/room/standings';
+import { ordinal } from '@workspace/ludi-engine';
 import type { MomentKind } from '@/lib/game-moments';
 
 interface Props {
@@ -122,6 +124,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         </AnimatePresence>
         </div>
 
+        {playing && <Standings room={room} compact />}
         {playing && <TableClock room={room} secondsLeft={secondsLeft} isHost={room.meId === room.hostId} disabled={busy || stale} act={act} />}
         {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting} paused={paused} timeUp={secondsLeft === 0}
           guidance={guidance}
@@ -166,8 +169,10 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           </div>}
           {moment && <MomentBoardEffect moment={moment} />}
           {room.status === 'finished' && (
-            <div className="absolute inset-0 z-[4] grid place-items-center p-4 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
-              {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+            <div className="absolute inset-0 z-[4] overflow-y-auto overscroll-contain p-3 bg-[#1a1410]/40 rounded-xl backdrop-blur-[2px]">
+              <div className="flex min-h-full items-center justify-center">
+                {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+              </div>
             </div>
           )}
         </div>
@@ -248,6 +253,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate text-sm">
                       {p.name}
+                      {room.finishOrder?.includes(p.id) && <span className="ml-1.5 rounded-full bg-[#f6c218]/40 px-1.5 py-0.5 text-[10px]" data-testid={`badge-place-${p.id}`}>{ordinal(room.finishOrder.indexOf(p.id) + 1)}</span>}
                       {p.id === room.meId && <span className="ml-1.5 text-[10px] rounded-full bg-[#0f8a43] text-[#fff6e6] px-1.5 py-0.5 align-middle">YOU</span>}
                       {p.isCpu && <span className="jm-cpu-badge ml-1.5" aria-label="Computer player" data-testid={`badge-game-cpu-${p.id}`}><Bot size={11} aria-hidden="true" /> CPU</span>}
                     </p>
@@ -269,6 +275,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             })}
           </ul>
           <p className="mt-2 text-[11px] text-foreground/50">After a lap, follow your own arrow straight up the lane. No partner needed; the final count into Heaven must be exact.</p>
+          <p className="mt-2 text-[11px] text-foreground/65">First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.</p>
         </section>
 
         {mySeat >= 0 && room.status !== 'finished' && (

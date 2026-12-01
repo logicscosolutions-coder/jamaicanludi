@@ -26,8 +26,12 @@ const DIGITAL_COLOR_NAMES: Record<string, string> = {
 
 export function colorOf(color: string) {
   const key = color.toLowerCase().trim();
+  // The previous fourth colour was blue. Apply the requested black look to
+  // existing tables too, without rewriting their saved identities or positions.
+  if (key === '#3480ce' || key === '#242622') return { ...PALETTE.black, fill: '#242622' };
   if (PALETTE[key]) return PALETTE[key];
-  return { fill: color, ink: '#1a1410', label: DIGITAL_COLOR_NAMES[key] ?? color.charAt(0).toUpperCase() + color.slice(1) };
+  const label = DIGITAL_COLOR_NAMES[key];
+  return { fill: color, ink: label && !['Gold', 'Orange', 'Lime'].includes(label) ? '#fff6e6' : '#1a1410', label: label ?? color.charAt(0).toUpperCase() + color.slice(1) };
 }
 
 export function errorMessage(err: unknown): string {

@@ -18,6 +18,49 @@ function practice(count = 4) {
   game.dice = [3, 4]; game.remainingDice = [0, 1]; game.extraTurn = false;
   return game;
 }
+test('first and second placings restore paused, and complete standings retain the last remaining player', () => {
+  const s = store();
+  let game = practice();
+  for (let seat = 0; seat < 3; seat++) {
+    const H = game.trackLength + 5;
+    game.turnIndex = seat; game.players[seat].pieces = [H - 1, H, H, H];
+    game.dice = [1, 6]; game.remainingDice = [0, 1]; game.extraTurn = true;
+    game = applyAction(game, game.members[game.players[seat].id], { type: 'move', piece: 0, dice: [0] }, 2000 + seat * 1000);
+    savePractice(game, s, 2100 + seat * 1000);
+    const restored = decodePractice(s.getItem(PRACTICE_KEY)!).game;
+    assert.deepEqual(restored.finishOrder, game.finishOrder);
+    assert.equal(restored.winnerId, game.players[0].id);
+    assert.deepEqual(restored.players, game.players);
+    assert.equal(restored.status, seat < 2 ? 'playing' : 'finished');
+    assert.equal(restored.paused, seat < 2);
+    if (seat < 2) {
+      assert.equal(restored.turnIndex, seat + 1);
+      const resumed = applyAction(restored, PRACTICE_HUMAN, { type: 'resume' }, 100_000);
+      assert.ok(!resumed.paused);
+      assert.ok(!resumed.finishOrder!.includes(resumed.players[resumed.turnIndex].id));
+    } else {
+      assert.deepEqual(restored.finishOrder, restored.players.map(p => p.id));
+      assert.notDeepEqual(restored.players[3].pieces, [H, H, H, H]);
+    }
+  }
+});
+
+test('invalid placings never replace an existing save; older saves without placings remain readable', () => {
+  const s = store(); savePractice(practice(), s, 1200);
+  const raw = s.getItem(PRACTICE_KEY)!;
+  const old = JSON.parse(raw); delete old.state.finishOrder;
+  assert.equal(decodePractice(JSON.stringify(old)).game.status, 'playing');
+  const legacyFinished = JSON.parse(JSON.stringify(old));
+  legacyFinished.state.status = 'finished';
+  legacyFinished.state.winnerId = legacyFinished.state.players[0].id;
+  legacyFinished.state.players[0].pieces = [57, 57, 57, 57];
+  assert.equal(decodePractice(JSON.stringify(legacyFinished)).game.status, 'finished');
+  for (const order of [['unknown'], [old.state.players[1].id, old.state.players[1].id]]) {
+    const invalid = practice(); invalid.finishOrder = order;
+    assert.throws(() => savePractice(invalid, s, 1400));
+    assert.equal(s.getItem(PRACTICE_KEY), raw);
+  }
+});
 test('partial two-die turn round-trips paused, with positions, names, settings and no private identities', () => {
   for (const count of [4, 6, 10]) {
     const s = store();

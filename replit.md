@@ -45,6 +45,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - Pause is a persisted, host-controlled table state: it freezes the remaining turn time and CPU delay without clearing dice or pieces. The next human host can resume after a host leaves. Room revisions prevent older polls or CPU responses from overwriting a newer pause or move.
 - Ordinary practice autosaves validated, versioned, allowlisted snapshots on this browser only and restores paused. Rebuild its synthetic local membership on restore; never store online cookies, membership hashes or CPU credentials in local saves or links. Guided lessons must not overwrite ordinary saves.
 - Online Continue stores public room codes only and checks server membership with the existing guest cookie before offering Continue. Save & return never sends Leave; permanent Leave explicitly forfeits the seat. Sharing a room code/link does not transfer identity or add mid-game seats.
+- Record finishing order separately from piece counts. The first player home keeps 1st, but turns continue for remaining places, skipping already placed players. Assign the last remaining player the final place. Preserve earned places on departure; do not invent places for forfeits or reopen older completed games. Save and restore this order in ordinary practice too.
 
 ## Product
 
@@ -63,6 +64,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
+- The user's Heaven triangle must match their pieces and the lane they enter. Use red, green, gold and black for the traditional four-player palette, with a small Jamaican flag in the centre. Four-player games continue after 1st to determine 2nd and 3rd; the same placing rule extends to larger games.
 - Graphics retain the supplied Jamaican boards' painted tracks and Jamaican flag centre; the approved refresh replaces the wooden frame with rounded green-and-gold trim.
 
 ## Gotchas

@@ -101,15 +101,40 @@ export function getLayout(playerCount: number): BoardLayout {
   return cache.get(s)!;
 }
 
+/** Same geometry drives the painted triangle, finished pieces and move targets. */
+export function heavenRadius(layout: BoardLayout) {
+  if (layout.kind === 'classic') return layout.cell * 1.5;
+  const { home, cell } = layout;
+  const clearance = Math.min(...layout.baseCenters.map(p => Math.hypot(p.x - home.x, p.y - home.y))) - cell * 2.1;
+  const end = layout.lanes[0][4];
+  return Math.max(70, Math.min(clearance, Math.hypot(end.x - home.x, end.y - home.y) - cell * .9));
+}
+
+export function heavenTriangle(layout: BoardLayout, sector: number): { points: Pt[]; finish: Pt } {
+  const { home, cell } = layout;
+  if (layout.kind === 'classic') {
+    return {
+      points: [{ x: 240, y: 240 }, { x: 300, y: 300 }, { x: 240, y: 360 }].map(p => rot(p, sector, layout.size)),
+      finish: rot({ x: home.x - cell * .9, y: home.y }, sector, layout.size),
+    };
+  }
+  const lane = layout.lanes[sector][4];
+  const angle = Math.atan2(lane.y - home.y, lane.x - home.x);
+  const at = (a: number, r: number) => ({ x: home.x + Math.cos(a) * r, y: home.y + Math.sin(a) * r });
+  const radius = heavenRadius(layout);
+  return {
+    points: [at(angle - Math.PI / layout.sectors, radius), home, at(angle + Math.PI / layout.sectors, radius)],
+    finish: at(angle, radius * .6),
+  };
+}
+
 export function piecePoint(layout: BoardLayout, seat: number, playerCount: number, pieceIdx: number, progress: number): Pt {
   const sector = seatSector(seat, playerCount);
   const L = layout.trackLength;
   if (progress < 0) return layout.bases[sector][pieceIdx];
   if (progress < L) return layout.track[(sector * 13 + progress) % L];
   if (progress < L + 5) return layout.lanes[sector][progress - L];
-  const a = (seat / Math.max(1, playerCount)) * Math.PI * 2 - Math.PI / 2;
-  const r = layout.cell * 0.9;
-  return { x: layout.home.x + Math.cos(a) * r, y: layout.home.y + Math.sin(a) * r };
+  return heavenTriangle(layout, sector).finish;
 }
 
 export function describeProgress(progress: number, L: number): string {

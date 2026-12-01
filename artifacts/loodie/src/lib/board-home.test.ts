@@ -1,8 +1,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describeProgress, getLayout, isBirthSquare, piecePoint, seatStart } from './board.ts';
+import { describeProgress, getLayout, heavenTriangle, isBirthSquare, piecePoint, seatSector, seatStart } from './board.ts';
+import { colorOf } from './game.ts';
 import { homeEntryHelp } from './home-entry-help.ts';
 import { applyAction, BIRTH_POSITION, createGame, join, publicGame } from '@workspace/ludi-engine';
+
+test('Heaven destinations stay inside the matching triangle on the same ray as their own lane', () => {
+  for (let count = 2; count <= 10; count++) {
+    const layout = getLayout(count);
+    for (let seat = 0; seat < count; seat++) {
+      const sector = seatSector(seat, count);
+      const triangle = heavenTriangle(layout, sector);
+      const finish = piecePoint(layout, seat, count, 0, layout.trackLength + 5);
+      assert.deepEqual(finish, triangle.finish);
+      const lane = layout.lanes[sector][4], center = layout.home;
+      const a = { x: lane.x - center.x, y: lane.y - center.y };
+      const b = { x: finish.x - center.x, y: finish.y - center.y };
+      assert.ok(Math.abs(a.x * b.y - a.y * b.x) < 1e-6, `${count}/${seat}: Heaven must line up with its lane`);
+      assert.ok(a.x * b.x + a.y * b.y > 0, 'Heaven must not be on the opposite side');
+      const signs = triangle.points.map((p, i) => {
+        const next = triangle.points[(i + 1) % 3];
+        return (next.x - p.x) * (finish.y - p.y) - (next.y - p.y) * (finish.x - p.x);
+      });
+      assert.ok(signs.every(s => s >= 0) || signs.every(s => s <= 0), 'finish point must be inside its coloured triangle');
+    }
+  }
+  assert.equal(colorOf('#242622').label, 'Black');
+  assert.equal(colorOf('#242622').ink, '#fff6e6');
+  assert.equal(colorOf('#3480ce').fill, colorOf('#242622').fill, 'legacy blue seats get the same black look');
+});
 
 test('birth markers and actual six destinations move one square without moving home or saved pieces', () => {
   for (let count = 2; count <= 10; count++) {

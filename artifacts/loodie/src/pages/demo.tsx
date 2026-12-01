@@ -5,6 +5,7 @@ import type { ActionInput, Room } from '@workspace/api-client-react';
 import { applyAction, createGame, join, publicGame, type Game } from '@workspace/ludi-engine';
 import { SiteHeader } from '@/components/site-header';
 import { GameView } from '@/components/room/game-view';
+import { Standings } from '@/components/room/standings';
 import { errorMessage } from '@/lib/game';
 import { isMomentKind } from '@/lib/game-moments';
 import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
@@ -197,6 +198,7 @@ export default function DemoPage() {
       <span className="mx-auto grid place-items-center w-12 h-12 rounded-2xl bg-[#f2bd54] text-[#163b30]"><Trophy className="w-6 h-6" aria-hidden="true" /></span>
       <h2 className="font-display text-3xl mt-3">{youWon ? 'You took the table.' : `${winner?.name ?? 'Someone'} won this one.`}</h2>
       <p className="mt-2 text-sm text-foreground/65">That was a practice game. {saveError ? 'The latest result could not be saved.' : saved ? 'Your result is saved on this browser.' : 'Use Save & return to keep the result.'}</p>
+      <Standings room={room} />
       <div className="mt-5 grid gap-2">
         <button type="button" onClick={() => restart()} className="jm-submit" data-testid="button-demo-again"><RotateCcw size={16} aria-hidden="true" /> Reset practice table</button>
         <Link href="/" className="jm-ghost justify-center py-3" data-testid="link-demo-real">

@@ -8,8 +8,8 @@ import { SiteHeader } from '@/components/site-header';
 import { errorMessage } from '@/lib/game';
 import { ContinueGames } from '@/components/continue-games';
 import { playerName as rememberedName } from '@/lib/saved-games';
+import { COLORS as seatColors } from '@workspace/ludi-engine';
 
-const seatColors = ['red', 'green', 'yellow', 'blue', 'orange', 'purple', 'pink', 'teal', 'lime', 'cyan'];
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 
 export default function Home() {

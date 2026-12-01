@@ -13,7 +13,7 @@ function randomInt(min: number, max: number) {
 const randomUUID = () => globalThis.crypto.randomUUID();
 export type PublicRoom = typeof GetRoomResponse._output;
 type Move = PublicRoom["legalMoves"][number];
-export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow"> & {
+export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfeitedIds"> & {
   members: Record<string, string>;
   departed: string[];
   cpuNextActionAt?: number;
@@ -26,7 +26,10 @@ export const CPU_TURN_DELAY = 1100;
 // Keep the shared-track coordinate frame (including legacy position 0) intact.
 // New pieces are born one square along it; the home entrance stays at L - 1.
 export const BIRTH_POSITION = 1;
-export const COLORS = ["#e2493d", "#e8b936", "#22965d", "#3480ce", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
+export const COLORS = ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
+export function ordinal(place: number) {
+  return `${place}${place % 100 >= 11 && place % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th")}`;
+}
 
 export class GameError extends Error {
   constructor(message: string, public status = 400) { super(message); }
@@ -41,7 +44,7 @@ export function createGame(code: string, name: string, capacity: number, guest: 
     code, capacity, status: "lobby", hostId: id,
     players: [{ id, name, cornerName: cornerName.trim(), color: COLORS[0]!, pieces: [-1, -1, -1, -1], homeUnlocked: false }],
     turnIndex: 0, dice: [], remainingDice: [], events: [], trackLength: 52,
-    winnerId: null, extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
+    winnerId: null, finishOrder: [], extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
     turnSeconds: 0, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
   };
   event(game, `${name} created the room.`);
@@ -126,6 +129,7 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
 }
 export function legalMoves(game: Game): Move[] {
   if (game.status !== "playing" || game.paused || !game.remainingDice.length) return [];
+  if (game.finishOrder?.includes(game.players[game.turnIndex]!.id)) return [];
   const choices = game.remainingDice.map(i => [i]);
   if (game.remainingDice.length === 2) choices.push([...game.remainingDice], [...game.remainingDice].reverse());
   const moves: Move[] = [];
@@ -144,16 +148,37 @@ export function publicGame(game: Game, guest: string, now = Date.now()): PublicR
   return { ...state, turnSeconds: game.turnSeconds ?? 0, paused: game.paused ?? false,
     turnDeadline: game.turnDeadline ?? null, pausedBy: game.pausedBy ?? null,
     pausedRemainingMs: game.pausedRemainingMs ?? null, serverNow: now, revision: game.revision ?? 0,
+    forfeitedIds: game.departed.filter(id => !game.finishOrder?.includes(id)),
     meId: me?.id ?? null, legalMoves: me?.id === game.players[game.turnIndex]?.id ? legalMoves(game) : [] };
+}
+// A ranked player remains seated (and may host/tick CPUs), but never rolls again.
+function settlePlacings(game: Game) {
+  const order = game.finishOrder ??= [];
+  const remaining = game.players.filter(p => !game.departed.includes(p.id) && !order.includes(p.id));
+  if (remaining.length <= 1 || !game.players.some(p => !p.isCpu && !game.departed.includes(p.id))) {
+    if (remaining.length === 1) {
+      order.push(remaining[0]!.id);
+      event(game, `${remaining[0]!.name} takes ${ordinal(order.length)} place as the last remaining player.`);
+    }
+    game.winnerId ??= order[0] ?? null;
+    game.status = "finished";
+    game.remainingDice = [];
+    game.extraTurn = false;
+    return true;
+  }
+  return false;
 }
 function nextTurn(game: Game) {
   game.turnSerial = (game.turnSerial ?? 0) + 1;
   game.remainingDice = [];
-  if (game.extraTurn) {
+  if (game.extraTurn && !game.finishOrder?.includes(game.players[game.turnIndex]!.id)) {
     event(game, `${game.players[game.turnIndex]!.name} rolled a six and gets another turn.`);
   } else {
-    do { game.turnIndex = (game.turnIndex + 1) % game.players.length; }
-    while (game.departed.includes(game.players[game.turnIndex]!.id));
+    for (let checked = 0; checked < game.players.length; checked++) {
+      game.turnIndex = (game.turnIndex + 1) % game.players.length;
+      const id = game.players[game.turnIndex]!.id;
+      if (!game.departed.includes(id) && !game.finishOrder?.includes(id)) break;
+    }
   }
   game.extraTurn = false;
 }
@@ -213,14 +238,9 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       }
     } else {
       game.departed.push(me.id);
-      me.pieces = [-1, -1, -1, -1];
-      const active = game.players.filter(p => !game.departed.includes(p.id));
-      if (game.status === "playing" && (active.length <= 1 || !active.some(p => !p.isCpu))) {
-        game.status = "finished";
-        game.winnerId = active.length === 1 ? active[0]!.id : null;
-        game.remainingDice = [];
-        game.extraTurn = false;
-      } else if (game.status === "playing" && game.players[game.turnIndex]?.id === me.id) {
+      // Leaving after earning a place must not erase that place or its pieces.
+      if (game.status === "playing" && !game.finishOrder?.includes(me.id)) me.pieces = [-1, -1, -1, -1];
+      if (game.status === "playing" && !settlePlacings(game) && game.players[game.turnIndex]?.id === me.id) {
         game.extraTurn = false;
         nextTurn(game);
       }
@@ -235,6 +255,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     game.departed = [];
     game.status = "lobby";
     game.winnerId = null;
+    game.finishOrder = [];
     game.turnIndex = 0;
     game.dice = [];
     game.remainingDice = [];
@@ -286,10 +307,15 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     result.remainingDice = result.remainingDice.filter(i => !move.dice.includes(i));
     if (move.destination !== result.trackLength + 5) event(result, `${me.name} moved piece ${move.piece + 1}.`);
     if (player.pieces.every(pos => pos === result.trackLength + 5)) {
-      result.status = "finished";
-      result.winnerId = me.id;
+      const order = result.finishOrder ??= [];
+      order.push(me.id);
+      const place = order.length;
+      result.winnerId ??= me.id;
       result.remainingDice = [];
-      event(result, `${me.name} brought all four pieces to Heaven and won!`, { kind: "win", actorId: me.id });
+      result.extraTurn = false;
+      event(result, `${me.name} brought all four pieces to Heaven and finished in ${ordinal(place)} place!`,
+        place === 1 ? { kind: "win", actorId: me.id } : {});
+      if (!settlePlacings(result)) nextTurn(result);
     } else if (!result.remainingDice.length || !legalMoves(result).length) {
       nextTurn(result);
     }

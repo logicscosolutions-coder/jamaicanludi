@@ -26,6 +26,7 @@ const snapshot = z.object({
     piece: z.number().int().min(0).max(3).optional(),
   }).strict()).max(40),
   trackLength: z.number().int(), winnerId: z.string().nullable(),
+  finishOrder: z.array(z.string()).max(10).optional(),
   extraTurn: z.boolean(), openingRolls: z.array(z.number().int().min(1).max(6)).max(10),
   turnSeconds: z.union([z.literal(0), z.literal(60)]),
   pausedRemainingMs: number.max(60_000).nullable(),
@@ -33,6 +34,16 @@ const snapshot = z.object({
   revision: number, turnSerial: number,
 }).strict().superRefine((s, ctx) => {
   const ids = new Set(s.players.map(p => p.id));
+  const order = s.finishOrder;
+  const badOrder = order !== undefined && (
+    new Set(order).size !== order.length || order.some(id => !ids.has(id)) ||
+    (order[0] ?? null) !== s.winnerId ||
+    (s.status === 'playing' && (order.length >= s.players.length - 1 || order.includes(s.players[s.turnIndex]?.id))) ||
+    (s.status === 'finished' && order.length !== s.players.length) ||
+    s.players.some(p => p.pieces.every(v => v === s.trackLength + 5) && !order.includes(p.id)) ||
+    order.some((id, i) => !(s.status === 'finished' && i === s.players.length - 1) &&
+      !s.players.find(p => p.id === id)?.pieces.every(p => p === s.trackLength + 5))
+  );
   if (s.players.length !== s.capacity || s.trackLength !== s.capacity * 13 ||
     s.hostId !== s.players[0]?.id || s.turnIndex >= s.players.length ||
     ids.size !== s.players.length || s.players[0]?.isCpu ||
@@ -42,7 +53,8 @@ const snapshot = z.object({
     s.remainingDice.some(i => i >= s.dice.length) ||
     (s.dice.length !== 0 && s.dice.length !== 2) ||
     (s.winnerId !== null && !ids.has(s.winnerId)) ||
-    (s.status === 'playing' && s.winnerId !== null) ||
+    badOrder ||
+    (s.status === 'playing' && s.winnerId !== null && !order?.length) ||
     (s.status === 'finished' && (!s.winnerId || !s.players.find(p => p.id === s.winnerId)?.pieces.every(p => p === s.trackLength + 5)))) {
     ctx.addIssue({ code: 'custom', message: 'Inconsistent practice save' });
   }
@@ -83,6 +95,7 @@ export function savePractice(source: Game, store?: Store, now = Date.now()): Gam
     code: game.code, capacity: game.capacity, status: game.status, hostId: game.hostId,
     players: game.players, turnIndex: game.turnIndex, dice: game.dice, remainingDice: game.remainingDice,
     events: game.events, trackLength: game.trackLength, winnerId: game.winnerId,
+    finishOrder: game.finishOrder,
     extraTurn: game.extraTurn, openingRolls: game.openingRolls, turnSeconds: game.turnSeconds ?? 0,
     pausedRemainingMs: game.pausedRemainingMs ?? null, cpuPausedRemainingMs: game.cpuPausedRemainingMs,
     revision: game.revision ?? 0, turnSerial: game.turnSerial ?? 0,

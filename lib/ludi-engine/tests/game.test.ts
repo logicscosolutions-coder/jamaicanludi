@@ -492,7 +492,9 @@ test("the fourth piece records Heaven and a single winner moment", () => {
   game.players[0].homeUnlocked = true;
   game.dice = [1, 2]; game.remainingDice = [0, 1];
   game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
-  assert.equal(game.status, "finished");
+  assert.equal(game.status, "playing", "the other three players keep playing for places");
+  assert.deepEqual(game.finishOrder, [game.players[0].id]);
+  assert.equal(game.winnerId, game.players[0].id);
   assert.equal(game.events.filter(e => e.kind === "heaven").length, 1);
   assert.equal(game.events.filter(e => e.kind === "win").length, 1);
 });

@@ -4,6 +4,7 @@ import { Home, Loader2, LogOut, RotateCcw } from 'lucide-react';
 import type { ActionInput, Player, Room } from '@workspace/api-client-react';
 import { PaintButton } from '@/components/paint';
 import { colorOf, piecesHome } from '@/lib/game';
+import { Standings } from './standings';
 
 interface Props {
   room: Room;
@@ -20,7 +21,6 @@ export function WinnerPanel({ room, winner, act, busy, onLeave }: Props) {
   const youWon = !!winner && winner.id === room.meId;
   const wonByHeaven = !!winner && (piecesHome(winner.pieces, room.trackLength) === 4 ||
     room.events.some(e => e.kind === 'win' && e.actorId === winner.id));
-  const standings = [...room.players].sort((a, b) => piecesHome(b.pieces, room.trackLength) - piecesHome(a.pieces, room.trackLength));
 
   return (
     <motion.div
@@ -37,16 +37,7 @@ export function WinnerPanel({ room, winner, act, busy, onLeave }: Props) {
         </h2>
       </div>
       <div className="paint-stripe h-1.5" />
-      <ol className="p-4 space-y-1.5">
-        {standings.map((p, i) => (
-          <li key={p.id} className="flex items-center gap-2 text-sm">
-            <span className="font-mono w-4 text-foreground/50">{i + 1}</span>
-            <span className="w-3.5 h-3.5 rounded-full border border-foreground" style={{ background: colorOf(p.color).fill }} />
-            <span className="flex-1 font-semibold truncate">{p.name}</span>
-            <span className="font-mono text-xs">{piecesHome(p.pieces, room.trackLength)}/4</span>
-          </li>
-        ))}
-      </ol>
+      <Standings room={room} />
       <div className="px-4 pb-4 grid gap-2">
         {isHost ? (
           <PaintButton tone="gold" disabled={busy} onClick={() => act({ type: 'rematch' })} data-testid="button-rematch">
