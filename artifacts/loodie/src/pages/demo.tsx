@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { GameView } from '@/components/room/game-view';
 import { errorMessage } from '@/lib/game';
 import { isMomentKind } from '@/lib/game-moments';
+import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
 
 const HUMAN = 'demo-human';
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
@@ -42,6 +43,9 @@ export default function DemoPage() {
   const [size, setSize] = useState<number>(4);
   const [game, setGame] = useState<Game>(() => buildGame(4, ''));
   const [error, setError] = useState<string | null>(null);
+  const [guide, setGuide] = useState<GuideStage | null>(null);
+  const guideRef = useRef(guide);
+  guideRef.current = guide;
   const gameRef = useRef(game);
   gameRef.current = game;
 
@@ -63,17 +67,30 @@ export default function DemoPage() {
     }
   }, []);
 
-  const room: Room = useMemo(() => publicGame(game, HUMAN), [game]);
+  const room: Room = useMemo(() => guide ? guideRoom(game, HUMAN, guide) : publicGame(game, HUMAN), [game, guide]);
 
   const act = useCallback(async (d: ActionInput): Promise<Room | null> => {
     setError(null);
+    if (guideRef.current) {
+      try {
+        const result = guideAction(gameRef.current, HUMAN, guideRef.current, d);
+        gameRef.current = result.game;
+        guideRef.current = result.stage;
+        setGuide(result.stage);
+        setGame(result.game);
+        return guideRoom(result.game, HUMAN, result.stage);
+      } catch (err) {
+        setError(errorMessage(err));
+        return null;
+      }
+    }
     const next = step(HUMAN, d);
     return next ? publicGame(next, HUMAN) : null;
   }, [step]);
 
   // Computer turns: one roll or one move per tick, timer always cleaned up.
   useEffect(() => {
-    if (game.status !== 'playing' || game.paused) return;
+    if (guide || game.status !== 'playing' || game.paused) return;
     const guest = guestFor(game);
     if (!guest || guest === HUMAN) return;
     const t = window.setTimeout(() => {
@@ -86,7 +103,7 @@ export default function DemoPage() {
       step(guest, { type: 'move', piece: best.piece, dice: best.dice });
     }, BOT_DELAY);
     return () => window.clearTimeout(t);
-  }, [game, step]);
+  }, [game, step, guide]);
 
   // Solo only: hiding the tab pauses practice; it stays paused until the user taps Resume.
   useEffect(() => {
@@ -102,9 +119,31 @@ export default function DemoPage() {
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const next = buildGame(players, corner);
     gameRef.current = next;
+    guideRef.current = null;
+    setGuide(null);
     setSize(players);
     setError(null);
     setGame(next);
+  };
+
+  const startGuide = () => {
+    const next = guidePosition(buildGame(4, ''), 'roll');
+    gameRef.current = next;
+    guideRef.current = 'roll';
+    setSize(4);
+    setGuide('roll');
+    setGame(next);
+    setError(null);
+  };
+  const lesson = guide ? GUIDE[guide] : null;
+  const nextLesson = () => {
+    if (!lesson?.next) return;
+    const next = guidePosition(gameRef.current, lesson.next);
+    gameRef.current = next;
+    guideRef.current = lesson.next;
+    setGame(next);
+    setGuide(lesson.next);
+    setError(null);
   };
 
   const winner = room.players.find((p) => p.id === room.winnerId);
@@ -130,8 +169,9 @@ export default function DemoPage() {
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         <div className="jm-demo-banner" data-testid="banner-demo">
           <p>
-            <strong>Solo practice.</strong> Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh. Leaving the tab pauses practice until you tap Resume.
+            <strong>{guide ? 'Guided practice.' : 'Solo practice.'}</strong> {guide ? 'Fixed dice and example positions. Only this browser is affected; no online room.' : 'Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh.'} Leaving the tab pauses practice until you tap Resume.
           </p>
+          {!guide && <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-start-guide">New to Ludi? Learn to play</button>}
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
               <button key={n} type="button" aria-pressed={size === n} onClick={() => restart(n)} data-testid={`button-demo-size-${n}`}>
@@ -142,7 +182,7 @@ export default function DemoPage() {
           <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>
         </div>
         <GameView
-          key={size}
+          key={`${size}-${guide ?? 'practice'}`}
           room={room}
           act={act}
           busy={false}
@@ -154,6 +194,21 @@ export default function DemoPage() {
           allowMomentPreview
           initialMomentPreview={initialEffect}
           rollNote="Practice table: computer players take one roll or move at a time."
+          controlsDisabled={!!guide && (!!lesson?.next || guide === 'complete')}
+          guidance={guide && lesson ? (
+            <div className="mb-3 border-b border-foreground/20 pb-3" data-testid="panel-practice-guide">
+              <div aria-live="polite" aria-atomic="true">
+                <p className="font-mono text-[11px] uppercase" data-testid="text-guide-progress">Learn to play · {lesson.step} / 6</p>
+                <h2 className="font-bold text-base mt-1" data-testid="text-guide-title">{lesson.title}</h2>
+                <p className="text-sm mt-1" data-testid="text-guide-prompt">{lesson.text}</p>
+              </div>
+              <div className="flex flex-wrap gap-3 mt-2">
+                {lesson.next && <button type="button" className="jm-ghost" onClick={nextLesson} data-testid="button-guide-next">Next lesson</button>}
+                <button type="button" className="jm-ghost" onClick={() => restart()} data-testid="button-skip-guide">{guide === 'complete' ? 'Start ordinary practice' : 'Skip to ordinary practice'}</button>
+                <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-restart-guide">Restart guide</button>
+              </div>
+            </div>
+          ) : undefined}
         />
       </main>
     </div>

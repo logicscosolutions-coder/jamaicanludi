@@ -31,10 +31,12 @@ interface Props {
   rollNote?: string;
   enable3DPreview?: boolean;
   allowMomentPreview?: boolean;
+  guidance?: ReactNode;
+  controlsDisabled?: boolean;
   initialMomentPreview?: MomentKind;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview }: Props) {
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, guidance, controlsDisabled = false }: Props) {
   const { moment, preview } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
@@ -55,7 +57,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
   const turnKey = `${room.meId}-${room.turnIndex}-${lastRollId}-${room.remainingDice.join('')}-${room.players.map(p => p.pieces.join(',')).join(';')}-${paused}`;
-  const locked = busy || submitting || stale || paused || secondsLeft === 0;
+  const locked = busy || submitting || stale || paused || secondsLeft === 0 || controlsDisabled;
 
   useEffect(() => {
     setSelPiece(null);
@@ -122,6 +124,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
 
         {playing && <TableClock room={room} secondsLeft={secondsLeft} isHost={room.meId === room.hostId} disabled={busy || stale} act={act} />}
         {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting} paused={paused} timeUp={secondsLeft === 0}
+          guidance={guidance}
+          pauseMessage={controlsDisabled ? 'Use the guide buttons above to continue.' : undefined}
           selectedPiece={selPiece} choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
           rollKey={lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}
           hoveredDice={hover?.dice}

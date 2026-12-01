@@ -1,0 +1,1 @@
+- [Solo practice scope](practice-scope.md) — beginner teaching stays optional and local; ordinary practice and online rooms remain unaffected.

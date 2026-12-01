@@ -3,6 +3,7 @@ import type { LegalMove, Room } from '@workspace/api-client-react';
 import { Die, EmptyDie } from '@/components/dice';
 import { PaintButton } from '@/components/paint';
 import { homeEntryHelp } from '@/lib/home-entry-help';
+import type { ReactNode } from 'react';
 
 interface Props {
   room: Room;
@@ -16,25 +17,28 @@ interface Props {
   onClear: () => void;
   onMove: (move: LegalMove) => void;
   hoveredDice?: number[];
+  guidance?: ReactNode;
+  pauseMessage?: string;
   paused?: boolean;
   timeUp?: boolean;
 }
 
-export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, paused = false, timeUp = false }: Props) {
-  const canRoll = myTurn && room.remainingDice.length === 0 && !paused && !timeUp;
+export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, guidance, pauseMessage, paused = false, timeUp = false }: Props) {
+  const canRoll = myTurn && room.remainingDice.length === 0 && !paused && !timeUp && !pauseMessage;
   const current = room.players[room.turnIndex];
   const homeHelp = homeEntryHelp(room, selectedPiece);
   const left = room.remainingDice.map(i => room.dice[i]);
   const leftText = left.length ? ` Dice left: ${left.join(' and ')}.` : '';
   const hint = paused ? (myTurn ? 'Table paused. Your dice and pieces wait until the host resumes.' : 'Table paused. Waiting for the host to resume.')
     : timeUp ? 'Time is up for this turn. Moving on.'
-    : !myTurn ? (current?.isCpu ? `${current.name} is taking its turn automatically.` : `Waiting for ${current?.name ?? 'the next player'} to play.`)
+    : pauseMessage ?? (!myTurn ? (current?.isCpu ? `${current.name} is taking its turn automatically.` : `Waiting for ${current?.name ?? 'the next player'} to play.`)
     : canRoll ? 'Step 1: roll. A six lets a piece leave base.'
     : selectedPiece !== null ? `Step 3: tap a gold square to move piece ${selectedPiece + 1}.${leftText}`
     : room.legalMoves.length ? `Step 2: tap a glowing piece.${leftText}`
-    : 'No legal moves with these dice. You need a six to enter from base.';
+    : 'No legal moves with these dice. You need a six to enter from base.');
 
   return <section className="jm-play-controls" data-testid="panel-dice" aria-label="Board controls">
+    {guidance}
     <div className="jm-play-controls-row">
       <div className="flex gap-2 shrink-0">
         {room.dice.length ? room.dice.map((value, i) => <Die
