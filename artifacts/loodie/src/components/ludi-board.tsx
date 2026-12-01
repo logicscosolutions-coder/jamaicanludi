@@ -122,7 +122,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         const origin = rotatedBox(sector);
         const fill = ownerColor(sector);
         return <g key={`base-${sector}`}>
-          <rect className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} x={origin.x + 4} y={origin.y + 4} width="232" height="232" rx="13"
+          <rect data-testid={`corner-surface-${sector}`} className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} x={origin.x + 4} y={origin.y + 4} width="232" height="232" rx="13"
             fill={fill ?? '#245143'} stroke={active(sector) ? GOLD : DARK} strokeWidth={active(sector) ? 6 : 2} />
           {board.bases[sector].map((point, i) => <circle key={i} cx={point.x} cy={point.y} r={cell * .48}
             fill="#102e25" fillOpacity=".46" stroke="#f4eedb" strokeOpacity=".13" strokeWidth="2" />)}
@@ -137,13 +137,13 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         const isStart = isBirthSquare(index);
         const fill = (isStart ? ownerColor(arm) : null) ?? armColors[(arm + (inVerticalArm ? 1 : 0)) % 4][Math.max(0, Math.min(2, offset))];
         return <g key={`track-${index}`}>
-          <rect className="jm-track-cell" x={col * cell} y={row * cell} width={cell} height={cell} rx="4" fill={fill} />
+          <rect data-testid={isStart ? `birth-surface-${arm}` : undefined} className="jm-track-cell" x={col * cell} y={row * cell} width={cell} height={cell} rx="4" fill={fill} />
           {isStart && <circle cx={point.x} cy={point.y} r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2"
             role="img" aria-label={`Birth square for corner ${arm + 1}`} data-testid={`marker-birth-${arm}`} />}
         </g>;
       })}
       {board.lanes.map((lane, sector) => lane.map((point, i) =>
-        <rect className="jm-lane" key={`lane-${sector}-${i}`} x={point.x - cell / 2} y={point.y - cell / 2}
+        <rect data-testid={`home-lane-${sector}-${i}`} className="jm-lane" key={`lane-${sector}-${i}`} x={point.x - cell / 2} y={point.y - cell / 2}
           width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />))}
       <g transform={`translate(${size / 2} ${size / 2})`}>
         <rect x={-cell * 1.5} y={-cell * 1.5} width={cell * 3} height={cell * 3} rx="7" className="jm-home-base" />
@@ -162,7 +162,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       <circle className="jm-board-bg" cx={center} cy={center} r="477" />
       <circle cx={center} cy={center} r="461" fill="#1d4839" stroke="#35634c" strokeWidth="2" />
       {board.baseCenters.map((base, sector) => <g key={`base-${sector}`}>
-        <circle className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} cx={base.x} cy={base.y} r={cell * 1.75} fill={ownerColor(sector) ?? '#285545'}
+        <circle data-testid={`corner-surface-${sector}`} className="jm-base" style={active(sector) ? { stroke: GOLD, strokeWidth: 6 } : undefined} cx={base.x} cy={base.y} r={cell * 1.75} fill={ownerColor(sector) ?? '#285545'}
           stroke={active(sector) ? GOLD : '#f2ead3'} strokeOpacity={active(sector) ? 1 : .38} strokeWidth={active(sector) ? 6 : 2} />
         {board.bases[sector].map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={cell * .42}
           fill="#102e25" fillOpacity=".42" stroke="#ffffff20" strokeWidth="1.5" />)}
@@ -174,14 +174,14 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         const sector = Math.floor(index / 13);
         const fill = (isStart ? ownerColor(sector) : null) ?? palette[index % palette.length];
         return <g key={`track-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}>
-          <rect className="jm-track-cell" x={-cell / 2} y={-cell * .55} width={cell} height={cell * 1.1} rx={cell * .14} fill={fill} />
+          <rect data-testid={isStart ? `birth-surface-${sector}` : undefined} className="jm-track-cell" x={-cell / 2} y={-cell * .55} width={cell} height={cell * 1.1} rx={cell * .14} fill={fill} />
           {isStart && <circle r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2"
             role="img" aria-label={`Birth square for corner ${sector + 1}`} data-testid={`marker-birth-${sector}`} />}
         </g>;
       })}
       {board.lanes.map((lane, sector) => lane.map((point, index) => {
         const angle = (Math.atan2(point.y - center, point.x - center) * 180) / Math.PI;
-        return <rect className="jm-lane" key={`lane-${sector}-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}
+        return <rect data-testid={`home-lane-${sector}-${index}`} className="jm-lane" key={`lane-${sector}-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}
           x={-cell / 2} y={-cell / 2} width={cell} height={cell} rx="4" fill={ownerColor(sector) ?? '#315e4d'} />;
       }))}
       {heaven(board)}
