@@ -62,7 +62,7 @@ export default function RulesPage() {
             This game is played by 2, 3, or 4 players, with a game board, 4 markers or pieces per player, and a set of two dice.
           </p>
           <p className="mt-3 text-sm text-foreground/60 border-l-4 border-[#1f6fd1] pl-3">
-            Jamaican Ludi also seats 5 to 10 players on an expanded ring board, one sector per player. That layout is a custom adaptation; the rules
+            Jamaican Ludi also seats 5 or 6 players on an expanded ring board, one sector per player. New tables have a maximum of six players. That layout is a custom adaptation; the rules
             stay the same.
           </p>
         </header>

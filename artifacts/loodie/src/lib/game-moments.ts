@@ -1,4 +1,5 @@
 import type { GameEvent, Room } from '@workspace/api-client-react';
+import { MAX_PLAYERS } from '@workspace/ludi-engine';
 
 export type MomentKind = NonNullable<GameEvent['kind']>;
 export interface GameMoment {
@@ -50,8 +51,9 @@ export function practiceVisualPreview(search: string) {
   const value = params.get('effect');
   const effect = isMomentKind(value) ? value : undefined;
   const count = Number(params.get('players') ?? 4);
-  const resultsCount = params.get('results') === 'preview' && Number.isInteger(count) && count >= 2 && count <= 10 ? count : undefined;
-  return { effect, resultsCount, isolated: !!effect || resultsCount !== undefined };
+  const resultsCount = params.get('results') === 'preview' && Number.isInteger(count) && count >= 2 && count <= 10 ? Math.min(count, MAX_PLAYERS) : undefined;
+  // Even malformed/obsolete preview URLs must never load or replace a real save.
+  return { effect, resultsCount, isolated: !!effect || params.get('results') === 'preview' };
 }
 
 // Seed with the current snapshot on mount. Old game events must never replay

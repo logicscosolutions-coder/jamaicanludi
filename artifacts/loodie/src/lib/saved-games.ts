@@ -14,9 +14,10 @@ const player = z.object({
   cpuDifficulty: z.enum(['easy', 'standard', 'hard']).optional(),
 }).strict();
 const snapshot = z.object({
-  code: z.literal('PRACTICE'), capacity: z.union([z.literal(4), z.literal(6), z.literal(10)]),
+  // Read compatibility is intentionally wider than the new-game creation limit.
+  code: z.literal('PRACTICE'), capacity: z.number().int().min(2).max(10),
   status: z.enum(['playing', 'finished']), hostId: z.string(),
-  players: z.array(player).min(4).max(10), turnIndex: number,
+  players: z.array(player).min(2).max(10), turnIndex: number,
   dice: z.array(z.number().int().min(1).max(6)).max(2),
   remainingDice: z.array(z.number().int().min(0).max(1)).max(2),
   events: z.array(z.object({
@@ -44,7 +45,7 @@ const snapshot = z.object({
     order.some((id, i) => !(s.status === 'finished' && i === s.players.length - 1) &&
       !s.players.find(p => p.id === id)?.pieces.every(p => p === s.trackLength + 5))
   );
-  if (s.players.length !== s.capacity || s.trackLength !== s.capacity * 13 ||
+  if (s.players.length !== s.capacity || s.trackLength !== Math.max(4, s.capacity) * 13 ||
     s.hostId !== s.players[0]?.id || s.turnIndex >= s.players.length ||
     ids.size !== s.players.length || s.players[0]?.isCpu ||
     s.players.slice(1).some(p => !p.isCpu) ||

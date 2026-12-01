@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectOwnerSurfaces, palette, rgb, roomFixture } from './room-fixture';
 
-for (const count of [2, 4, 6, 10]) {
+for (const count of [2, 4, 5, 6]) {
   test(`${count} players: picker and every board surface follow ownership through start and rematch`, async ({ page }) => {
     const fixture = await roomFixture(page, count);
     await fixture.open();
@@ -84,7 +84,7 @@ test('local colour mutation disables pending controls, commits all surfaces, and
 });
 
 test('remote polling releases the old colour and reserves the new colour without a local mutation or reload', async ({ page }) => {
-  const fixture = await roomFixture(page, 6, 10);
+  const fixture = await roomFixture(page, 6, 6);
   await fixture.open();
   await expectOwnerSurfaces(page, fixture);
   const polls = fixture.polls;
@@ -98,7 +98,7 @@ test('remote polling releases the old colour and reserves the new colour without
   await expectOwnerSurfaces(page, fixture);
 });
 
-for (const count of [2, 4, 6, 10]) {
+for (const count of [2, 4, 5, 6]) {
   test(`${count} players: phone labels fit, remain named, and use contrasting ink`, async ({ page }) => {
     const fixture = await roomFixture(page, count);
     await fixture.open();

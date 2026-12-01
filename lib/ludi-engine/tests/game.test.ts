@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyAction, chooseCpuMove, CPU_TURN_DELAY, createGame, join, legalMoves, publicGame, type Game } from "../src/index.ts";
+import { legacyPlaying } from "./legacy-fixture.ts";
 
 function playing(count = 4): Game {
+  if (count > 6) return legacyPlaying(count, i => i === 0 ? "human" : `bot-${i}`);
   const game = createGame("DEMO", "Player", count, "human", "Jamaica");
   for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `bot-${i}`, `Corner ${i}`);
   applyAction(game, "human", { type: "start" });
@@ -10,8 +12,8 @@ function playing(count = 4): Game {
   return game;
 }
 
-test("new tables keep every piece in base and start clockwise without an opening contest, for 2–10 players", () => {
-  for (let count = 2; count <= 10; count++) {
+test("new tables keep every piece in base and start clockwise without an opening contest, for 2–6 players", () => {
+  for (let count = 2; count <= 6; count++) {
     const game = createGame("START", "Host", count, "host");
     for (let i = 1; i < count; i++) join(game, `Player ${i}`, `guest-${i}`);
     applyAction(game, "host", { type: "start" });
@@ -299,11 +301,11 @@ test("host transfers to a person, not a CPU, and unattended CPU tables stop", ()
 test("full CPU tables explain how to invite friends; human-only large rooms still work", () => {
   const game = cpuTable(3);
   assert.throws(() => join(game, "Friend", "friend"), /remove a CPU/);
-  const large = createGame("LARGE", "Host", 10, "host");
-  for (let i = 1; i < 10; i++) join(large, `Friend ${i}`, `friend-${i}`);
+  const large = createGame("LARGE", "Host", 6, "host");
+  for (let i = 1; i < 6; i++) join(large, `Friend ${i}`, `friend-${i}`);
   applyAction(large, "host", { type: "start" });
-  assert.equal(large.players.length, 10);
-  assert.equal(large.trackLength, 130);
+  assert.equal(large.players.length, 6);
+  assert.equal(large.trackLength, 78);
   assert.ok(large.players.every(p => !p.isCpu));
 });
 

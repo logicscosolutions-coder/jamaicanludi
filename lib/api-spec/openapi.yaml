@@ -174,7 +174,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 24 }
         cornerName: { type: string, maxLength: 24 }
         preferredColor: { $ref: "#/components/schemas/PreferredColor" }
-        capacity: { type: integer, minimum: 2, maximum: 10 }
+        capacity: { type: integer, minimum: 2, maximum: 6 }
     PreferredColor:
       type: string
       enum: ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"]

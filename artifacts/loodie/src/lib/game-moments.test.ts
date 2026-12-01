@@ -140,8 +140,8 @@ test('a quick subsequent Heaven cannot erase the first-place announcement, but r
 
 test('explicit visual preview URLs isolate both effects and sample rankings; ordinary practice stays ordinary', () => {
   assert.deepEqual(practiceVisualPreview('?effect=win'), { effect: 'win', resultsCount: undefined, isolated: true });
-  assert.deepEqual(practiceVisualPreview('?results=preview&players=10'), { effect: undefined, resultsCount: 10, isolated: true });
+  assert.deepEqual(practiceVisualPreview('?results=preview&players=10'), { effect: undefined, resultsCount: 6, isolated: true });
   assert.equal(practiceVisualPreview('?results=preview').resultsCount, 4);
   assert.equal(practiceVisualPreview('?continue=1').isolated, false);
-  assert.equal(practiceVisualPreview('?effect=unknown&results=preview&players=11').isolated, false);
+  assert.equal(practiceVisualPreview('?effect=unknown&results=preview&players=11').isolated, true);
 });

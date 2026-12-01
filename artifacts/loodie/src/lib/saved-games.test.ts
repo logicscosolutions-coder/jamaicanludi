@@ -4,16 +4,17 @@ import { createGame, join, applyAction, publicGame } from '@workspace/ludi-engin
 import { PRACTICE_HUMAN, PRACTICE_KEY, ROOMS_KEY, savePractice, readPractice, decodePractice, discardPractice, rememberRoom, readRooms, forgetRoom } from './saved-games.ts';
 import { guidePosition, guideAction } from './practice-guide.ts';
 import { shareInvite } from './share-invite.ts';
+import { legacyPlaying } from '../../../../lib/ludi-engine/tests/legacy-fixture.ts';
 
 function store() {
   const data = new Map<string, string>();
   return { data, getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, v: string) => { data.set(key, v); }, removeItem: (key: string) => { data.delete(key); } };
 }
 function practice(count = 4) {
-  const game = createGame('PRACTICE', 'You', count, PRACTICE_HUMAN, 'Jamaica');
-  for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `demo-bot-${i}`, `Corner ${i}`);
+  const game = count > 6 ? legacyPlaying(count, i => i === 0 ? PRACTICE_HUMAN : `demo-bot-${i}`, 'PRACTICE') : createGame('PRACTICE', 'You', count, PRACTICE_HUMAN, 'Jamaica');
+  if (count <= 6) for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `demo-bot-${i}`, `Corner ${i}`);
   game.players.forEach((p, i) => { if (i) { p.isCpu = true; p.cpuDifficulty = 'hard'; } });
-  applyAction(game, PRACTICE_HUMAN, { type: 'start' }, 1000);
+  if (count <= 6) applyAction(game, PRACTICE_HUMAN, { type: 'start' }, 1000);
   game.turnIndex = 0; game.players[0].pieces = [50, 10, -1, -1];
   game.dice = [3, 4]; game.remainingDice = [0, 1]; game.extraTurn = false;
   return game;
@@ -62,7 +63,7 @@ test('invalid placings never replace an existing save; older saves without placi
   }
 });
 test('partial two-die turn round-trips paused, with positions, names, settings and no private identities', () => {
-  for (const count of [4, 6, 10]) {
+  for (const count of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
     const s = store();
     let g = practice(count);
     g = applyAction(g, PRACTICE_HUMAN, { type: 'move', piece: 1, dice: [0] }, 1100);

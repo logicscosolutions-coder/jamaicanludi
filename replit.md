@@ -1,6 +1,6 @@
 # Jamaican Ludi
 
-Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite link.
+Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite link.
 
 ## Run & Operate
 
@@ -44,7 +44,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - New games start with every piece in base. Begin rolling clockwise from the first seat; the first player to roll their own six can born a piece. Do not run a separate highest-roll contest, tie-break lottery, or automatic birth. Ordinary practice uses the same base start; optional guided lessons retain their labelled example positions. Existing games/saves are not reset.
 - Solo practice uses the same rules engine as multiplayer but stays isolated in the browser. Optional lesson positions may begin mid-game; new ordinary practice starts in base. Never let practice state or practice dice update an online room.
 - Kill, Block, Heaven, and win celebrations use structured events from committed engine moves, never hypothetical legal-move searches. Effects are cosmetic, ignore historical events on join/reload, and leave the board tappable.
-- First-place announcements are brief and dismissible, outside the turn/dice controls. Keep the winner visible in compact live placings while the others continue. Final results belong in normal page flow so all 2–10 rankings and exit/rematch controls remain reachable on phones. Optional practice effect/rankings previews are presentation only: never save their sample results, award achievements or report completion analytics.
+- First-place announcements are brief and dismissible, outside the turn/dice controls. Keep the winner visible in compact live placings while the others continue. Final results belong in normal page flow so every ranking (including older ten-player tables) and exit/rematch control remains reachable on phones. Optional practice effect/rankings previews are presentation only and limited to 2–6 sample players: never save sample results, award achievements or report completion analytics.
 - Corner names are optional and separate from player names; blank corner names fall back to the player's name. Only the participant can edit their own corner.
 - Turn clocks use server deadlines, never client countdown values. Seated clients request clock/CPU ticks under the room lock; late roll/move requests expire a turn without applying that stale action. Completed moves remain, unused dice and any pending six bonus are forfeited, and new turns (including six bonuses) receive a fresh clock.
 - Pause is a persisted, host-controlled table state: it freezes the remaining turn time and CPU delay without clearing dice or pieces. The next human host can resume after a host leaves. Room revisions prevent older polls or CPU responses from overwriting a newer pause or move.
@@ -69,7 +69,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user corrected the Heaven rule: "it doesnt need a partner to enter into heaven it just need to go up the arrow block and no stop on a complete cycle." This overrides the entrance-block condition in the uploaded rules and earlier confirmation. "Born one block up" still means the next square along the track, rotated consistently for each colour.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
-- The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
+- The user reduced the maximum to six players, superseding the original 5–10-player expansion. New tables use the traditional board for 2–4 and an expanded board for 5–6. Preserve older 7–10-player games, saves, colours and rankings; active games may finish unchanged. New starts/rematches with more than six participants must explain the limit without removing anyone. Players may voluntarily leave before a supported new round.
 - The user's Heaven triangle must match their pieces and the lane they enter. Use red, green, gold and black for the traditional four-player palette, with a small Jamaican flag in the centre. Four-player games continue after 1st to determine 2nd and 3rd; the same placing rule extends to larger games.
 - Graphics retain the supplied Jamaican boards' painted tracks and Jamaican flag centre; the approved refresh replaces the wooden frame with rounded green-and-gold trim.
 

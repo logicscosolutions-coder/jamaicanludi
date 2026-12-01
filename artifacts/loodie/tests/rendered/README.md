@@ -17,7 +17,7 @@ These tests load the real application, React Query polling/mutations, CSS and SV
 fixtures. No database records, guest cookies, external services or saved games are changed.
 They are rendered client regressions, not server locking/concurrency tests.
 
-Coverage includes non-default ownership at 2/4/6/10 players, every piece and all five lane cells,
+Coverage includes non-default ownership at 2/4/5/6 players, every piece and all five lane cells,
 corner/birth/Heaven surfaces, swatches and player rows, unavailable/selected/pending controls,
 successful changes and conflict recovery, an actual remote poll, starting and host rematching,
 and phone label containment, full accessible names, high-contrast board label ink and touch sizes.

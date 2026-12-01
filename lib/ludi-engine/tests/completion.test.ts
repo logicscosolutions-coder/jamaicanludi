@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applyAction, committedCompletions, createGame, join, publicGame, type Game } from "../src/index.ts";
+import { legacyPlaying } from "./legacy-fixture.ts";
 
 function table(count = 4) {
+  if (count > 6) return legacyPlaying(count);
   const g = createGame("SECRET", "Private name", count, "seat-0", "Private corner");
   for (let i = 1; i < count; i++) join(g, `Name ${i}`, `seat-${i}`);
   applyAction(g, "seat-0", { type: "start" });

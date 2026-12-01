@@ -1,6 +1,6 @@
 import type { Room } from '@workspace/api-client-react';
 import { colorOf, piecesHome } from '../../lib/game.ts';
-import { COLORS } from '@workspace/ludi-engine';
+import { COLORS, MAX_PLAYERS } from '@workspace/ludi-engine';
 
 export type FinishKind = 'home' | 'forfeit-win' | 'last' | 'placed' | 'forfeited' | 'unplaced';
 export interface ResultRow {
@@ -40,7 +40,7 @@ export function resultModel(room: Room) {
 
 /** Presentation-only fixture. Never passed to actions, saves or reporting. */
 export function previewResults(room: Room, count: number): Room {
-  if (!Number.isInteger(count) || count < 2 || count > 10) throw new Error('Choose 2–10 sample players.');
+  if (!Number.isInteger(count) || count < 2 || count > MAX_PLAYERS) throw new Error('Choose 2–6 sample players.');
   const sample = structuredClone(room);
   const H = Math.max(4, count) * 13 + 5;
   sample.code = 'PREVIEW';

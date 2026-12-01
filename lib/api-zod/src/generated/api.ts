@@ -136,7 +136,7 @@ export const createRoomBodyNameMax = 24;
 export const createRoomBodyCornerNameMax = 24;
 
 export const createRoomBodyCapacityMin = 2;
-export const createRoomBodyCapacityMax = 10;
+export const createRoomBodyCapacityMax = 6;
 
 
 

@@ -33,7 +33,7 @@ export function colorPreferenceMessage(preferred: string, capacity?: number, roo
     return `Colours are fixed for this game.${current} Preferred ${label} is only requested for new tables.`;
   }
   if (capacity !== undefined && !cornerColors(capacity).some(c => c === preferred)) {
-    return `${label} is only available at expanded tables with 5–10 seats. This table uses Red, Green, Gold and Black.${current || ' You will receive an available table colour.'}`;
+    return `${label} is only available at expanded tables with 5–6 seats. This table uses Red, Green, Gold and Black.${current || ' You will receive an available table colour.'}`;
   }
   if (me && colorIdentity(me.color) === preferred) return `Your corner is ${label}, matching your preference.`;
   const owner = room?.players.find(p => p.id !== me?.id && colorIdentity(p.color) === preferred);

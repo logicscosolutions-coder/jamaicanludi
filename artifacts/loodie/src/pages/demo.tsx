@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { ArrowLeft, RotateCcw, Users } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
-import { applyAction, createGame, join, publicGame, type Game } from '@workspace/ludi-engine';
+import { applyAction, createGame, join, publicGame, MAX_PLAYERS, type Game } from '@workspace/ludi-engine';
 import { SiteHeader } from '@/components/site-header';
 import { GameView } from '@/components/room/game-view';
 import { Standings } from '@/components/room/standings';
@@ -16,7 +16,7 @@ import { reportPracticeCommit } from '@/lib/analytics';
 const HUMAN = PRACTICE_HUMAN;
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 const BOT_CORNERS = ['Trinidad', 'Ghana', 'Brazil', 'Montego Bay', 'Japan', 'Nigeria', 'Canada', 'Haiti', 'Portland'];
-const SIZES = [4, 6, 10] as const;
+const SIZES = [2, 3, 4, 5, 6] as const;
 const BOT_DELAY = 950;
 
 function buildGame(players: number, corner: string): Game {
@@ -141,8 +141,8 @@ export default function DemoPage() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [step, choice]);
 
-  const restart = (players = size) => {
-    if (!visualPreview && !window.confirm('Start over and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.')) return;
+  const restart = (players = Math.min(size, MAX_PLAYERS)) => {
+    if (!visualPreview && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const next = buildGame(players, corner);
     if (!persist(next)) return;
@@ -240,11 +240,12 @@ export default function DemoPage() {
           {!guide && <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-start-guide">New to Ludi? Learn to play</button>}
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
-                <button key={n} type="button" disabled={!!guide} aria-pressed={size === n} onClick={() => { if (n !== size) restart(n); }} data-testid={`button-demo-size-${n}`}>
-                {n === 4 ? 'Classic 4' : `Expanded ${n}`}
+              <button key={n} type="button" disabled={!!guide} aria-pressed={size === n} onClick={() => { if (n !== size) restart(n); }} data-testid={`button-demo-size-${n}`}>
+                {n <= 4 ? `Classic ${n}` : `Expanded ${n}`}
               </button>
             ))}
           </div>
+          {size > MAX_PLAYERS && <p role="status" data-testid="text-legacy-practice">Your older {size}-player save is preserved and can finish normally. New practice tables are limited to six players; resetting will ask before replacing this save.</p>}
           {!guide && <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>}
         </div>}
         <GameView

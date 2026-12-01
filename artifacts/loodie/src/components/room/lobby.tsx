@@ -6,6 +6,7 @@ import { colorOf } from '@/lib/game';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
 import { ShareInvite } from '@/components/room/share-invite';
 import { ColorPicker } from '@/components/room/color-picker';
+import { MAX_PLAYERS } from '@workspace/ludi-engine';
 
 interface Props {
   room: Room;
@@ -17,7 +18,9 @@ interface Props {
 
 export function Lobby({ room, act, busy, error, onLeave }: Props) {
   const isHost = room.meId === room.hostId;
-  const canStart = room.players.length >= 2;
+  const overLimit = room.players.length > MAX_PLAYERS;
+  const canStart = room.players.length >= 2 && !overLimit;
+  const newCapacity = Math.min(room.capacity, MAX_PLAYERS);
   const cpuCount = room.players.filter(p => p.isCpu).length;
   const canAddCpu = isHost && room.status === 'lobby' && room.players.length < 4;
   const opensSeat = room.players.length >= room.capacity;
@@ -51,11 +54,11 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
           <div className="flex items-baseline justify-between">
             <h2 className="font-display text-2xl">At the table</h2>
             <span className="font-mono text-sm text-foreground/60" data-testid="text-seat-count">
-              {room.players.length}/{room.capacity}
+              {room.players.length}/{newCapacity}
             </span>
           </div>
           <ul className="mt-4 space-y-2">
-            {Array.from({ length: room.capacity }, (_, i) => {
+            {Array.from({ length: Math.max(newCapacity, room.players.length) }, (_, i) => {
               const p = room.players[i];
               if (!p)
                 return (
@@ -127,16 +130,19 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
           <ColorPicker room={room} act={act} busy={busy} />
         </div>
 
+        {room.capacity > MAX_PLAYERS && <p role="status" className="rounded-xl border border-foreground/20 bg-card p-4 text-sm" data-testid="text-legacy-lobby">
+          This is an older table. New rounds have a six-player maximum. {overLimit ? 'Nobody has been removed. Ask players to leave voluntarily, or create another room before starting.' : 'Starting a new round will use at most six seats; your players and colours stay the same.'}
+        </p>}
         {error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}
 
         {isHost ? (
           <PaintButton tone="green" className="w-full text-lg py-4" disabled={!canStart || busy} onClick={() => act({ type: 'start' })} data-testid="button-start">
             {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-            {canStart ? `Start with ${room.players.length} players` : 'Invite a friend or add a computer'}
+            {overLimit ? 'Six-player maximum for new rounds' : canStart ? `Start with ${room.players.length} players` : 'Invite a friend or add a computer'}
           </PaintButton>
         ) : (
           <div className="rounded-xl border-2 border-dashed border-foreground/30 p-4 text-center text-sm font-semibold text-foreground/70" data-testid="text-waiting-host">
-            Waiting for the host to start. Everyone rolls one die for first turn.
+            Waiting for the host to start. Everyone stays in base until they roll their own six.
           </div>
         )}
 

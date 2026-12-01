@@ -162,7 +162,7 @@ body::before { display:none; }
 .jl-modern .jm-demo-banner { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; margin:6px 0 10px; padding:14px 16px; border-radius:18px; background:#fffdf5; border:1px solid #d2dbce; }
 .jl-modern .jm-demo-banner p { margin:0; flex:1; min-width:240px; font-size:13px; color:#546b62; line-height:1.5; }
 .jl-modern .jm-demo-banner strong { color:#163b30; }
-.jl-modern .jm-seg { display:flex; gap:4px; padding:4px; border-radius:12px; background:#e6e9dc; }
+.jl-modern .jm-seg { display:flex; flex-wrap:wrap; max-width:100%; gap:4px; padding:4px; border-radius:12px; background:#e6e9dc; }
 .jl-modern .jm-seg button { border:0; border-radius:9px; padding:7px 11px; background:transparent; color:#587068; font-size:12px; font-weight:800; }
 .jl-modern .jm-seg button[aria-pressed="true"] { background:#fffdf5; color:#1d4537; box-shadow:0 2px 7px #1c3a2b17; }
 .jl-modern .jm-ghost { display:inline-flex; align-items:center; gap:6px; border:1px solid #c4d2c4; border-radius:11px; padding:8px 12px; background:#fffdf5; color:#1d4537; font-size:12px; font-weight:800; text-decoration:none; }

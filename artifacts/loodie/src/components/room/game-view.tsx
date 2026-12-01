@@ -17,7 +17,7 @@ import { useGameMoments } from '@/hooks/use-game-moments';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
-import { ordinal } from '@workspace/ludi-engine';
+import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
 import type { MomentKind } from '@/lib/game-moments';
@@ -58,7 +58,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const [submitting, setSubmitting] = useState(false);
   const [show3D, setShow3D] = useState(true);
   const [replay3D, setReplay3D] = useState(0);
-  const [resultsPreview, setResultsPreview] = useState<number | null>(allowMomentPreview ? initialResultsPreview ?? null : null);
+  const [resultsPreview, setResultsPreview] = useState<number | null>(allowMomentPreview && initialResultsPreview !== undefined ? Math.min(initialResultsPreview, MAX_PLAYERS) : null);
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
@@ -110,7 +110,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         <h2 className="font-display text-xl">Rankings preview — sample only</h2>
         <p className="mt-1 text-sm">These are sample placings, not your game result. Previewing does not save a result, earn achievements or report a completed game.</p>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sample player count">
-          {[2, 4, 6, 10].map(n => <button key={n} className="jm-ghost" style={resultsPreview === n ? { background: '#f2bd54' } : undefined} aria-pressed={resultsPreview === n} onClick={() => setResultsPreview(n)} data-testid={`button-sample-count-${n}`}>{n} players</button>)}
+          {[2, 3, 4, 5, 6].map(n => <button key={n} className="jm-ghost" style={resultsPreview === n ? { background: '#f2bd54' } : undefined} aria-pressed={resultsPreview === n} onClick={() => setResultsPreview(n)} data-testid={`button-sample-count-${n}`}>{n} players</button>)}
         </div>
         <button className="jm-ghost mt-3" onClick={() => setResultsPreview(null)} data-testid="button-close-results-preview">Back to practice table</button>
       </div>
@@ -199,7 +199,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
           {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
         </div>}
-        {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(n)} />}
+        {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(Math.min(n, MAX_PLAYERS))} />}
       </div>
 
       <aside className="space-y-4">

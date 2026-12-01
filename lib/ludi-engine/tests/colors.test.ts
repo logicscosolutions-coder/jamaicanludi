@@ -28,7 +28,7 @@ test("duplicate and stale colour claims fail clearly without overwriting the win
 });
 
 test("traditional palettes have four choices; expanded tables offer all ten", () => {
-  for (let capacity = 2; capacity <= 10; capacity++) {
+  for (let capacity = 2; capacity <= 6; capacity++) {
     const game = createGame("COLOR", "Host", capacity, "host");
     assert.equal(cornerColors(capacity).length, capacity > 4 ? 10 : 4);
     if (capacity <= 4) {

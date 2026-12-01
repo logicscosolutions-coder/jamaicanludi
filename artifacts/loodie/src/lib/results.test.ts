@@ -3,6 +3,7 @@ import test from 'node:test';
 import { applyAction, createGame, join, publicGame } from '@workspace/ludi-engine';
 import { previewResults, resultModel } from '../components/room/result-model.ts';
 import { colorOf } from './game.ts';
+import { legacyPlaying } from '../../../../lib/ludi-engine/tests/legacy-fixture.ts';
 
 function room(count = 4) {
   const game = createGame('RESULT', 'You', count, 'host');
@@ -11,8 +12,24 @@ function room(count = 4) {
   return publicGame(game, 'host');
 }
 
-test('sample rankings cover 2–10 players without changing live room, save state or completion receipts', () => {
-  for (let count = 2; count <= 10; count++) {
+test('legacy ten-player results retain every earned rank and colour without truncation', () => {
+  const game = legacyPlaying(10);
+  const H = game.trackLength + 5;
+  game.players.forEach(p => { p.pieces = [H, H, H, H]; });
+  game.finishOrder = [...game.players].reverse().map(p => p.id);
+  game.winnerId = game.finishOrder[0]; game.status = 'finished';
+  const state = publicGame(game, 'seat-0');
+  const before = structuredClone(state);
+  const model = resultModel(state);
+  assert.equal(model.ranked.length, 10);
+  assert.deepEqual(model.ranked.map(row => row.place), [1,2,3,4,5,6,7,8,9,10]);
+  assert.deepEqual(model.ranked.map(row => row.id), game.finishOrder);
+  for (const row of model.ranked) assert.equal(row.fill, colorOf(game.players.find(p => p.id === row.id)!.color).fill);
+  assert.deepEqual(state, before);
+});
+
+test('sample rankings cover 2–6 players without changing live room, save state or completion receipts', () => {
+  for (let count = 2; count <= 6; count++) {
     const actual = room();
     actual.completionEvents = [{ name: 'ludi_first_place', player_count: 4, mode: 'practice', has_cpu: true, outcome: 'normal' }];
     const before = structuredClone(actual);
@@ -35,6 +52,7 @@ test('sample rankings cover 2–10 players without changing live room, save stat
     });
   }
   assert.throws(() => previewResults(room(), 11));
+  for (const count of [7, 8, 9, 10]) assert.throws(() => previewResults(room(), count), /2–6/);
 });
 
 test('order never comes from seats or partial progress; duplicate names retain their own ranks and colours', () => {

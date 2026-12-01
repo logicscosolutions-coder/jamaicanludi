@@ -16,7 +16,7 @@ test('optional preference is validated without requiring old clients to send it'
 });
 
 test('creation honours allowed preferences, with normal fallback on traditional tables', () => {
-  for (let capacity = 2; capacity <= 10; capacity++) {
+  for (let capacity = 2; capacity <= 6; capacity++) {
     for (const preferred of COLORS) {
       const g = createGame('PREF', 'Host', capacity, 'host', 'Jamaica', preferred);
       assert.equal(g.players[0].color, capacity > 4 || COLORS.slice(0, 4).some(c => c === preferred)

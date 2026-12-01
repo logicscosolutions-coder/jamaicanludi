@@ -1,6 +1,8 @@
 import type { GetRoomResponse } from "@workspace/api-zod";
 import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
 import { COLORS, colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
+import { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
+export { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
 export { committedCompletions, type CompletionEvent } from "./completion.ts";
 export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
 
@@ -41,6 +43,9 @@ export function event(game: Game, text: string, details: Omit<PublicRoom["events
   game.events = game.events.slice(-40);
 }
 export function createGame(code: string, name: string, capacity: number, guest: string, cornerName = "", preferredColor?: string): Game {
+  if (!Number.isInteger(capacity) || capacity < MIN_PLAYERS || capacity > MAX_PLAYERS) {
+    throw new GameError("Choose 2–6 players for a new game.");
+  }
   const id = randomUUID();
   const game: Game = {
     code, capacity, status: "lobby", hostId: id,
@@ -58,6 +63,7 @@ export function playerFor(game: Game, guest: string) {
 export function join(game: Game, name: string, guest: string, cornerName = "", preferredColor?: string) {
   if (playerFor(game, guest)) return;
   if (game.status !== "lobby") throw new GameError("This game has already started. Ask the host for a new game.");
+  if (game.players.length >= MAX_PLAYERS) throw new GameError("New games allow a maximum of six players. This table already has six or more seats occupied.");
   if (game.players.length >= game.capacity) throw new GameError(game.players.some(p => p.isCpu)
     ? "This table is full. Ask the host to remove a CPU to make room."
     : "This room is full.");
@@ -269,7 +275,11 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
   }
   if (action.type === "rematch") {
     if (me.id !== game.hostId || game.status !== "finished") throw new GameError("Only the host can arrange a rematch after the game.");
+    if (game.players.filter(p => !game.departed.includes(p.id)).length > MAX_PLAYERS) {
+      throw new GameError("New rounds allow a maximum of six players. Your finished game's rankings are safe. Ask players to leave voluntarily, or create another room before arranging a rematch.");
+    }
     game.players = game.players.filter(p => !game.departed.includes(p.id));
+    game.capacity = Math.min(game.capacity, MAX_PLAYERS);
     game.departed = [];
     game.status = "lobby";
     game.winnerId = null;
@@ -286,6 +296,8 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
   if (action.type === "start") {
     if (me.id !== game.hostId) throw new GameError("Only the host can start the game.", 403);
     if (game.status !== "lobby" || game.players.length < 2) throw new GameError("At least two players are needed to start.");
+    if (game.players.length > MAX_PLAYERS) throw new GameError("New rounds allow a maximum of six players. Nobody has been removed. Ask players to leave voluntarily or create another room.");
+    game.capacity = Math.min(game.capacity, MAX_PLAYERS);
     game.trackLength = Math.max(4, game.players.length) * 13;
     // There is no separate highest-roll contest or automatic birth. Begin at
     // the first seat and roll clockwise; only a player's own six can born.

@@ -41,7 +41,7 @@ router.use("/rooms", (req, res, next) => {
 router.post("/rooms", async (req, res): Promise<void> => {
   const body = CreateRoomBody.safeParse(req.body);
   if (!body.success || !body.data.name.trim()) {
-    res.status(400).json({ error: "Enter your name and choose 2–10 players." }); return;
+    res.status(400).json({ error: "Enter your name and choose 2–6 players." }); return;
   }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
