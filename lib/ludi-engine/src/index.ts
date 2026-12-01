@@ -1,8 +1,8 @@
 import type { GetRoomResponse } from "@workspace/api-zod";
 import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
-import { colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
+import { COLORS, colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
+export { committedCompletions, type CompletionEvent } from "./completion.ts";
 export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
-import { COLORS } from "./colors.ts";
 
 // Web Crypto is available in browsers and Node. Reject the biased tail, as
 // multiplayer and practice must both use uniformly distributed dice.
@@ -16,7 +16,7 @@ function randomInt(min: number, max: number) {
 const randomUUID = () => globalThis.crypto.randomUUID();
 export type PublicRoom = typeof GetRoomResponse._output;
 type Move = PublicRoom["legalMoves"][number];
-export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfeitedIds"> & {
+export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfeitedIds" | "completionEvents"> & {
   members: Record<string, string>;
   departed: string[];
   cpuNextActionAt?: number;

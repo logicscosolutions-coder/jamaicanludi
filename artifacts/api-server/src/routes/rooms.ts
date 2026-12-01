@@ -6,7 +6,7 @@ import {
   CreateRoomBody, JoinRoomBody, RoomActionBody, GetRoomResponse,
   GetRoomParams,
 } from "@workspace/api-zod";
-import { applyAction, createGame, GameError, join, publicGame, type Game } from "../lib/game";
+import { applyAction, committedCompletions, createGame, GameError, join, publicGame, type Game } from "../lib/game";
 
 const router: IRouter = Router();
 function guest(req: Request, res: Response) {
@@ -28,10 +28,13 @@ async function mutate(code: string, update: (game: Game) => Game) {
     const previousRevision = (record.state as Game).revision ?? 0;
     const before = JSON.stringify(record.state);
     const game = update(record.state as Game);
-    if (JSON.stringify(game) === before) return game;
+    if (JSON.stringify(game) === before) return { game, completionEvents: [] };
+    const completionEvents = committedCompletions(JSON.parse(before) as Game, game, "online");
     game.revision = previousRevision + 1;
     await tx.update(roomsTable).set({ state: game, updatedAt: new Date() }).where(eq(roomsTable.code, code));
-    return game;
+    // The transaction's one response owns these receipts. Never save them in
+    // state: polls, retries, other tabs and future joins cannot replay them.
+    return { game, completionEvents };
   });
 }
 router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
@@ -72,7 +75,7 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Enter a name of 1–24 characters." }); return;
   }
   const identity = guest(req, res);
-  const game = await mutate(params.code.toUpperCase(), state => {
+  const { game } = await mutate(params.code.toUpperCase(), state => {
     join(state, body.data.name.trim(), identity, body.data.cornerName); return state;
   });
   res.json(GetRoomResponse.parse(publicGame(game, identity)));
@@ -82,7 +85,7 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   const body = RoomActionBody.safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
-  const game = await mutate(params.code.toUpperCase(), state => applyAction(state, identity, body.data));
-  res.json(GetRoomResponse.parse(publicGame(game, identity)));
+  const { game, completionEvents } = await mutate(params.code.toUpperCase(), state => applyAction(state, identity, body.data));
+  res.json(GetRoomResponse.parse({ ...publicGame(game, identity), completionEvents }));
 });
 export default router;

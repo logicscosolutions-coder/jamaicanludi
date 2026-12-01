@@ -141,6 +141,15 @@ components:
         actorId: { type: string }
         targetId: { type: string }
         piece: { type: integer, minimum: 0, maximum: 3 }
+    CompletionEvent:
+      type: object
+      required: [name, player_count, mode, has_cpu, outcome]
+      properties:
+        name: { type: string, enum: [ludi_first_place, ludi_game_completed] }
+        player_count: { type: integer, minimum: 2, maximum: 10 }
+        mode: { type: string, enum: [practice, online] }
+        has_cpu: { type: boolean }
+        outcome: { type: string, enum: [normal, forfeit] }
     Room:
       type: object
       required: [code, capacity, status, players, hostId, meId, turnIndex, dice, remainingDice, legalMoves, events, trackLength, winnerId, extraTurn, openingRolls]
@@ -159,6 +168,12 @@ components:
         trackLength: { type: integer }
         winnerId: { type: ["string", "null"] }
         finishOrder: { type: array, items: { type: string }, description: "Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games." }
+        completionEvents:
+          type: array
+          description: "Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses."
+          maxItems: 2
+          items:
+            $ref: "#/components/schemas/CompletionEvent"
         forfeitedIds: { type: array, items: { type: string }, description: "Departed players without a placing." }
         extraTurn: { type: boolean }
         openingRolls: { type: array, items: { type: integer } }

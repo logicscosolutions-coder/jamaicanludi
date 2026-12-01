@@ -28,6 +28,11 @@ export const createRoomResponsePlayersItemCornerNameMax = 24;
 export const createRoomResponseEventsItemPieceMin = 0;
 export const createRoomResponseEventsItemPieceMax = 3;
 
+export const createRoomResponseCompletionEventsItemPlayerCountMin = 2;
+export const createRoomResponseCompletionEventsItemPlayerCountMax = 10;
+
+export const createRoomResponseCompletionEventsMax = 2;
+
 export const createRoomResponseTurnDeadlineMin = 0;
 
 export const createRoomResponsePausedRemainingMsMin = 0;
@@ -73,6 +78,13 @@ export const CreateRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
+  "completionEvents": zod.array(zod.object({
+  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "player_count": zod.int().min(createRoomResponseCompletionEventsItemPlayerCountMin).max(createRoomResponseCompletionEventsItemPlayerCountMax),
+  "mode": zod.enum(['practice', 'online']),
+  "has_cpu": zod.boolean(),
+  "outcome": zod.enum(['normal', 'forfeit'])
+})).max(createRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -94,6 +106,11 @@ export const getRoomResponsePlayersItemCornerNameMax = 24;
 
 export const getRoomResponseEventsItemPieceMin = 0;
 export const getRoomResponseEventsItemPieceMax = 3;
+
+export const getRoomResponseCompletionEventsItemPlayerCountMin = 2;
+export const getRoomResponseCompletionEventsItemPlayerCountMax = 10;
+
+export const getRoomResponseCompletionEventsMax = 2;
 
 export const getRoomResponseTurnDeadlineMin = 0;
 
@@ -140,6 +157,13 @@ export const GetRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
+  "completionEvents": zod.array(zod.object({
+  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "player_count": zod.int().min(getRoomResponseCompletionEventsItemPlayerCountMin).max(getRoomResponseCompletionEventsItemPlayerCountMax),
+  "mode": zod.enum(['practice', 'online']),
+  "has_cpu": zod.boolean(),
+  "outcome": zod.enum(['normal', 'forfeit'])
+})).max(getRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -172,6 +196,11 @@ export const joinRoomResponsePlayersItemCornerNameMax = 24;
 
 export const joinRoomResponseEventsItemPieceMin = 0;
 export const joinRoomResponseEventsItemPieceMax = 3;
+
+export const joinRoomResponseCompletionEventsItemPlayerCountMin = 2;
+export const joinRoomResponseCompletionEventsItemPlayerCountMax = 10;
+
+export const joinRoomResponseCompletionEventsMax = 2;
 
 export const joinRoomResponseTurnDeadlineMin = 0;
 
@@ -218,6 +247,13 @@ export const JoinRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
+  "completionEvents": zod.array(zod.object({
+  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "player_count": zod.int().min(joinRoomResponseCompletionEventsItemPlayerCountMin).max(joinRoomResponseCompletionEventsItemPlayerCountMax),
+  "mode": zod.enum(['practice', 'online']),
+  "has_cpu": zod.boolean(),
+  "outcome": zod.enum(['normal', 'forfeit'])
+})).max(joinRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -260,6 +296,11 @@ export const roomActionResponsePlayersItemCornerNameMax = 24;
 
 export const roomActionResponseEventsItemPieceMin = 0;
 export const roomActionResponseEventsItemPieceMax = 3;
+
+export const roomActionResponseCompletionEventsItemPlayerCountMin = 2;
+export const roomActionResponseCompletionEventsItemPlayerCountMax = 10;
+
+export const roomActionResponseCompletionEventsMax = 2;
 
 export const roomActionResponseTurnDeadlineMin = 0;
 
@@ -306,6 +347,13 @@ export const RoomActionResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
+  "completionEvents": zod.array(zod.object({
+  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "player_count": zod.int().min(roomActionResponseCompletionEventsItemPlayerCountMin).max(roomActionResponseCompletionEventsItemPlayerCountMax),
+  "mode": zod.enum(['practice', 'online']),
+  "has_cpu": zod.boolean(),
+  "outcome": zod.enum(['normal', 'forfeit'])
+})).max(roomActionResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),

@@ -10,6 +10,7 @@ import { errorMessage } from '@/lib/game';
 import { isMomentKind } from '@/lib/game-moments';
 import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
 import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
+import { reportPracticeCommit } from '@/lib/analytics';
 
 const HUMAN = PRACTICE_HUMAN;
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
@@ -76,16 +77,18 @@ export default function DemoPage() {
   // Clone first (engine mutates), apply outside any state updater, then commit.
   const step = useCallback((guest: string, action: ActionInput): Game | null => {
     try {
-      const next = applyAction(structuredClone(gameRef.current), guest, action);
-      if (!guideRef.current) persist(next);
+      const before = gameRef.current;
+      const next = applyAction(structuredClone(before), guest, action);
+      const saved = !guideRef.current ? persist(next) : null;
       gameRef.current = next;
       setGame(next);
+      if (saved && !initialEffect) void reportPracticeCommit(before, next);
       return next;
     } catch (err) {
       setError(errorMessage(err));
       return null;
     }
-  }, [persist]);
+  }, [persist, initialEffect]);
 
   const room: Room = useMemo(() => guide ? guideRoom(game, HUMAN, guide) : publicGame(game, HUMAN), [game, guide]);
 

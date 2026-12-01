@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useRoomAction, type Room } from '@workspace/api-client-react';
 import { errorMessage } from '@/lib/game';
 import { newestRoom } from '@/lib/room-time';
+import { reportCompletions } from '@/lib/analytics';
 
 // Any seated person can keep clocks and CPUs moving. The server chooses every
 // action and timeout under a row lock; clients never supply a move or a deadline.
@@ -23,6 +24,9 @@ export function useCpuTurns(code: string, room: Room | undefined) {
     const tick = async () => {
       try {
         const updated = await mutateAsync({ code, data: { type: 'game_tick' } });
+        // Report even if the polling effect was cleaned up while awaiting the
+        // response: this request, not the next poll or host, owns the receipt.
+        reportCompletions(updated.completionEvents);
         if (!stopped) {
           qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, updated));
           setError(null);

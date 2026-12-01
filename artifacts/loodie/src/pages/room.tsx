@@ -13,6 +13,7 @@ import { useCpuTurns } from '@/hooks/use-cpu-turns';
 import { newestRoom } from '@/lib/room-time';
 import { rememberRoom, forgetRoom } from '@/lib/saved-games';
 import { ReturnControls } from '@/components/room/return-controls';
+import { reportCompletions } from '@/lib/analytics';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -47,6 +48,7 @@ export default function RoomPage() {
       setActionError(null);
       try {
         const room = await mutateRef({ code, data });
+        reportCompletions(room.completionEvents);
         qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, room));
         return room;
       } catch (err) {

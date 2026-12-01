@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CompletionEvent } from './completionEvent';
 import type { GameEvent } from './gameEvent';
 import type { LegalMove } from './legalMove';
 import type { Player } from './player';
@@ -29,6 +30,11 @@ export interface Room {
   winnerId: string | null;
   /** Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games. */
   finishOrder?: string[];
+  /**
+     * Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.
+     * @maxItems 2
+     */
+  completionEvents?: CompletionEvent[];
   /** Departed players without a placing. */
   forfeitedIds?: string[];
   extraTurn: boolean;

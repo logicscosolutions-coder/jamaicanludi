@@ -152,6 +152,42 @@ export interface GameEvent {
   piece?: number;
 }
 
+export type CompletionEventName = typeof CompletionEventName[keyof typeof CompletionEventName];
+
+
+export const CompletionEventName = {
+  ludi_first_place: 'ludi_first_place',
+  ludi_game_completed: 'ludi_game_completed',
+} as const;
+
+export type CompletionEventMode = typeof CompletionEventMode[keyof typeof CompletionEventMode];
+
+
+export const CompletionEventMode = {
+  practice: 'practice',
+  online: 'online',
+} as const;
+
+export type CompletionEventOutcome = typeof CompletionEventOutcome[keyof typeof CompletionEventOutcome];
+
+
+export const CompletionEventOutcome = {
+  normal: 'normal',
+  forfeit: 'forfeit',
+} as const;
+
+export interface CompletionEvent {
+  name: CompletionEventName;
+  /**
+     * @minimum 2
+     * @maximum 10
+     */
+  player_count: number;
+  mode: CompletionEventMode;
+  has_cpu: boolean;
+  outcome: CompletionEventOutcome;
+}
+
 export type RoomStatus = typeof RoomStatus[keyof typeof RoomStatus];
 
 
@@ -187,6 +223,11 @@ export interface Room {
   winnerId: string | null;
   /** Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games. */
   finishOrder?: string[];
+  /**
+     * Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.
+     * @maxItems 2
+     */
+  completionEvents?: CompletionEvent[];
   /** Departed players without a placing. */
   forfeitedIds?: string[];
   extraTurn: boolean;
