@@ -14,6 +14,8 @@ import { groupBoardMoves } from '@/lib/board-moves';
 import { BoardDice3D } from '@/components/board-dice-3d';
 import { MomentBoardEffect, MomentNotice, MomentPreviewTools, momentAnnouncement } from '@/components/game-moments';
 import { useGameMoments } from '@/hooks/use-game-moments';
+import { useTurnClock } from '@/hooks/use-turn-clock';
+import { TableClock } from '@/components/room/table-clock';
 import type { MomentKind } from '@/lib/game-moments';
 
 interface Props {
@@ -34,6 +36,8 @@ interface Props {
 
 export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview }: Props) {
   const { moment, preview } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
+  const secondsLeft = useTurnClock(room);
+  const paused = !!room.paused;
   const L = room.trackLength;
   const n = room.players.length;
   const mySeat = room.players.findIndex((p) => p.id === room.meId);
@@ -50,8 +54,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
   const lastRollId = [...room.events].reverse().find(e => / rolled [1-6] and [1-6]\.$/.test(e.text))?.id;
-  const turnKey = `${room.meId}-${room.turnIndex}-${lastRollId}-${room.remainingDice.join('')}-${room.players.map(p => p.pieces.join(',')).join(';')}`;
-  const locked = busy || submitting || stale;
+  const turnKey = `${room.meId}-${room.turnIndex}-${lastRollId}-${room.remainingDice.join('')}-${room.players.map(p => p.pieces.join(',')).join(';')}-${paused}`;
+  const locked = busy || submitting || stale || paused || secondsLeft === 0;
 
   useEffect(() => {
     setSelPiece(null);
@@ -116,7 +120,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         </AnimatePresence>
         </div>
 
-        {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting}
+        {playing && <TableClock room={room} secondsLeft={secondsLeft} isHost={room.meId === room.hostId} disabled={busy || stale} act={act} />}
+        {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting} paused={paused} timeUp={secondsLeft === 0}
           selectedPiece={selPiece} choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
           rollKey={lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}
           hoveredDice={hover?.dice}

@@ -73,12 +73,12 @@ export default function DemoPage() {
 
   // Computer turns: one roll or one move per tick, timer always cleaned up.
   useEffect(() => {
-    if (game.status !== 'playing') return;
+    if (game.status !== 'playing' || game.paused) return;
     const guest = guestFor(game);
     if (!guest || guest === HUMAN) return;
     const t = window.setTimeout(() => {
       const current = gameRef.current;
-      if (guestFor(current) !== guest || current.status !== 'playing') return;
+      if (guestFor(current) !== guest || current.status !== 'playing' || current.paused || document.hidden) return;
       if (current.remainingDice.length === 0) { step(guest, { type: 'roll' }); return; }
       const moves = publicGame(current, guest).legalMoves;
       if (!moves.length) return;
@@ -87,6 +87,16 @@ export default function DemoPage() {
     }, BOT_DELAY);
     return () => window.clearTimeout(t);
   }, [game, step]);
+
+  // Solo only: hiding the tab pauses practice; it stays paused until the user taps Resume.
+  useEffect(() => {
+    const onVis = () => {
+      const g = gameRef.current;
+      if (document.hidden && g.status === 'playing' && !g.paused) step(HUMAN, { type: 'pause' });
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [step]);
 
   const restart = (players = size) => {
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
@@ -120,7 +130,7 @@ export default function DemoPage() {
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         <div className="jm-demo-banner" data-testid="banner-demo">
           <p>
-            <strong>Solo practice.</strong> Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh.
+            <strong>Solo practice.</strong> Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh. Leaving the tab pauses practice until you tap Resume.
           </p>
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (

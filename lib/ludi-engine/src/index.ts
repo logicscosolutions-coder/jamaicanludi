@@ -1,4 +1,5 @@
 import type { GetRoomResponse } from "@workspace/api-zod";
+import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
 
 // Web Crypto is available in browsers and Node. Reject the biased tail, as
 // multiplayer and practice must both use uniformly distributed dice.
@@ -12,12 +13,14 @@ function randomInt(min: number, max: number) {
 const randomUUID = () => globalThis.crypto.randomUUID();
 export type PublicRoom = typeof GetRoomResponse._output;
 type Move = PublicRoom["legalMoves"][number];
-export type Game = Omit<PublicRoom, "legalMoves" | "meId"> & {
+export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow"> & {
   members: Record<string, string>;
   departed: string[];
   cpuNextActionAt?: number;
+  cpuPausedRemainingMs?: number;
+  turnSerial?: number;
 };
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string; turnSeconds?: number };
 export const CPU_TURN_DELAY = 1100;
 export const COLORS = ["#e2493d", "#e8b936", "#22965d", "#3480ce", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
 
@@ -35,6 +38,7 @@ export function createGame(code: string, name: string, capacity: number, guest: 
     players: [{ id, name, cornerName: cornerName.trim(), color: COLORS[0]!, pieces: [-1, -1, -1, -1], homeUnlocked: false }],
     turnIndex: 0, dice: [], remainingDice: [], events: [], trackLength: 52,
     winnerId: null, extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
+    turnSeconds: 0, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
   };
   event(game, `${name} created the room.`);
   return game;
@@ -115,7 +119,7 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
   return copy;
 }
 export function legalMoves(game: Game): Move[] {
-  if (game.status !== "playing" || !game.remainingDice.length) return [];
+  if (game.status !== "playing" || game.paused || !game.remainingDice.length) return [];
   const choices = game.remainingDice.map(i => [i]);
   if (game.remainingDice.length === 2) choices.push([...game.remainingDice], [...game.remainingDice].reverse());
   const moves: Move[] = [];
@@ -127,12 +131,17 @@ export function legalMoves(game: Game): Move[] {
   }
   return moves;
 }
-export function publicGame(game: Game, guest: string): PublicRoom {
-  const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock, ...state } = game;
+export function publicGame(game: Game, guest: string, now = Date.now()): PublicRoom {
+  const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock,
+    cpuPausedRemainingMs: _cpuPausedClock, turnSerial: _serial, ...state } = game;
   const me = playerFor(game, guest);
-  return { ...state, meId: me?.id ?? null, legalMoves: me?.id === game.players[game.turnIndex]?.id ? legalMoves(game) : [] };
+  return { ...state, turnSeconds: game.turnSeconds ?? 0, paused: game.paused ?? false,
+    turnDeadline: game.turnDeadline ?? null, pausedBy: game.pausedBy ?? null,
+    pausedRemainingMs: game.pausedRemainingMs ?? null, serverNow: now, revision: game.revision ?? 0,
+    meId: me?.id ?? null, legalMoves: me?.id === game.players[game.turnIndex]?.id ? legalMoves(game) : [] };
 }
 function nextTurn(game: Game) {
+  game.turnSerial = (game.turnSerial ?? 0) + 1;
   game.remainingDice = [];
   if (game.extraTurn) {
     event(game, `${game.players[game.turnIndex]!.name} rolled a six and gets another turn.`);
@@ -236,6 +245,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     }
     game.turnIndex = contenders[0]!;
     game.status = "playing";
+    game.turnSerial = (game.turnSerial ?? 0) + 1;
     event(game, `${game.players[game.turnIndex]!.name} won the opening roll. Let the game begin!`);
     return game;
   }
@@ -295,11 +305,54 @@ export function chooseCpuMove(game: Game): Move | undefined {
 }
 
 export function applyAction(game: Game, guest: string, action: GameAction, now = Date.now()): Game {
-  if (action.type === "cpu_tick") {
-    const me = playerFor(game, guest);
-    if (!me || me.isCpu) throw new GameError("Join this room before advancing CPU play.", 403);
+  const me = playerFor(game, guest);
+  if (!me) throw new GameError("Join this room before playing.", 403);
+  if ((action.type === "game_tick" || action.type === "cpu_tick") && me.isCpu) {
+    throw new GameError("Join this room before advancing CPU play.", 403);
+  }
+  const before = game.turnSerial ?? 0;
+  if (turnExpired(game, now)) {
+    const name = game.players[game.turnIndex]!.name;
+    event(game, `${name} ran out of time. Unused dice and the extra turn were forfeited.`);
+    game.extraTurn = false;
+    nextTurn(game);
+    syncClocks(game, now, before, CPU_TURN_DELAY);
+    // An expired move must not be applied to the next player's turn, even if
+    // the same person would otherwise have earned a six/extra turn.
+    if (action.type === "roll" || action.type === "move") return game;
+  }
+  const currentTurn = game.turnSerial ?? 0;
+  if (action.type === "timer") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can change the turn timer.", 403);
+    if (game.status !== "lobby") throw new GameError("Choose the turn timer before starting.");
+    if (action.turnSeconds !== 0 && action.turnSeconds !== 60) throw new GameError("Choose no time limit or 60 seconds.");
+    game.turnSeconds = action.turnSeconds;
+    event(game, action.turnSeconds ? "The host enabled 60-second turns." : "The host chose casual play with no time limit.");
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "pause" || action.type === "resume") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can pause or resume the table.", 403);
+    if (game.status !== "playing") throw new GameError("Only a game in progress can be paused or resumed.");
+    if (action.type === "pause" && !game.paused) {
+      freezeClocks(game, now);
+      game.paused = true;
+      game.pausedBy = me.id;
+      event(game, `${me.name} paused the table.`);
+    } else if (action.type === "resume" && game.paused) {
+      restoreClocks(game, now, CPU_TURN_DELAY);
+      game.paused = false;
+      game.pausedBy = null;
+      event(game, `${me.name} resumed the table.`);
+    }
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (game.paused && action.type !== "leave" && action.type !== "corner") {
+    if (action.type === "game_tick" || action.type === "cpu_tick") return game;
+    throw new GameError("The table is paused. Wait for the host to resume.");
+  }
+  if (action.type === "cpu_tick" || action.type === "game_tick") {
     const cpu = game.players[game.turnIndex];
-    if (game.status !== "playing" || !cpu?.isCpu) return game;
+    if (game.status !== "playing" || !cpu?.isCpu) return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
     if (game.cpuNextActionAt === undefined) {
       game.cpuNextActionAt = now + CPU_TURN_DELAY;
       return game;
@@ -319,13 +372,8 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
     } else {
       delete result.cpuNextActionAt;
     }
-    return result;
+    return syncClocks(result, now, currentTurn, CPU_TURN_DELAY);
   }
   const result = applyPlayerAction(game, guest, action);
-  if (result.status === "playing" && result.players[result.turnIndex]?.isCpu) {
-    result.cpuNextActionAt ??= now + CPU_TURN_DELAY;
-  } else {
-    delete result.cpuNextActionAt;
-  }
-  return result;
+  return syncClocks(result, now, currentTurn, CPU_TURN_DELAY);
 }

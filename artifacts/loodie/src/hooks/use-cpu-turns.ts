@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useRoomAction, type Room } from '@workspace/api-client-react';
 import { errorMessage } from '@/lib/game';
+import { newestRoom } from '@/lib/room-time';
 
-// Any seated person can keep the table moving. The server chooses the action
-// and serializes/throttles it; this client never supplies a CPU move or roll.
+// Any seated person can keep clocks and CPUs moving. The server chooses every
+// action and timeout under a row lock; clients never supply a move or a deadline.
 export function useCpuTurns(code: string, room: Room | undefined) {
   const qc = useQueryClient();
   const { mutateAsync } = useRoomAction();
@@ -12,28 +13,29 @@ export function useCpuTurns(code: string, room: Room | undefined) {
   const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId && !p.isCpu);
   const current = room?.players[room.turnIndex];
   const cpuId = room?.status === 'playing' && current?.isCpu ? current.id : null;
+  const ticking = room?.status === 'playing' && !room.paused && (room.turnSeconds === 60 || !!cpuId);
 
   useEffect(() => {
     setError(null);
-    if (!joined || !cpuId) return;
+    if (!joined || !ticking) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
       try {
-        const updated = await mutateAsync({ code, data: { type: 'cpu_tick' } });
+        const updated = await mutateAsync({ code, data: { type: 'game_tick' } });
         if (!stopped) {
-          qc.setQueryData(getGetRoomQueryKey(code), updated);
+          qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, updated));
           setError(null);
         }
       } catch (err) {
-        if (!stopped) setError(`Computer turn paused. ${errorMessage(err)} Retrying automatically.`);
+        if (!stopped) setError(`Table update delayed. ${errorMessage(err)} Retrying automatically.`);
       } finally {
         if (!stopped) timer = setTimeout(tick, 1150);
       }
     };
     timer = setTimeout(tick, 450);
     return () => { stopped = true; clearTimeout(timer); };
-  }, [code, joined, cpuId, mutateAsync, qc]);
+  }, [code, joined, ticking, cpuId, mutateAsync, qc]);
 
   return error;
 }

@@ -189,3 +189,16 @@ body::before { display:none; }
 .jl-modern .jm-cpu-panel { margin-top:12px; padding-top:12px; border-top:1px solid #d9e0d4; font-size:12px; color:#587069; }
 .jl-modern .jm-cpu-panel p { margin:6px 0 0; }
 .jl-modern .jm-cpu-add { display:flex; width:100%; min-height:44px; align-items:center; justify-content:center; gap:6px; border:1px dashed #156a4b; border-radius:12px; background:#eef4e6; color:#156a4b; font-size:13px; font-weight:800; }
+
+.jl-modern .jm-clock { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; padding:8px 10px; border:1px solid #d2dbce; border-radius:14px; background:#fffdf5; font-size:12px; }
+.jl-modern .jm-clock[data-paused] { background:#f7eed9; border-color:#e2c98f; }
+.jl-modern .jm-clock-time { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:99px; background:#163b30; color:#f2bd54; font:700 13px 'Space Mono',monospace; font-variant-numeric:tabular-nums; transition:background-color .4s; }
+.jl-modern .jm-clock-time[data-low] { background:#e9785d; color:#1c140e; }
+.jl-modern .jm-clock-calm { color:#718379; font-weight:700; }
+.jl-modern .jm-clock-paused { flex:1; min-width:180px; margin:0; color:#684d27; line-height:1.4; }
+.jl-modern .jm-clock-paused strong { color:#163b30; }
+.jl-modern .jm-clock-btn { margin-left:auto; display:inline-flex; align-items:center; gap:5px; min-height:36px; padding:0 12px; border:1px solid #bdccbb; border-radius:10px; background:#eef2e8; color:#1d4537; font-weight:800; }
+.jl-modern .jm-clock-resume { background:#176a4b; color:#fff9e8; border-color:#0e5038; }
+.jl-modern .jm-clock-btn:disabled { opacity:.5; cursor:wait; }
+.jl-modern .jm-timer-opt { margin-top:12px; padding-top:12px; border-top:1px solid #d9e0d4; font-size:12px; color:#587069; }
+.jl-modern .jm-timer-opt p { margin:6px 0 0; }

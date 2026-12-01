@@ -28,6 +28,14 @@ export const createRoomResponsePlayersItemCornerNameMax = 24;
 export const createRoomResponseEventsItemPieceMin = 0;
 export const createRoomResponseEventsItemPieceMax = 3;
 
+export const createRoomResponseTurnDeadlineMin = 0;
+
+export const createRoomResponsePausedRemainingMsMin = 0;
+
+export const createRoomResponseServerNowMin = 0;
+
+export const createRoomResponseRevisionMin = 0;
+
 
 
 export const CreateRoomResponse = zod.object({
@@ -64,7 +72,14 @@ export const CreateRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "extraTurn": zod.boolean(),
-  "openingRolls": zod.array(zod.int())
+  "openingRolls": zod.array(zod.int()),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
+  "turnDeadline": zod.int().min(createRoomResponseTurnDeadlineMin).nullish(),
+  "paused": zod.boolean().optional(),
+  "pausedBy": zod.string().nullish(),
+  "pausedRemainingMs": zod.int().min(createRoomResponsePausedRemainingMsMin).nullish(),
+  "serverNow": zod.int().min(createRoomResponseServerNowMin).optional(),
+  "revision": zod.int().min(createRoomResponseRevisionMin).optional()
 })
 
 
@@ -76,6 +91,14 @@ export const getRoomResponsePlayersItemCornerNameMax = 24;
 
 export const getRoomResponseEventsItemPieceMin = 0;
 export const getRoomResponseEventsItemPieceMax = 3;
+
+export const getRoomResponseTurnDeadlineMin = 0;
+
+export const getRoomResponsePausedRemainingMsMin = 0;
+
+export const getRoomResponseServerNowMin = 0;
+
+export const getRoomResponseRevisionMin = 0;
 
 
 
@@ -113,7 +136,14 @@ export const GetRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "extraTurn": zod.boolean(),
-  "openingRolls": zod.array(zod.int())
+  "openingRolls": zod.array(zod.int()),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
+  "turnDeadline": zod.int().min(getRoomResponseTurnDeadlineMin).nullish(),
+  "paused": zod.boolean().optional(),
+  "pausedBy": zod.string().nullish(),
+  "pausedRemainingMs": zod.int().min(getRoomResponsePausedRemainingMsMin).nullish(),
+  "serverNow": zod.int().min(getRoomResponseServerNowMin).optional(),
+  "revision": zod.int().min(getRoomResponseRevisionMin).optional()
 })
 
 
@@ -136,6 +166,14 @@ export const joinRoomResponsePlayersItemCornerNameMax = 24;
 
 export const joinRoomResponseEventsItemPieceMin = 0;
 export const joinRoomResponseEventsItemPieceMax = 3;
+
+export const joinRoomResponseTurnDeadlineMin = 0;
+
+export const joinRoomResponsePausedRemainingMsMin = 0;
+
+export const joinRoomResponseServerNowMin = 0;
+
+export const joinRoomResponseRevisionMin = 0;
 
 
 
@@ -173,7 +211,14 @@ export const JoinRoomResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "extraTurn": zod.boolean(),
-  "openingRolls": zod.array(zod.int())
+  "openingRolls": zod.array(zod.int()),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
+  "turnDeadline": zod.int().min(joinRoomResponseTurnDeadlineMin).nullish(),
+  "paused": zod.boolean().optional(),
+  "pausedBy": zod.string().nullish(),
+  "pausedRemainingMs": zod.int().min(joinRoomResponsePausedRemainingMsMin).nullish(),
+  "serverNow": zod.int().min(joinRoomResponseServerNowMin).optional(),
+  "revision": zod.int().min(joinRoomResponseRevisionMin).optional()
 })
 
 
@@ -192,8 +237,9 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'cpu_tick']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'cpu_tick', 'game_tick', 'timer', 'pause', 'resume']),
   "playerId": zod.string().optional(),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
   "cornerName": zod.string().max(roomActionBodyCornerNameMax).optional(),
   "piece": zod.int().min(roomActionBodyPieceMin).max(roomActionBodyPieceMax).optional(),
   "dice": zod.array(zod.int().min(roomActionBodyDiceItemMin).max(roomActionBodyDiceItemMax)).optional()
@@ -203,6 +249,14 @@ export const roomActionResponsePlayersItemCornerNameMax = 24;
 
 export const roomActionResponseEventsItemPieceMin = 0;
 export const roomActionResponseEventsItemPieceMax = 3;
+
+export const roomActionResponseTurnDeadlineMin = 0;
+
+export const roomActionResponsePausedRemainingMsMin = 0;
+
+export const roomActionResponseServerNowMin = 0;
+
+export const roomActionResponseRevisionMin = 0;
 
 
 
@@ -240,7 +294,14 @@ export const RoomActionResponse = zod.object({
   "trackLength": zod.int(),
   "winnerId": zod.string().nullable(),
   "extraTurn": zod.boolean(),
-  "openingRolls": zod.array(zod.int())
+  "openingRolls": zod.array(zod.int()),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
+  "turnDeadline": zod.int().min(roomActionResponseTurnDeadlineMin).nullish(),
+  "paused": zod.boolean().optional(),
+  "pausedBy": zod.string().nullish(),
+  "pausedRemainingMs": zod.int().min(roomActionResponsePausedRemainingMsMin).nullish(),
+  "serverNow": zod.int().min(roomActionResponseServerNowMin).optional(),
+  "revision": zod.int().min(roomActionResponseRevisionMin).optional()
 })
 
 

@@ -19,4 +19,8 @@ export const ActionInputType = {
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
   cpu_tick: 'cpu_tick',
+  game_tick: 'game_tick',
+  timer: 'timer',
+  pause: 'pause',
+  resume: 'resume',
 } as const;

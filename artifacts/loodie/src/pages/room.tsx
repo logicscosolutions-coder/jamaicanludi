@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home as HomeIcon, RefreshCw } from 'lucide-react';
-import { getGetRoomQueryKey, useGetRoom, useRoomAction, type ActionInput } from '@workspace/api-client-react';
+import { getGetRoomQueryKey, useGetRoom, useRoomAction, type ActionInput, type Room } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
 import { PaintButton } from '@/components/paint';
 import { JoinForm } from '@/components/room/join-form';
@@ -10,13 +10,16 @@ import { Lobby } from '@/components/room/lobby';
 import { GameView } from '@/components/room/game-view';
 import { errorMessage, errorStatus } from '@/lib/game';
 import { useCpuTurns } from '@/hooks/use-cpu-turns';
+import { newestRoom } from '@/lib/room-time';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
   const code = (params.code ?? '').toUpperCase();
   const [, navigate] = useLocation();
   const qc = useQueryClient();
-  const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1 } });
+  const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1,
+    structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
+  } });
   const action = useRoomAction();
   const [actionError, setActionError] = useState<string | null>(null);
   const cpuError = useCpuTurns(code, roomQ.data);
@@ -34,7 +37,7 @@ export default function RoomPage() {
       setActionError(null);
       try {
         const room = await mutateRef({ code, data });
-        qc.setQueryData(getGetRoomQueryKey(code), room);
+        qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, room));
         return room;
       } catch (err) {
         setActionError(errorMessage(err));

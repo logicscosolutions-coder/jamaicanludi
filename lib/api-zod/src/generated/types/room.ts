@@ -9,6 +9,7 @@ import type { GameEvent } from './gameEvent';
 import type { LegalMove } from './legalMove';
 import type { Player } from './player';
 import type { RoomStatus } from './roomStatus';
+import type { RoomTurnSeconds } from './roomTurnSeconds';
 
 export interface Room {
   code: string;
@@ -28,4 +29,22 @@ export interface Room {
   winnerId: string | null;
   extraTurn: boolean;
   openingRolls: number[];
+  turnSeconds?: RoomTurnSeconds;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  turnDeadline?: number | null;
+  paused?: boolean;
+  /** @nullable */
+  pausedBy?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  pausedRemainingMs?: number | null;
+  /** @minimum 0 */
+  serverNow?: number;
+  /** @minimum 0 */
+  revision?: number;
 }

@@ -41,6 +41,8 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - Solo practice uses the same rules engine as multiplayer but stays isolated in the browser. Practice positions may begin mid-game; never let practice state or practice dice update an online room.
 - Kill, Block, Heaven, and win celebrations use structured events from committed engine moves, never hypothetical legal-move searches. Effects are cosmetic, ignore historical events on join/reload, and leave the board tappable.
 - Corner names are optional and separate from player names; blank corner names fall back to the player's name. Only the participant can edit their own corner.
+- Turn clocks use server deadlines, never client countdown values. Seated clients request clock/CPU ticks under the room lock; late roll/move requests expire a turn without applying that stale action. Completed moves remain, unused dice and any pending six bonus are forfeited, and new turns (including six bonuses) receive a fresh clock.
+- Pause is a persisted, host-controlled table state: it freezes the remaining turn time and CPU delay without clearing dice or pieces. The next human host can resume after a host leaves. Room revisions prevent older polls or CPU responses from overwriting a newer pause or move.
 
 ## Product
 
@@ -54,6 +56,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user wants a real-game feel but found the on-board 3D dice too big: keep dice in the small control bar above the board, not over the playing surface.
 - The user approved this direction and wants a more user-friendly game, with the choice to add computers/CPUs when fewer than four players are present. Computers must remain optional.
 - Back home, the user calls sending an opponent's piece back to base a "kill" and reaching the Jamaican flag "Heaven"; they want Kill, Block, and Heaven moments to feel epic without obstructing play.
+- The user chose optional timer and pause: casual games stay untimed by default; the host may enable 60-second turns before starting and Pause/Resume the whole table. Solo practice pauses when backgrounded and waits for Resume; one player switching apps must never automatically pause multiplayer.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.

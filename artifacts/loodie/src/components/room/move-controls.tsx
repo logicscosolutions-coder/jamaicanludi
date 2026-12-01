@@ -16,15 +16,19 @@ interface Props {
   onClear: () => void;
   onMove: (move: LegalMove) => void;
   hoveredDice?: number[];
+  paused?: boolean;
+  timeUp?: boolean;
 }
 
-export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice }: Props) {
-  const canRoll = myTurn && room.remainingDice.length === 0;
+export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, paused = false, timeUp = false }: Props) {
+  const canRoll = myTurn && room.remainingDice.length === 0 && !paused && !timeUp;
   const current = room.players[room.turnIndex];
   const homeHelp = homeEntryHelp(room, selectedPiece);
   const left = room.remainingDice.map(i => room.dice[i]);
   const leftText = left.length ? ` Dice left: ${left.join(' and ')}.` : '';
-  const hint = !myTurn ? (current?.isCpu ? `${current.name} is taking its turn automatically.` : `Waiting for ${current?.name ?? 'the next player'} to play.`)
+  const hint = paused ? (myTurn ? 'Table paused. Your dice and pieces wait until the host resumes.' : 'Table paused. Waiting for the host to resume.')
+    : timeUp ? 'Time is up for this turn. Moving on.'
+    : !myTurn ? (current?.isCpu ? `${current.name} is taking its turn automatically.` : `Waiting for ${current?.name ?? 'the next player'} to play.`)
     : canRoll ? 'Step 1: roll. A six lets a piece leave base.'
     : selectedPiece !== null ? `Step 3: tap a gold square to move piece ${selectedPiece + 1}.${leftText}`
     : room.legalMoves.length ? `Step 2: tap a glowing piece.${leftText}`

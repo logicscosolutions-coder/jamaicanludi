@@ -43,11 +43,24 @@ export const ActionInputType = {
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
   cpu_tick: 'cpu_tick',
+  game_tick: 'game_tick',
+  timer: 'timer',
+  pause: 'pause',
+  resume: 'resume',
+} as const;
+
+export type ActionInputTurnSeconds = typeof ActionInputTurnSeconds[keyof typeof ActionInputTurnSeconds];
+
+
+export const ActionInputTurnSeconds = {
+  NUMBER_0: 0,
+  NUMBER_60: 60,
 } as const;
 
 export interface ActionInput {
   type: ActionInputType;
   playerId?: string;
+  turnSeconds?: ActionInputTurnSeconds;
   /** @maxLength 24 */
   cornerName?: string;
   /**
@@ -111,6 +124,14 @@ export const RoomStatus = {
   finished: 'finished',
 } as const;
 
+export type RoomTurnSeconds = typeof RoomTurnSeconds[keyof typeof RoomTurnSeconds];
+
+
+export const RoomTurnSeconds = {
+  NUMBER_0: 0,
+  NUMBER_60: 60,
+} as const;
+
 export interface Room {
   code: string;
   capacity: number;
@@ -129,6 +150,24 @@ export interface Room {
   winnerId: string | null;
   extraTurn: boolean;
   openingRolls: number[];
+  turnSeconds?: RoomTurnSeconds;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  turnDeadline?: number | null;
+  paused?: boolean;
+  /** @nullable */
+  pausedBy?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  pausedRemainingMs?: number | null;
+  /** @minimum 0 */
+  serverNow?: number;
+  /** @minimum 0 */
+  revision?: number;
 }
 
 export interface HealthStatus {

@@ -7,6 +7,7 @@
  */
 
 export * from './actionInput';
+export * from './actionInputTurnSeconds';
 export * from './actionInputType';
 export * from './gameEvent';
 export * from './gameEventKind';
@@ -17,3 +18,4 @@ export * from './playerInput';
 export * from './room';
 export * from './roomInput';
 export * from './roomStatus';
+export * from './roomTurnSeconds';

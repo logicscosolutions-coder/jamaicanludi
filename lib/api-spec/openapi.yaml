@@ -100,8 +100,9 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch, corner, add_cpu, remove_cpu, cpu_tick] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner, add_cpu, remove_cpu, cpu_tick, game_tick, timer, pause, resume] }
         playerId: { type: string }
+        turnSeconds: { type: integer, enum: [0, 60] }
         cornerName: { type: string, maxLength: 24 }
         piece: { type: integer, minimum: 0, maximum: 3 }
         dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
@@ -152,6 +153,13 @@ components:
         winnerId: { type: ["string", "null"] }
         extraTurn: { type: boolean }
         openingRolls: { type: array, items: { type: integer } }
+        turnSeconds: { type: integer, enum: [0, 60] }
+        turnDeadline: { type: ["integer", "null"], minimum: 0 }
+        paused: { type: boolean }
+        pausedBy: { type: ["string", "null"] }
+        pausedRemainingMs: { type: ["integer", "null"], minimum: 0 }
+        serverNow: { type: integer, minimum: 0 }
+        revision: { type: integer, minimum: 0 }
     HealthStatus:
       type: object
       properties:

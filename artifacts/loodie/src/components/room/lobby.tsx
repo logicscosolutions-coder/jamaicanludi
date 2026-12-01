@@ -1,4 +1,4 @@
-import { Bot, Copy, Crown, Link2, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
+import { Bot, Timer, Copy, Crown, Link2, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
@@ -109,6 +109,15 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
             </button> : <p className="font-semibold">Your computer players are ready.</p>}
             <p>Optional. Computers take their turns automatically. Remove them before starting if friends join.</p>
           </div>}
+          <div className="jm-timer-opt" data-testid="panel-timer">
+            <label className="flex items-center gap-2 font-bold text-[#163b30]">
+              <Timer size={15} aria-hidden="true" />
+              <input type="checkbox" className="w-4 h-4 accent-[#176a4b]" checked={room.turnSeconds === 60} disabled={!isHost || busy || room.status !== 'lobby'}
+                onChange={e => void act({ type: 'timer', turnSeconds: e.target.checked ? 60 : 0 })} data-testid="input-turn-timer" />
+              60-second turns
+            </label>
+            <p>{room.turnSeconds === 60 ? 'Each turn, including both dice, gets one minute. Unused dice are skipped when time runs out.' : 'No limit. Casual, take your time.'}{!isHost && ' The host sets this.'}{isHost && ' The host can pause the table any time.'}</p>
+          </div>
           {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
         </div>
 

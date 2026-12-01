@@ -5,11 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ActionInputTurnSeconds } from './actionInputTurnSeconds';
 import type { ActionInputType } from './actionInputType';
 
 export interface ActionInput {
   type: ActionInputType;
   playerId?: string;
+  turnSeconds?: ActionInputTurnSeconds;
   /** @maxLength 24 */
   cornerName?: string;
   /**

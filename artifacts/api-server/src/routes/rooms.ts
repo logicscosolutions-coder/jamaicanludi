@@ -25,7 +25,11 @@ async function mutate(code: string, update: (game: Game) => Game) {
   return db.transaction(async tx => {
     const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, code)).for("update");
     if (!record) throw new GameError("Room not found. Check your invite code.", 404);
+    const previousRevision = (record.state as Game).revision ?? 0;
+    const before = JSON.stringify(record.state);
     const game = update(record.state as Game);
+    if (JSON.stringify(game) === before) return game;
+    game.revision = previousRevision + 1;
     await tx.update(roomsTable).set({ state: game, updatedAt: new Date() }).where(eq(roomsTable.code, code));
     return game;
   });
