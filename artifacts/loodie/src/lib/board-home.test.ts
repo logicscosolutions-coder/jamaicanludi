@@ -3,7 +3,22 @@ import test from 'node:test';
 import { describeProgress, getLayout, heavenTriangle, isBirthSquare, piecePoint, seatSector, seatStart } from './board.ts';
 import { colorOf } from './game.ts';
 import { homeEntryHelp } from './home-entry-help.ts';
-import { applyAction, BIRTH_POSITION, createGame, join, publicGame } from '@workspace/ludi-engine';
+import { applyAction, BIRTH_POSITION, COLORS, createGame, join, publicGame } from '@workspace/ludi-engine';
+
+test('recolouring preserves board geometry and uses readable names for every palette option', () => {
+  assert.deepEqual(COLORS.map(c => colorOf(c).label),
+    ['Red', 'Green', 'Gold', 'Black', 'Purple', 'Orange', 'Pink', 'Teal', 'Lime', 'Violet']);
+  for (let count = 2; count <= 10; count++) {
+    const game = createGame('COLOR', 'Host', count, 'host');
+    const layout = getLayout(count);
+    const before = [-1, 1, layout.trackLength, layout.trackLength + 5].map(progress => piecePoint(layout, 0, count, 0, progress));
+    applyAction(game, 'host', { type: 'color', color: COLORS[count > 4 ? 9 : 3] });
+    assert.deepEqual([-1, 1, layout.trackLength, layout.trackLength + 5].map(progress => piecePoint(layout, 0, count, 0, progress)), before);
+    assert.equal(game.players[0].pieces[0], -1);
+  }
+  assert.equal(colorOf(COLORS[6]).ink, '#1a1410', 'pink numbers use dark ink');
+  assert.equal(colorOf(COLORS[7]).ink, '#1a1410', 'teal numbers use dark ink');
+});
 
 test('Heaven destinations stay inside the matching triangle on the same ray as their own lane', () => {
   for (let count = 2; count <= 10; count++) {

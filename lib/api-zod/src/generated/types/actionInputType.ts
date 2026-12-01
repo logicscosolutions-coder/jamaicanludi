@@ -16,6 +16,7 @@ export const ActionInputType = {
   leave: 'leave',
   rematch: 'rematch',
   corner: 'corner',
+  color: 'color',
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
   set_cpu_difficulty: 'set_cpu_difficulty',

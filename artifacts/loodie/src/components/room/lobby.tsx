@@ -5,6 +5,7 @@ import { ErrorNote, PaintButton } from '@/components/paint';
 import { colorOf } from '@/lib/game';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
 import { ShareInvite } from '@/components/room/share-invite';
+import { ColorPicker } from '@/components/room/color-picker';
 
 interface Props {
   room: Room;
@@ -120,6 +121,10 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
             <p>{room.turnSeconds === 60 ? 'Each turn, including both dice, gets one minute. Unused dice are skipped when time runs out.' : 'No limit. Casual, take your time.'}{!isHost && ' The host sets this.'}{isHost && ' The host can pause the table any time.'}</p>
           </div>
           {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
+        </div>
+
+        <div className="rounded-2xl bg-card sticker p-5">
+          <ColorPicker room={room} act={act} busy={busy} />
         </div>
 
         {error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}

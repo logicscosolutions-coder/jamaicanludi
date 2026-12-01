@@ -5,12 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ActionInputColor } from './actionInputColor';
 import type { ActionInputTurnSeconds } from './actionInputTurnSeconds';
 import type { ActionInputType } from './actionInputType';
 import type { CpuDifficulty } from './cpuDifficulty';
 
 export interface ActionInput {
   type: ActionInputType;
+  /** Own corner colour; lobby only, and must not be occupied by another player. */
+  color?: ActionInputColor;
   playerId?: string;
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;

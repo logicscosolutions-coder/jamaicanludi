@@ -7,6 +7,7 @@
  */
 
 export * from './actionInput';
+export * from './actionInputColor';
 export * from './actionInputTurnSeconds';
 export * from './actionInputType';
 export * from './cpuDifficulty';

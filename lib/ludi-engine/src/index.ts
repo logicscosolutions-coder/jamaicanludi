@@ -1,5 +1,8 @@
 import type { GetRoomResponse } from "@workspace/api-zod";
 import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
+import { colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
+export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
+import { COLORS } from "./colors.ts";
 
 // Web Crypto is available in browsers and Node. Reject the biased tail, as
 // multiplayer and practice must both use uniformly distributed dice.
@@ -21,12 +24,11 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfe
   turnSerial?: number;
 };
 type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string; turnSeconds?: number; cpuDifficulty?: CpuDifficulty };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
 // Keep the shared-track coordinate frame (including legacy position 0) intact.
 // New pieces are born one square along it; the home entrance stays at L - 1.
 export const BIRTH_POSITION = 1;
-export const COLORS = ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
 export function ordinal(place: number) {
   return `${place}${place % 100 >= 11 && place % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][place % 10] ?? "th")}`;
 }
@@ -60,7 +62,7 @@ export function join(game: Game, name: string, guest: string, cornerName = "") {
     ? "This table is full. Ask the host to remove a CPU to make room."
     : "This room is full.");
   const id = randomUUID();
-  const color = COLORS.find(c => !game.players.some(p => p.color === c))!;
+  const color = firstAvailableColor(game.capacity, game.players);
   game.players.push({ id, name, cornerName: cornerName.trim(), color, pieces: [-1, -1, -1, -1], homeUnlocked: false });
   game.members[id] = guest;
   if (!game.hostId) game.hostId = id;
@@ -199,7 +201,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       const name = `Computer ${number}`;
       game.players.push({
         id, name, isCpu: true, cpuDifficulty: action.cpuDifficulty ?? "standard", cornerName: "",
-        color: COLORS.find(c => !game.players.some(p => p.color === c))!,
+        color: firstAvailableColor(Math.max(game.capacity, game.players.length + 1), game.players),
         pieces: [-1, -1, -1, -1], homeUnlocked: false,
       });
       // CPU seats have private identities that cannot match a browser guest hash.
@@ -219,6 +221,22 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       delete game.members[cpu.id];
       event(game, `${cpu.name} (CPU) was removed by the host.`);
     }
+    return game;
+  }
+  if (action.type === "color") {
+    if (me.isCpu || (action.playerId !== undefined && action.playerId !== me.id)) {
+      throw new GameError("You can only choose your own corner colour.", 403);
+    }
+    if (game.status !== "lobby") throw new GameError("Corner colours can only be changed before the game starts.");
+    if (typeof action.color !== "string" || !cornerColors(game.capacity).some(color => color === action.color)) {
+      throw new GameError("Choose an available colour from this table's palette.");
+    }
+    if (game.players.some(p => p.id !== me.id && colorIdentity(p.color) === action.color)) {
+      throw new GameError("That colour is already taken. Choose another available colour.", 409);
+    }
+    if (colorIdentity(me.color) === action.color) return game;
+    me.color = action.color;
+    event(game, `${me.name} changed their corner colour.`);
     return game;
   }
   if (action.type === "corner") {

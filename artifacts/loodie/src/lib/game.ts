@@ -31,7 +31,7 @@ export function colorOf(color: string) {
   if (key === '#3480ce' || key === '#242622') return { ...PALETTE.black, fill: '#242622' };
   if (PALETTE[key]) return PALETTE[key];
   const label = DIGITAL_COLOR_NAMES[key];
-  return { fill: color, ink: label && !['Gold', 'Orange', 'Lime'].includes(label) ? '#fff6e6' : '#1a1410', label: label ?? color.charAt(0).toUpperCase() + color.slice(1) };
+  return { fill: color, ink: label && !['Gold', 'Orange', 'Lime', 'Pink', 'Teal'].includes(label) ? '#fff6e6' : '#1a1410', label: label ?? color.charAt(0).toUpperCase() + color.slice(1) };
 }
 
 export function errorMessage(err: unknown): string {

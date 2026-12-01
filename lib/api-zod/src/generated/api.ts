@@ -246,7 +246,8 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'set_cpu_difficulty', 'cpu_tick', 'game_tick', 'timer', 'pause', 'resume']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'color', 'add_cpu', 'remove_cpu', 'set_cpu_difficulty', 'cpu_tick', 'game_tick', 'timer', 'pause', 'resume']),
+  "color": zod.enum(['#e2493d', '#22965d', '#e8b936', '#242622', '#a16bd5', '#ef843e', '#d359a1', '#34a8ab', '#8d9b36', '#7958c6']).optional().describe('Own corner colour; lobby only, and must not be occupied by another player.'),
   "playerId": zod.string().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
   "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),

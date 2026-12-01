@@ -40,6 +40,7 @@ export const ActionInputType = {
   leave: 'leave',
   rematch: 'rematch',
   corner: 'corner',
+  color: 'color',
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
   set_cpu_difficulty: 'set_cpu_difficulty',
@@ -48,6 +49,25 @@ export const ActionInputType = {
   timer: 'timer',
   pause: 'pause',
   resume: 'resume',
+} as const;
+
+/**
+ * Own corner colour; lobby only, and must not be occupied by another player.
+ */
+export type ActionInputColor = typeof ActionInputColor[keyof typeof ActionInputColor];
+
+
+export const ActionInputColor = {
+  '#e2493d': '#e2493d',
+  '#22965d': '#22965d',
+  '#e8b936': '#e8b936',
+  '#242622': '#242622',
+  '#a16bd5': '#a16bd5',
+  '#ef843e': '#ef843e',
+  '#d359a1': '#d359a1',
+  '#34a8ab': '#34a8ab',
+  '#8d9b36': '#8d9b36',
+  '#7958c6': '#7958c6',
 } as const;
 
 export type ActionInputTurnSeconds = typeof ActionInputTurnSeconds[keyof typeof ActionInputTurnSeconds];
@@ -72,6 +92,8 @@ export const CpuDifficulty = {
 
 export interface ActionInput {
   type: ActionInputType;
+  /** Own corner colour; lobby only, and must not be occupied by another player. */
+  color?: ActionInputColor;
   playerId?: string;
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
