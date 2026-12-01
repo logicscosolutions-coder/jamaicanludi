@@ -1,3 +1,5 @@
+import { BIRTH_POSITION } from '@workspace/ludi-engine';
+
 export type Pt = { x: number; y: number };
 
 export interface BoardLayout {
@@ -19,6 +21,7 @@ export const sectorsFor = (playerCount: number) => (playerCount <= 4 ? 4 : playe
 export const seatSector = (p: number, playerCount: number) =>
   Math.floor((p * sectorsFor(playerCount)) / Math.max(1, playerCount));
 export const seatStart = (p: number, playerCount: number) => seatSector(p, playerCount) * 13;
+export const isBirthSquare = (index: number) => index % 13 === BIRTH_POSITION;
 
 const CLASSIC_PATH: [number, number][] = [
   [1, 6], [2, 6], [3, 6], [4, 6], [5, 6],
@@ -45,9 +48,9 @@ function classic(): BoardLayout {
   const C = 40;
   const size = 600;
   const c = (col: number, row: number): Pt => ({ x: (col + 0.5) * C, y: (row + 0.5) * C });
-  // Start immediately after the white entrance, so relative step 51 ends
-  // ON that entrance and step 52 goes straight into this player's home lane.
-  // This rotates only drawing coordinates; saved progress and rules stay intact.
+  // Shared position 0 is the corner immediately after the white entrance.
+  // Birth is position 1; position 51 still ends ON the white entrance and
+  // position 52 goes straight into the lane. Never shift saved coordinates.
   const track = [...CLASSIC_PATH.slice(-1), ...CLASSIC_PATH.slice(0, -1)].map(([a, b]) => c(a, b));
   const lanes: Pt[][] = [];
   const bases: Pt[][] = [];
@@ -111,7 +114,9 @@ export function piecePoint(layout: BoardLayout, seat: number, playerCount: numbe
 
 export function describeProgress(progress: number, L: number): string {
   if (progress < 0) return 'In base';
+  if (progress === BIRTH_POSITION) return 'Birth square';
+  if (progress === L - 1) return 'Home entrance';
   if (progress < L) return `Track step ${progress + 1} of ${L}`;
   if (progress < L + 5) return `Home lane ${progress - L + 1} of 5`;
-  return 'Home';
+  return 'Heaven';
 }

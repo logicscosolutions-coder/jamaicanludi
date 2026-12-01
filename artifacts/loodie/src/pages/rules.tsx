@@ -40,9 +40,9 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
   {
     title: 'Heaven · the Jamaican flag',
     body: [
-      "After a BLOCK has been formed at the entrance of the player's HOME those pieces, or other of the player's pieces, may then be moved HOME. You must roll the exact number on one die or the combination of both dice that would place a piece in the HOME section. If you are not capable of moving a piece precisely into the HOME section you must choose a different piece to move or forfeit your turn and play passes to the next player.",
+      "After completing a lap, a piece follows its own arrow directly into its home lane toward the Jamaican flag. No partner or entrance block is required, and you do not have to stop on the arrow: keep counting the same die or ordered combination of both dice. You must use the exact count to finish in Heaven; you cannot overshoot the flag.",
     ],
-    note: 'Reach Heaven at the Jamaican flag with an exact roll. Once your home gate unlocks, it stays unlocked. Look for the open lock beside your name.',
+    note: 'No partner needed. Follow your own arrow after a lap and finish at the flag with an exact count.',
   },
   { title: 'Winning', body: ['The first person to move all four pieces into their HOME triangle wins!'] },
 ];

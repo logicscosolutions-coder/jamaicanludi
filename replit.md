@@ -36,7 +36,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - Persist every room action under a database row lock so simultaneous players cannot overwrite each other.
 - Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
 - Optional CPUs use the same authoritative rules as humans. Seated clients request CPU ticks; persisted deadlines and row locks allow only one paced CPU action across multiple clients. CPU identities and deadlines stay private, and hosts must always be human.
-- Digital adaptation: once a player forms a block at their home entrance, home stays unlocked. Two selected dice are resolved in order, with intermediate captures and blocks applied.
+- Heaven entry needs NO partner or entrance block. After a lap, continue through the player's own arrow into the home lane using the same die/ordered dice, without a compulsory stop. The final count into Heaven must still be exact. The legacy homeUnlocked field is retained for saved-room compatibility but never gates entry.
 - Online dice always land on the board; the physical off-board forfeit rule is not simulated.
 - Solo practice uses the same rules engine as multiplayer but stays isolated in the browser. Practice positions may begin mid-game; never let practice state or practice dice update an online room.
 - Kill, Block, Heaven, and win celebrations use structured events from committed engine moves, never hypothetical legal-move searches. Effects are cosmetic, ignore historical events on join/reload, and leave the board tappable.
@@ -46,7 +46,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 
 ## Product
 
-Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. With fewer than four players, the host can optionally add CPUs (opening a seat if necessary) up to four total; one person plus CPUs can start. CPUs can be removed by the host before starting. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and home requires an exact roll and an entrance block. Hosts can arrange rematches.
+Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. With fewer than four players, the host can optionally add CPUs (opening a seat if necessary) up to four total; one person plus CPUs can start. CPUs can be removed by the host before starting. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and pieces follow their own arrow directly into the home lane after a lap without a partner or compulsory stop. Finishing in Heaven requires an exact count. Hosts can arrange rematches.
 
 ## User preferences
 - The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
@@ -57,7 +57,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user approved this direction and wants a more user-friendly game, with the choice to add computers/CPUs when fewer than four players are present. Computers must remain optional.
 - Back home, the user calls sending an opponent's piece back to base a "kill" and reaching the Jamaican flag "Heaven"; they want Kill, Block, and Heaven moments to feel epic without obstructing play.
 - The user chose optional timer and pause: casual games stay untimed by default; the host may enable 60-second turns before starting and Pause/Resume the whole table. Solo practice pauses when backgrounded and waits for Resume; one player switching apps must never automatically pause multiplayer.
-- The user confirmed that Heaven still requires a block at the player's own home entrance, and that "born one block up" means the next square along the track, rotated consistently for each colour.
+- The user corrected the Heaven rule: "it doesnt need a partner to enter into heaven it just need to go up the arrow block and no stop on a complete cycle." This overrides the entrance-block condition in the uploaded rules and earlier confirmation. "Born one block up" still means the next square along the track, rotated consistently for each colour.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.
 - The user approved an expanded board for 5–10 individual players, retaining a traditional four-sided board for 2–4 players.
@@ -66,6 +66,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 ## Gotchas
 
 - Piece positions are relative to their player: -1 base, 0..trackLength-1 shared track, trackLength..trackLength+4 home lane, trackLength+5 finished.
+- New pieces are born at relative position 1, one track square beyond the corner; relative position 0 remains valid for existing pieces. Keep the white entrance at trackLength-1 and the first lane square at trackLength, rather than rotating existing track coordinates.
 - Seats and geometry are fixed when a game starts; departed players retain seats until rematch.
 - A room's chosen capacity is a maximum, not a requirement to fill it before starting.
 

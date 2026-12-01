@@ -43,7 +43,7 @@ test("only a six releases a piece; remaining die advances it", () => {
   game.dice = [6, 3]; game.remainingDice = [0, 1]; game.extraTurn = true;
   assert.ok(!legalMoves(game).some(m => m.dice.length === 1 && m.dice[0] === 1));
   game = applyAction(game, "human", { type: "move", piece: 0, dice: [0, 1] });
-  assert.equal(game.players[0].pieces[0], 3);
+  assert.equal(game.players[0].pieces[0], 4);
   assert.equal(game.turnIndex, 0);
   assert.equal(game.remainingDice.length, 0);
 });
@@ -61,14 +61,15 @@ test("captures send single opponents to base and blocks stop opponents", () => {
   assert.ok(!legalMoves(game).some(m => m.destination >= 13));
 });
 
-test("home needs an unlocked gate and exact final roll", () => {
+test("a lone piece enters home directly, even with an old locked flag, and finishes exactly", () => {
   let game = playing();
-  game.players[0].pieces = [51, 50, -1, -1];
+  game.players[0].pieces = [51, -1, -1, -1];
   game.dice = [1, 2]; game.remainingDice = [0, 1];
-  assert.ok(!legalMoves(game).some(m => m.piece === 0));
-  game = applyAction(game, "human", { type: "move", piece: 1, dice: [0] });
+  assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 52));
+  game = applyAction(game, "human", { type: "move", piece: 0, dice: [0] });
   assert.equal(game.players[0].homeUnlocked, true);
-  assert.ok(legalMoves(game).some(m => m.destination === 53));
+  assert.equal(game.players[0].pieces[0], 52);
+  assert.ok(legalMoves(game).some(m => m.destination === 54));
   game.players[0].pieces[0] = 56;
   game.dice = [1, 2]; game.remainingDice = [0, 1];
   assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 57));
@@ -353,7 +354,7 @@ test("hard considers captures, forming and preserving blocks, home unlock, and h
 
   game.players[0].pieces = [50, 51, 30, -1];
   game.dice = [1, 2];
-  assert.equal(chooseCpuMove(game)?.piece, 0);
+  assert.equal(chooseCpuMove(game)?.piece, 1); // Enter home directly; no entrance block is needed.
   game.players[0].pieces = [51, 30, -1, -1];
   game.players[0].homeUnlocked = true;
   assert.equal(chooseCpuMove(game)?.destination, 52);
@@ -391,7 +392,7 @@ for (const cpuDifficulty of ["easy", "standard", "hard"] as const) {
     assert.ok(options.some(m => JSON.stringify(m) === JSON.stringify(selected)));
     assert.deepEqual(game, before);
     assert.ok(!options.some(m => m.piece === 0 && m.dice.includes(0)));
-    assert.ok(!options.some(m => m.destination >= 52));
+    assert.ok(options.some(m => m.destination >= 52), "CPU may follow its arrow without an entrance block");
     game = applyAction(game, "host", { type: "cpu_tick" }, 999);
     assert.deepEqual(game, before);
     const results = options.map(move => applyAction(structuredClone(game), game.members[game.players[1].id],
@@ -457,14 +458,14 @@ test("a new shared-track block celebrates once, not when adding a third piece", 
   assert.equal(game.players[0].pieces.filter(v => v === 10).length, 3);
 });
 
-test("entrance blocks announce the block once and still unlock home", () => {
+test("an optional entrance block celebrates once but does not gate home entry", () => {
   let game = playing();
   game.players[0].pieces = [51, 50, -1, -1];
   game.dice = [1, 2]; game.remainingDice = [0, 1];
   game = applyAction(game, "human", { type: "move", piece: 1, dice: [0] });
-  assert.equal(game.players[0].homeUnlocked, true);
   assert.equal(game.events.filter(e => e.kind === "block").length, 1);
-  assert.ok(game.events.some(e => e.text.includes("home gate is unlocked")));
+  assert.ok(legalMoves(game).some(m => m.destination >= 52));
+  assert.ok(!game.events.some(e => e.text.includes("home gate is unlocked")));
 });
 
 test("Heaven means the exact finish, not entering or stacking in the home lane", () => {

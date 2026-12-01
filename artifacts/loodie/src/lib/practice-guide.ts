@@ -5,17 +5,17 @@ type Action = { type: string; piece?: number; dice?: number[]; cornerName?: stri
 
 export const GUIDE: Record<GuideStage, { step: number; title: string; text: string; next?: GuideStage }> = {
   roll: { step: 1, title: 'Roll a six to leave base', text: 'Tap Roll. This guided game uses fixed dice so you can learn each rule. Ordinary practice uses random dice.' },
-  enter: { step: 1, title: 'Bring a piece onto the board', text: 'A six brings a piece out of base and earns another turn. Tap glowing piece 1, then its gold destination marked 6.' },
+  enter: { step: 1, title: 'Bring a piece onto the board', text: 'A six brings a piece out onto your dotted birth square, one square along the track from the corner, and earns another turn. Tap glowing piece 1, then its gold destination marked 6.' },
   second: { step: 2, title: 'Use the other die', text: 'The six is used; the three is still available. Tap piece 1 again, then the gold 3 destination. In normal play you can split dice between pieces or combine both on one piece, in either legal order.' },
   'entry-done': { step: 2, title: 'Both dice used', text: 'You brought a piece out and moved it with the other die. Normally your six now gives you another roll. Next, try a capture in a new position.', next: 'capture' },
   capture: { step: 3, title: 'Capture a single opponent', text: 'New position: an opponent is three squares ahead. Tap piece 1, then the gold 3 destination to land on it and send it back to base.' },
   'capture-done': { step: 3, title: 'Captured!', text: 'The opponent is back in base and needs a six to come out again. Next, try making a block in a new position.', next: 'block' },
   block: { step: 4, title: 'Two pieces make a block', text: 'Tap piece 1, then the gold 3 destination to stack with your piece 2. Opponents cannot land on or pass a block. The opponent pair ahead also stops your larger moves.' },
-  'block-done': { step: 4, title: 'Your block is protecting this square', text: 'Two of your pieces share a square. You may move one away later to break the block. Next, make a special block at your home entrance.', next: 'unlock' },
-  unlock: { step: 5, title: 'Unlock your home lane', text: 'New position near home: piece 2 waits on the square just before your home lane. Tap piece 1, then the gold 3 destination to join it. This block unlocks home for all your pieces.' },
-  'unlock-done': { step: 5, title: 'Home is unlocked', text: 'Your home lock is now open and stays open even after this block separates. Use the remaining six to try finishing a piece.', next: 'home' },
-  home: { step: 6, title: 'Bring a piece home', text: 'Tap piece 1, then the gold 6 destination in the centre. You need an exact count to finish a piece. Bring all four home to win.' },
-  complete: { step: 6, title: 'Ready to play', text: 'You have tried entry, both dice, a capture, a block, and unlocking home. Start ordinary practice with random dice whenever you are ready.' },
+  'block-done': { step: 4, title: 'Your block is protecting this square', text: 'Two of your pieces share a square. You may move one away later to break the block. A block is NOT needed to enter Heaven. Next, follow your home arrow.', next: 'unlock' },
+  unlock: { step: 5, title: 'Follow your arrow toward Heaven', text: 'New position: piece 1 is nearing the end of its lap, with no partner. Tap it, then the gold 3 destination. Keep counting through your outlined arrow into the home lane—do not stop at the arrow.' },
+  'unlock-done': { step: 5, title: 'Straight through the arrow', text: 'Your piece continued into the lane with the same die. No partner or compulsory stop was needed. Use the remaining four to finish.', next: 'home' },
+  home: { step: 6, title: 'Bring a piece home', text: 'Tap piece 1, then the gold 4 destination in the centre. You need an exact count to finish a piece. Bring all four home to win.' },
+  complete: { step: 6, title: 'Ready to play', text: 'You have tried entry, both dice, a capture, a block, and following your arrow straight into Heaven. Start ordinary practice with random dice whenever you are ready.' },
 };
 
 /** Demo-only positions. Never sent to an online room or persisted. */
@@ -47,7 +47,10 @@ export function guidePosition(base: Game, stage: GuideStage): Game {
     game.players[0].pieces = [8, 11, -1, -1];
     game.players[1].pieces = [1, 1, -1, -1]; // Opposing block on global square 14.
   }
-  if (stage === 'unlock') game.players[0].pieces = [48, 51, -1, -1];
+  if (stage === 'unlock') {
+    game.players[0].pieces = [game.trackLength - 2, -1, -1, -1];
+    game.dice = [3, 4];
+  }
   event(game, `Guided practice: ${GUIDE[stage].title}.`);
   return game;
 }

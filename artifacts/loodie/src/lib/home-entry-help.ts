@@ -5,21 +5,14 @@ export function homeEntryHelp(room: Room, selectedPiece: number | null): string 
   if (!me) return null;
   const L = room.trackLength;
   const selected = selectedPiece === null ? undefined : me.pieces[selectedPiece];
-  if (!me.homeUnlocked) {
-    const atGate = me.pieces.filter(p => p === L - 1).length;
-    if (atGate || me.pieces.some(p => p >= L - 6 && p < L)) {
-      return `Heaven is locked: stack two of your pieces on your outlined white entrance (${atGate}/2 there). That block unlocks your lane.`;
-    }
-    if (me.pieces.some(p => p >= 0 && p < L - 1 && p % 13 === 12)) {
-      return "Only your outlined white entrance leads to your lane. Complete the lap to that entrance, then stack two pieces there.";
-    }
-    return null;
+  if (selected !== undefined && selected >= L - 1 && selected < L + 5) {
+    return `Piece ${(selectedPiece ?? 0) + 1} needs exactly ${L + 5 - selected} to reach Heaven, using one die or both. Follow your arrow straight up the lane; no partner or stop is needed.`;
   }
-  if (selected !== undefined && selected >= L && selected < L + 5) {
-    return `Piece ${(selectedPiece ?? 0) + 1} needs exactly ${L + 5 - selected} to reach Heaven, using one die or both. You cannot overshoot the flag.`;
+  if (me.pieces.some(p => p >= L - 6 && p < L + 5)) {
+    return 'After your lap, follow your outlined arrow straight up the lane. Keep counting the same dice steps—no partner or compulsory stop. The final count into Heaven must be exact.';
   }
-  if (me.pieces.some(p => p >= L - 1 && p < L + 5)) {
-    return 'Heaven is unlocked. Follow your lane to the flag; the final roll must be exact, using one die or both.';
+  if (me.pieces.some(p => p >= 0 && p < L - 1 && p % 13 === 12)) {
+    return 'Continue around to your own outlined arrow. Other corners lead to other players’ lanes.';
   }
   return null;
 }

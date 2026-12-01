@@ -1,8 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getLayout, piecePoint, seatStart } from './board.ts';
+import { describeProgress, getLayout, isBirthSquare, piecePoint, seatStart } from './board.ts';
 import { homeEntryHelp } from './home-entry-help.ts';
-import { applyAction, createGame, join, publicGame } from '@workspace/ludi-engine';
+import { applyAction, BIRTH_POSITION, createGame, join, publicGame } from '@workspace/ludi-engine';
+
+test('birth markers and actual six destinations move one square without moving home or saved pieces', () => {
+  for (let count = 2; count <= 10; count++) {
+    const layout = getLayout(count);
+    for (let seat = 0; seat < count; seat++) {
+      let game = createGame('BORN', 'You', count, 'host');
+      for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `friend-${i}`);
+      applyAction(game, 'host', { type: 'start' });
+      game.turnIndex = seat;
+      game.dice = [6, 3]; game.remainingDice = [0];
+      const guest = game.members[game.players[seat].id];
+      game = applyAction(game, guest, { type: 'move', piece: 0, dice: [0] });
+      const birth = game.players[seat].pieces[0];
+      assert.equal(birth, BIRTH_POSITION);
+      assert.ok(isBirthSquare(seatStart(seat, count) + birth));
+      assert.ok(!isBirthSquare(seatStart(seat, count)));
+      assert.deepEqual(piecePoint(layout, seat, count, 0, birth), layout.track[seatStart(seat, count) + 1]);
+      assert.deepEqual(piecePoint(layout, seat, count, 0, 0), layout.track[seatStart(seat, count)]);
+    }
+  }
+  const classic = getLayout(4);
+  const expected = [{ x: 60, y: 260 }, { x: 340, y: 60 }, { x: 540, y: 340 }, { x: 260, y: 540 }];
+  expected.forEach((point, seat) => assert.deepEqual(piecePoint(classic, seat, 4, 0, BIRTH_POSITION), point));
+});
 
 test('every entrance lines up directly with its home lane, for all supported player counts', () => {
   for (let count = 2; count <= 10; count++) {
@@ -23,6 +47,9 @@ test('classic white entrances are the ends of a full circuit, not the square bes
   const expected = [{ x: 20, y: 300 }, { x: 300, y: 20 }, { x: 580, y: 300 }, { x: 300, y: 580 }];
   expected.forEach((point, seat) => assert.deepEqual(piecePoint(layout, seat, 4, 0, 51), point));
   assert.equal(new Set(layout.track.map(p => `${p.x},${p.y}`)).size, 52);
+  assert.equal(describeProgress(BIRTH_POSITION, 52), 'Birth square');
+  assert.equal(describeProgress(51, 52), 'Home entrance');
+  assert.equal(describeProgress(57, 52), 'Heaven');
 });
 
 test('pieces sharing an engine global square still share a rendered square', () => {
@@ -46,7 +73,7 @@ test('forming the entrance block then entering home works with the real engine',
     game.players[0].pieces = [L - 1, L - 2, -1, -1];
     game.dice = [1, 1]; game.remainingDice = [0, 1]; game.extraTurn = false;
     game = applyAction(game, 'host', { type: 'move', piece: 1, dice: [0] });
-    assert.equal(game.players[0].homeUnlocked, true);
+    assert.ok(publicGame(game, 'host').legalMoves.some(m => m.destination >= L));
     game = applyAction(game, 'host', { type: 'move', piece: 0, dice: [1] });
     assert.equal(game.players[0].pieces[0], L);
     assert.deepEqual(piecePoint(getLayout(count), 0, count, 0, game.players[0].pieces[0]), getLayout(count).lanes[0][0]);
@@ -59,24 +86,28 @@ function state() {
   return publicGame(game, 'host');
 }
 
-test('locked and other-corner entrance hints explain why a piece cannot turn toward the flag', () => {
+test('arrow guidance requires no partner and distinguishes other players’ corners', () => {
   const room = state();
   room.players[0].pieces = [51, 40, -1, -1];
-  assert.match(homeEntryHelp(room, null)!, /1\/2 there/);
-  assert.match(homeEntryHelp(room, null)!, /stack two/);
+  assert.match(homeEntryHelp(room, null)!, /no partner or compulsory stop/i);
+  room.players[0].pieces = [51, -1, -1, -1];
+  assert.match(homeEntryHelp(room, 0)!, /exactly 6/);
+  room.players[0].pieces = [50, 40, -1, -1];
+  assert.match(homeEntryHelp(room, null)!, /Keep counting the same dice steps/);
   room.players[0].pieces = [12, 8, -1, -1];
-  assert.match(homeEntryHelp(room, null)!, /Only your outlined white entrance/);
+  assert.match(homeEntryHelp(room, null)!, /your own outlined arrow/);
   room.players[0].pieces = [2, 8, -1, -1];
   assert.equal(homeEntryHelp(room, null), null);
 });
 
-test('unlocked home-lane hints state the exact distance and allow using both dice', () => {
+test('home-lane hints state the exact distance and allow using both dice regardless of legacy flag', () => {
   const room = state();
-  room.players[0].homeUnlocked = true;
+  room.players[0].homeUnlocked = false;
   room.players[0].pieces = [54, 51, -1, -1];
   assert.match(homeEntryHelp(room, 0)!, /exactly 3/);
+  assert.match(homeEntryHelp(room, 1)!, /exactly 6/);
   assert.match(homeEntryHelp(room, 0)!, /one die or both/);
-  assert.match(homeEntryHelp(room, null)!, /Heaven is unlocked/);
+  assert.match(homeEntryHelp(room, null)!, /follow your outlined arrow/i);
   room.meId = null;
   assert.equal(homeEntryHelp(room, null), null);
 });

@@ -23,6 +23,9 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow"> & {
 type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
 type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string; turnSeconds?: number; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
+// Keep the shared-track coordinate frame (including legacy position 0) intact.
+// New pieces are born one square along it; the home entrance stays at L - 1.
+export const BIRTH_POSITION = 1;
 export const COLORS = ["#e2493d", "#e8b936", "#22965d", "#3480ce", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
 
 export class GameError extends Error {
@@ -84,13 +87,14 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
     let destination: number;
     if (from === -1) {
       if (steps !== 6) return null;
-      destination = 0;
+      destination = BIRTH_POSITION;
     } else {
       destination = from + steps;
       if (destination > copy.trackLength + 5) return null;
-      if (destination >= copy.trackLength && !player.homeUnlocked) return null;
     }
-    for (let at = from === -1 ? 0 : from + 1; at <= Math.min(destination, copy.trackLength - 1); at++) {
+    // A release lands directly on the birth square; it does not pass through
+    // the preceding corner square, even when an opponent has a block there.
+    for (let at = from === -1 ? destination : from + 1; at <= Math.min(destination, copy.trackLength - 1); at++) {
       if (occupancy(copy, globalSquare(copy, copy.turnIndex, at), copy.turnIndex).some(o => o.count >= 2)) return null;
     }
     if (destination < copy.trackLength) {
@@ -107,9 +111,10 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
     if (destination < copy.trackLength && player.pieces.filter(pos => pos === destination).length === 2) {
       event(copy, `${player.name} formed a block. No passing!`, { kind: "block", actorId: player.id, piece });
     }
-    if (!player.homeUnlocked && player.pieces.filter(pos => pos === copy.trackLength - 1).length >= 2) {
+    // The old flag is retained for saved-room compatibility, not permission.
+    // A lone piece continues through its arrow with the same die/ordered dice.
+    if (destination >= copy.trackLength) {
       player.homeUnlocked = true;
-      event(copy, `${player.name}'s home gate is unlocked!`);
     }
     if (destination === copy.trackLength + 5) {
       event(copy, `${player.name} reached Heaven at the Jamaican flag with piece ${piece + 1}!`, {
@@ -346,14 +351,11 @@ export function chooseCpuMove(game: Game): Move | undefined {
   const riskCache = new Map<string, number>();
   const score = (move: Move) => {
     const result = simulate(game, move.piece, move.dice)!;
-    const moved = result.players[result.turnIndex]!;
     const captures = result.players.reduce((total, p, i) => i === result.turnIndex ? total : total +
       p.pieces.filter(v => v === -1).length - game.players[i]!.pieces.filter(v => v === -1).length, 0);
     const standard = (move.destination === game.trackLength + 5 ? 1000 : 0)
-      + (!player.homeUnlocked && moved.homeUnlocked ? 500 : 0)
       + captures * 150
       + (player.pieces[move.piece] === -1 ? 80 : 0)
-      + (!player.homeUnlocked && move.destination === game.trackLength - 1 ? 100 : 0)
       + move.destination * 0.5 + move.dice.length;
     if (difficulty !== "hard") return standard;
     // Duplicate die orders often produce identical boards. Evaluate their risk

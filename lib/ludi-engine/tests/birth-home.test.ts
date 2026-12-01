@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { applyAction, BIRTH_POSITION, chooseCpuMove, createGame, join, legalMoves, type Game } from "../src/index.ts";
+
+function table(count: number, seat = 0): Game {
+  const game = createGame("BIRTH", "Host", count, "seat-0");
+  for (let i = 1; i < count; i++) join(game, `Player ${i}`, `seat-${i}`);
+  applyAction(game, "seat-0", { type: "start" }, 1000);
+  game.turnIndex = seat;
+  return game;
+}
+const offset = (count: number, seat: number) => Math.floor(seat * Math.max(4, count) / count) * 13;
+function opponentPosition(game: Game, seat: number, opponent: number, relative: number) {
+  return (offset(game.players.length, seat) + relative - offset(game.players.length, opponent) + game.trackLength) % game.trackLength;
+}
+function move(game: Game, seat: number, piece: number, dice: number[], order = [0]): Game {
+  game.turnIndex = seat;
+  game.dice = dice;
+  game.remainingDice = dice.map((_, i) => i);
+  if (order.length === 1) game.remainingDice = order;
+  game.extraTurn = false;
+  return applyAction(game, `seat-${seat}`, { type: "move", piece, dice: order }, 2000);
+}
+
+test("all 2–10 player seats release one square forward and check only the real birth gate", () => {
+  for (let count = 2; count <= 10; count++) for (let seat = 0; seat < count; seat++) {
+    const other = (seat + 1) % count;
+    let game = table(count, seat);
+    const previous = opponentPosition(game, seat, other, 0);
+    const birth = opponentPosition(game, seat, other, BIRTH_POSITION);
+    game.players[other].pieces = [previous, previous, -1, -1];
+    game.dice = [6, 3]; game.remainingDice = [0, 1];
+    assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 1));
+    assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 4));
+    assert.ok(!legalMoves(game).some(m => m.piece === 0 && m.destination === 0));
+    const snapshot = structuredClone(game);
+    const released = move(structuredClone(game), seat, 0, [6]);
+    assert.equal(released.players[seat].pieces[0], 1);
+    assert.deepEqual(released.players[other].pieces, [previous, previous, -1, -1]);
+    assert.deepEqual(game, snapshot, "searching legal births must not mutate the room");
+
+    game.players[other].pieces = [birth, birth, -1, -1];
+    assert.equal(legalMoves(game).length, 0, `${count}/${seat}: opposing birth block must stop release`);
+    game.players[other].pieces = [birth, previous, -1, -1];
+    game = move(game, seat, 0, [6]);
+    assert.equal(game.players[other].pieces[0], -1, "release kills a single opponent at the actual birth square");
+    assert.equal(game.players[other].pieces[1], previous, "release must not capture on the unused corner");
+  }
+});
+
+test("birth respects dice order and own blocks do not prevent release", () => {
+  let game = table(4);
+  game.players[0].pieces = [-1, 1, 1, -1];
+  game.dice = [3, 6]; game.remainingDice = [0, 1];
+  assert.ok(!legalMoves(game).some(m => m.piece === 0 && JSON.stringify(m.dice) === "[0,1]"));
+  assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 4 && JSON.stringify(m.dice) === "[1,0]"));
+  game = move(game, 0, 0, [6]);
+  assert.equal(game.players[0].pieces[0], 1);
+  assert.equal(game.events.filter(e => e.kind === "block").length, 0, "adding a third piece must not celebrate a new block");
+});
+
+test("every seat completes its lap and continues through its arrow without a partner or stop", () => {
+  for (let count = 2; count <= 10; count++) for (let seat = 0; seat < count; seat++) {
+    let game = table(count, seat);
+    const L = game.trackLength;
+    game = move(game, seat, 0, [6]);
+    assert.equal(game.players[seat].pieces[0], 1);
+    while (game.players[seat].pieces[0] < L - 2) {
+      const steps = Math.min(6, L - 2 - game.players[seat].pieces[0]);
+      game = move(game, seat, 0, [steps]);
+    }
+    assert.equal(game.players[seat].homeUnlocked, false, "legacy flag must not block the next move");
+    game = move(game, seat, 0, [3, 4], [0, 1]);
+    assert.equal(game.players[seat].pieces[0], L + 5);
+    assert.deepEqual(game.players[seat].pieces.slice(1), [-1, -1, -1]);
+    assert.equal(game.events.filter(e => e.kind === "block").length, 0);
+    game.players[seat].pieces[0] = L + 4;
+    game.turnIndex = seat; game.dice = [2, 1]; game.remainingDice = [0, 1];
+    assert.ok(!legalMoves(game).some(m => m.piece === 0 && m.dice.includes(0)), "overshooting Heaven is still forbidden");
+    game = move(game, seat, 0, [1]);
+    assert.equal(game.players[seat].pieces[0], L + 5);
+  }
+});
+
+test("both dice orders can carry a lone piece through the arrow to Heaven in one move", () => {
+  for (let count = 2; count <= 10; count++) for (let seat = 0; seat < count; seat++) {
+    let game = table(count, seat);
+    const L = game.trackLength;
+    game.players[seat].pieces = [L - 4, -1, -1, -1];
+    game.dice = [6, 3]; game.remainingDice = [0, 1];
+    const moves = legalMoves(game).filter(m => m.piece === 0);
+    assert.ok(moves.some(m => m.destination === L + 5 && JSON.stringify(m.dice) === "[1,0]"));
+    assert.ok(moves.some(m => m.destination === L + 5 && JSON.stringify(m.dice) === "[0,1]"));
+    game = move(game, seat, 0, [6, 3], [0, 1]);
+    assert.equal(game.players[seat].homeUnlocked, true);
+    assert.equal(game.players[seat].pieces[0], L + 5);
+    assert.equal(game.events.filter(e => e.kind === "block").length, 0);
+    assert.equal(game.events.filter(e => e.kind === "heaven").length, 1);
+  }
+});
+
+test("all CPU levels use the corrected legal birth square and respect its opposing block", () => {
+  for (const cpuDifficulty of ["easy", "standard", "hard"] as const) {
+    const game = table(2, 1);
+    game.players[1].isCpu = true;
+    game.players[1].cpuDifficulty = cpuDifficulty;
+    game.dice = [6, 3]; game.remainingDice = [0];
+    const chosen = chooseCpuMove(game);
+    assert.ok(chosen);
+    assert.equal(chosen.destination, 1);
+    game.players[0].pieces = [27, 27, -1, -1]; // CPU's birth: global 26 + 1.
+    assert.equal(chooseCpuMove(game), undefined);
+  }
+});
+
+test("existing position-zero pieces, seats, CPU settings and paused clock survive the correction", () => {
+  let game = table(2);
+  game.players[0].pieces = [0, 17, 51, -1];
+  game.players[1].isCpu = true;
+  game.players[1].cpuDifficulty = "hard";
+  game.turnSeconds = 60;
+  game.turnDeadline = 61000;
+  applyAction(game, "seat-0", { type: "pause" }, 11000);
+  game = JSON.parse(JSON.stringify(game)) as Game;
+  const before = structuredClone(game);
+  game = applyAction(game, "seat-0", { type: "corner", cornerName: "Jamaica" }, 999999);
+  assert.deepEqual(game.players.map(p => [p.id, p.pieces, p.homeUnlocked, p.cpuDifficulty]),
+    before.players.map(p => [p.id, p.pieces, p.homeUnlocked, p.cpuDifficulty]));
+  assert.deepEqual(game.members, before.members);
+  assert.equal(game.hostId, before.hostId);
+  assert.equal(game.paused, true);
+  assert.equal(game.pausedRemainingMs, 50000);
+  assert.equal(game.turnDeadline, null);
+  assert.deepEqual(game.remainingDice, before.remainingDice);
+});

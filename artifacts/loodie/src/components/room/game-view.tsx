@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bot, Eye, LockKeyhole, LockKeyholeOpen, LogOut, WifiOff } from 'lucide-react';
+import { ArrowUpRight, Bot, Eye, LogOut, WifiOff } from 'lucide-react';
 import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote } from '@/components/paint';
@@ -261,14 +261,14 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                       <span key={k} className="w-2 h-4 rounded-sm border border-foreground" style={{ background: k < home ? c.fill : 'transparent' }} />
                     ))}
                   </div>
-                  <span title={p.homeUnlocked ? 'Home gate unlocked' : 'Home gate locked: form a block at your home entrance'} data-testid={`status-home-${p.id}`}>
-                    {p.homeUnlocked ? <LockKeyholeOpen className="w-4 h-4 text-[#0f8a43]" /> : <LockKeyhole className="w-4 h-4 text-foreground/35" />}
+                  <span title="Follow your own arrow into Heaven after a lap. No partner needed." data-testid={`status-home-${p.id}`}>
+                    <ArrowUpRight className="w-4 h-4 text-[#0f8a43]" />
                   </span>
                 </li>
               );
             })}
           </ul>
-          <p className="mt-2 text-[11px] text-foreground/50">The lock opens once you stack two pieces on the square before your home lane.</p>
+          <p className="mt-2 text-[11px] text-foreground/50">After a lap, follow your own arrow straight up the lane. No partner needed; the final count into Heaven must be exact.</p>
         </section>
 
         {mySeat >= 0 && room.status !== 'finished' && (

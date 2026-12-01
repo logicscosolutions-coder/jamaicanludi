@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { getLayout, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
+import { getLayout, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
 import { cornerLabel, shorten } from '@/components/corner-name';
 
@@ -76,7 +76,6 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     gate: piecePoint(layout, homeGuideSeat, count, 0, layout.trackLength - 1),
     lane: piecePoint(layout, homeGuideSeat, count, 0, layout.trackLength),
     color: seatColor(homeGuideSeat),
-    unlocked: players[homeGuideSeat].homeUnlocked,
   } : null;
   const flag = (size: number) => {
     const half = size / 2;
@@ -126,11 +125,12 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         const arm = Math.floor(index / 13);
         const inVerticalArm = col >= 6 && col <= 8 && !(row >= 6 && row <= 8);
         const offset = inVerticalArm ? col - 6 : row - 6;
-        const isStart = index % 13 === 0;
+        const isStart = isBirthSquare(index);
         const fill = (isStart ? ownerColor(arm) : null) ?? armColors[(arm + (inVerticalArm ? 1 : 0)) % 4][Math.max(0, Math.min(2, offset))];
         return <g key={`track-${index}`}>
           <rect className="jm-track-cell" x={col * cell} y={row * cell} width={cell} height={cell} rx="4" fill={fill} />
-          {isStart && <circle cx={point.x} cy={point.y} r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2" />}
+          {isStart && <circle cx={point.x} cy={point.y} r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2"
+            role="img" aria-label={`Birth square for corner ${arm + 1}`} data-testid={`marker-birth-${arm}`} />}
         </g>;
       })}
       {board.lanes.map((lane, sector) => lane.map((point, i) =>
@@ -160,12 +160,14 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       </g>)}
       {board.track.map((point, index) => {
         const angle = (Math.atan2(point.y - center, point.x - center) * 180) / Math.PI;
-        const isStart = index % 13 === 0;
+        const isStart = isBirthSquare(index);
         const palette = [COLORS[0], COLORS[1], COLORS[2], COLORS[3], PALE, COLORS[1]];
-        const fill = (isStart ? ownerColor(index / 13) : null) ?? palette[index % palette.length];
+        const sector = Math.floor(index / 13);
+        const fill = (isStart ? ownerColor(sector) : null) ?? palette[index % palette.length];
         return <g key={`track-${index}`} transform={`translate(${point.x} ${point.y}) rotate(${angle + 90})`}>
           <rect className="jm-track-cell" x={-cell / 2} y={-cell * .55} width={cell} height={cell * 1.1} rx={cell * .14} fill={fill} />
-          {isStart && <circle r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2" />}
+          {isStart && <circle r={cell * .16} fill={DARK} stroke={PALE} strokeWidth="2"
+            role="img" aria-label={`Birth square for corner ${sector + 1}`} data-testid={`marker-birth-${sector}`} />}
         </g>;
       })}
       {board.lanes.map((lane, sector) => lane.map((point, index) => {
@@ -223,7 +225,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     })}
     {homeGuide && <g
       transform={`translate(${homeGuide.gate.x} ${homeGuide.gate.y}) rotate(${Math.atan2(homeGuide.lane.y - homeGuide.gate.y, homeGuide.lane.x - homeGuide.gate.x) * 180 / Math.PI})`}
-      pointerEvents="none" role="img" aria-label={homeGuide.unlocked ? 'Your Heaven entrance is unlocked. Follow this lane to the flag with an exact finish.' : 'Your white entrance to Heaven. Form a block here to unlock your lane.'}
+      pointerEvents="none" role="img" aria-label="Your arrow to Heaven. After your lap, continue straight up this lane without a partner or compulsory stop. Finish with an exact count."
       data-testid="marker-home-entrance">
       <rect x={-layout.cell * .45} y={-layout.cell * .45} width={layout.cell * .9} height={layout.cell * .9}
         rx={layout.cell * .12} fill={PALE} stroke={homeGuide.color} strokeWidth="4" />

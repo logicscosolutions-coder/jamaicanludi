@@ -37,7 +37,8 @@ export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, c
     : room.legalMoves.length ? `Step 2: tap a glowing piece.${leftText}`
     : 'No legal moves with these dice. You need a six to enter from base.');
 
-  return <section className="jm-play-controls" data-testid="panel-dice" aria-label="Board controls">
+  // The taller lesson card must scroll away instead of sticking over SVG targets.
+  return <section className="jm-play-controls" style={guidance ? { position: 'static' } : undefined} data-testid="panel-dice" aria-label="Board controls">
     {guidance}
     <div className="jm-play-controls-row">
       <div className="flex gap-2 shrink-0">
@@ -55,7 +56,12 @@ export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, c
       {selectedPiece !== null && <button type="button" className="jm-clear-piece" onClick={onClear} aria-label="Cancel piece selection" data-testid="button-clear-piece"><X size={18} /></button>}
     </div>
     {canRoll && <p className="jm-play-hint" data-testid="text-turn-hint">{hint}</p>}
-    {homeHelp && <p className="jm-play-hint !mt-2 !font-semibold" data-testid="text-home-entry-help">{homeHelp}</p>}
+    {homeHelp && <div className="mt-2 rounded-lg border border-[#176a4b]/25 bg-[#eef4e6] px-2.5 py-2" data-testid="panel-home-entry">
+      <p className="text-xs font-extrabold text-[#163b30]" role="status" data-testid="status-home-entrance">
+        Follow your arrow to Heaven
+      </p>
+      <p className="jm-play-hint !mt-1 !text-[#294f3f]" data-testid="text-home-entry-help">{homeHelp}</p>
+    </div>}
     {!!choices.length && <div className="jm-dice-order" role="group" aria-label="Choose the dice order for this destination">
       <p>Same destination, different order. Choose your dice:</p>
       {choices.map(move => <button key={move.dice.join('-')} type="button" disabled={disabled} onClick={() => onMove(move)} data-testid={`button-board-order-${move.dice.join('-')}`}>

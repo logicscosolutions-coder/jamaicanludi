@@ -31,7 +31,7 @@ test('guide completes using legal engine moves and leaves its source untouched',
     assert.ok(legalMoves(game).some(m => m.piece === move.piece && JSON.stringify(m.dice) === JSON.stringify(move.dice)));
     ({ game, stage } = guideAction(game, 'human', stage, { type: 'move', ...move }));
     if (stage === 'second') {
-      assert.equal(game.players[0].pieces[0], 0);
+      assert.equal(game.players[0].pieces[0], 1);
       assert.deepEqual(game.remainingDice, [1]);
     }
     if (stage === 'capture-done') assert.equal(game.players[1].pieces[0], -1);
