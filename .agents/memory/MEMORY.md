@@ -1,2 +1,3 @@
 - [Solo practice scope](practice-scope.md) — beginner teaching stays optional and local; ordinary practice and online rooms remain unaffected.
 - [Testing authority](testing-authority.md) — reuse can be rejected across requests; start a fresh scoped tester when connector authority differs.
+- [Player records](player-records.md) — records follow accounts across devices; retain rankings and make first-place celebrations unmistakable.
