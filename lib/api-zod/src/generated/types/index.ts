@@ -9,6 +9,7 @@
 export * from './actionInput';
 export * from './actionInputTurnSeconds';
 export * from './actionInputType';
+export * from './cpuDifficulty';
 export * from './gameEvent';
 export * from './gameEventKind';
 export * from './healthStatus';

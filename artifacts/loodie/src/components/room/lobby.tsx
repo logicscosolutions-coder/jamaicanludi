@@ -93,7 +93,31 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
                   <span className="w-8 h-8 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold" style={{ background: c.fill, color: c.ink }}>
                     {p.name.slice(0, 1).toUpperCase()}
                   </span>
-                  <span className="flex-1 min-w-0"><span className="font-bold block truncate">{p.name}</span><CornerTag player={p} /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="font-bold block truncate">{p.name}</span><CornerTag player={p} />
+                    {p.isCpu && (isHost && room.status === 'lobby' ? (
+                      <label className="mt-1 flex flex-wrap items-center gap-1 text-xs font-semibold">
+                        Difficulty
+                        <select
+                          className="min-h-9 max-w-full rounded-lg border border-foreground/25 bg-card px-2 text-foreground disabled:opacity-50"
+                          aria-label={`${p.name} difficulty`}
+                          data-testid={`select-cpu-difficulty-${p.id}`}
+                          value={p.cpuDifficulty ?? 'standard'}
+                          disabled={busy}
+                          onChange={e => {
+                            const cpuDifficulty = e.target.value;
+                            if (cpuDifficulty === 'easy' || cpuDifficulty === 'standard' || cpuDifficulty === 'hard') {
+                              void act({ type: 'set_cpu_difficulty', playerId: p.id, cpuDifficulty });
+                            }
+                          }}
+                        >
+                          <option value="easy">Easy</option>
+                          <option value="standard">Standard</option>
+                          <option value="hard">Hard</option>
+                        </select>
+                      </label>
+                    ) : <span className="block text-xs capitalize text-foreground/60">{p.cpuDifficulty ?? 'standard'} difficulty</span>)}
+                  </span>
                   <span className="font-mono text-[11px] uppercase text-foreground/55">{c.label}</span>
                   {p.isCpu && <span className="jm-cpu-badge" aria-label="Computer player, takes automatic turns" data-testid={`badge-cpu-${p.id}`}><Bot size={12} aria-hidden="true" /> CPU</span>}
                   {p.id === room.hostId && <Crown className="w-4 h-4 text-[#b88a00]" aria-label="Host" />}
@@ -108,6 +132,7 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
               <Plus size={16} aria-hidden="true" /> Add computer player{opensSeat ? ' (opens an extra seat)' : ''}
             </button> : <p className="font-semibold">Your computer players are ready.</p>}
             <p>Optional. Computers take their turns automatically. Remove them before starting if friends join.</p>
+            {cpuCount > 0 && <p>Easy picks random legal moves. Standard uses the original strategy. Hard also weighs blocks, capture risks, and entering home. Set each computer before starting.</p>}
           </div>}
           <div className="jm-timer-opt" data-testid="panel-timer">
             <label className="flex items-center gap-2 font-bold text-[#163b30]">

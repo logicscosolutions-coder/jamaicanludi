@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CpuDifficulty } from './cpuDifficulty';
 
 export interface Player {
   id: string;
@@ -15,4 +16,5 @@ export interface Player {
   pieces: number[];
   homeUnlocked: boolean;
   isCpu?: boolean;
+  cpuDifficulty?: CpuDifficulty;
 }

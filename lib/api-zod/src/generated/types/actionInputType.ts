@@ -18,6 +18,7 @@ export const ActionInputType = {
   corner: 'corner',
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
+  set_cpu_difficulty: 'set_cpu_difficulty',
   cpu_tick: 'cpu_tick',
   game_tick: 'game_tick',
   timer: 'timer',

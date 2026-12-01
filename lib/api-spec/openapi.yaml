@@ -100,12 +100,17 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch, corner, add_cpu, remove_cpu, cpu_tick, game_tick, timer, pause, resume] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner, add_cpu, remove_cpu, set_cpu_difficulty, cpu_tick, game_tick, timer, pause, resume] }
         playerId: { type: string }
+        cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
         turnSeconds: { type: integer, enum: [0, 60] }
         cornerName: { type: string, maxLength: 24 }
         piece: { type: integer, minimum: 0, maximum: 3 }
         dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
+    CpuDifficulty:
+      type: string
+      enum: [easy, standard, hard]
+      description: CPU strategy. Omitted difficulty uses the existing standard strategy.
     Player:
       type: object
       required: [id, name, color, pieces, homeUnlocked]
@@ -117,6 +122,7 @@ components:
         pieces: { type: array, items: { type: integer } }
         homeUnlocked: { type: boolean }
         isCpu: { type: boolean }
+        cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
     LegalMove:
       type: object
       required: [piece, dice, destination]

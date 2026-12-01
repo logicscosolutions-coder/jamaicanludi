@@ -20,7 +20,8 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow"> & {
   cpuPausedRemainingMs?: number;
   turnSerial?: number;
 };
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string; turnSeconds?: number };
+type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; playerId?: string; turnSeconds?: number; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
 export const COLORS = ["#e2493d", "#e8b936", "#22965d", "#3480ce", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"];
 
@@ -154,9 +155,12 @@ function nextTurn(game: Game) {
 function applyPlayerAction(game: Game, guest: string, action: GameAction): Game {
   const me = playerFor(game, guest);
   if (!me) throw new GameError("Join this room before playing.", 403);
-  if (action.type === "add_cpu" || action.type === "remove_cpu") {
+  if (action.type === "add_cpu" || action.type === "remove_cpu" || action.type === "set_cpu_difficulty") {
     if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can manage CPU players.", 403);
     if (game.status !== "lobby") throw new GameError("CPU players can only be changed before the game starts.");
+    if (action.cpuDifficulty !== undefined && !["easy", "standard", "hard"].includes(action.cpuDifficulty)) {
+      throw new GameError("Choose Easy, Standard, or Hard for the CPU difficulty.");
+    }
     if (action.type === "add_cpu") {
       if (game.players.length >= 4) throw new GameError("CPU players can fill a table up to four players.");
       let number = 1;
@@ -164,7 +168,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       const id = randomUUID();
       const name = `Computer ${number}`;
       game.players.push({
-        id, name, isCpu: true, cornerName: "",
+        id, name, isCpu: true, cpuDifficulty: action.cpuDifficulty ?? "standard", cornerName: "",
         color: COLORS.find(c => !game.players.some(p => p.color === c))!,
         pieces: [-1, -1, -1, -1], homeUnlocked: false,
       });
@@ -172,6 +176,12 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       game.members[id] = `cpu:${randomUUID()}`;
       game.capacity = Math.max(game.capacity, game.players.length);
       event(game, `${name} (CPU) joined the table.`);
+    } else if (action.type === "set_cpu_difficulty") {
+      const cpu = game.players.find(p => p.id === action.playerId && p.isCpu);
+      if (!cpu) throw new GameError("Choose a CPU player to update.");
+      if (!action.cpuDifficulty) throw new GameError("Choose Easy, Standard, or Hard for the CPU difficulty.");
+      cpu.cpuDifficulty = action.cpuDifficulty;
+      event(game, `${cpu.name} difficulty is now ${action.cpuDifficulty}.`);
     } else {
       const cpu = game.players.find(p => p.id === action.playerId && p.isCpu);
       if (!cpu) throw new GameError("Choose a CPU player to remove.");
@@ -283,24 +293,83 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
   throw new GameError("Unknown game action.");
 }
 
-// Choose only engine-validated moves: favor getting home, opening the gate,
-// captures, and bringing pieces out, then forward progress.
+// Evaluate formations on the shared track only: home-lane pieces cannot be
+// captured and finished pieces must not count as a block.
+function blockCount(game: Game, playerIndex: number) {
+  const counts = new Map<number, number>();
+  for (const position of game.players[playerIndex]!.pieces) {
+    if (position >= 0 && position < game.trackLength) counts.set(position, (counts.get(position) ?? 0) + 1);
+  }
+  return [...counts.values()].filter(count => count >= 2).length;
+}
+
+// Count opponent dice outcomes that can capture our exposed pieces, using the
+// same simulator for intervening blocks, ordered dice, and home restrictions.
+function captureRisk(game: Game, playerIndex: number) {
+  const player = game.players[playerIndex]!;
+  const baseCount = player.pieces.filter(position => position === -1).length;
+  const opponentGame = structuredClone(game);
+  let risk = 0;
+  for (let i = 0; i < game.players.length; i++) {
+    if (i === playerIndex || game.departed.includes(game.players[i]!.id)) continue;
+    opponentGame.turnIndex = i;
+    for (let first = 1; first <= 6; first++) {
+      for (let second = first; second <= 6; second++) {
+        opponentGame.dice = [first, second];
+        const choices = [[0], [1], [0, 1], [1, 0]];
+        let captured = 0;
+        for (let piece = 0; piece < 4; piece++) {
+          // A piece never leaves base without a six.
+          if (opponentGame.players[i]!.pieces[piece] === -1 && first !== 6 && second !== 6) continue;
+          for (const dice of choices) {
+            const result = simulate(opponentGame, piece, dice);
+            if (result) captured = Math.max(captured,
+              result.players[playerIndex]!.pieces.filter(position => position === -1).length - baseCount);
+          }
+        }
+        risk += captured * (first === second ? 1 : 2);
+      }
+    }
+  }
+  return risk;
+}
+
+// All levels select exclusively from authoritative legal moves. Easy uses
+// unbiased random choices; Standard preserves the original strategy exactly.
 export function chooseCpuMove(game: Game): Move | undefined {
   const player = game.players[game.turnIndex];
   if (!player) return undefined;
+  const moves = legalMoves(game);
+  if (!moves.length) return undefined;
+  const difficulty = player.cpuDifficulty ?? "standard";
+  if (difficulty === "easy") return moves[randomInt(0, moves.length)];
+  const riskCache = new Map<string, number>();
   const score = (move: Move) => {
     const result = simulate(game, move.piece, move.dice)!;
     const moved = result.players[result.turnIndex]!;
     const captures = result.players.reduce((total, p, i) => i === result.turnIndex ? total : total +
       p.pieces.filter(v => v === -1).length - game.players[i]!.pieces.filter(v => v === -1).length, 0);
-    return (move.destination === game.trackLength + 5 ? 1000 : 0)
+    const standard = (move.destination === game.trackLength + 5 ? 1000 : 0)
       + (!player.homeUnlocked && moved.homeUnlocked ? 500 : 0)
       + captures * 150
       + (player.pieces[move.piece] === -1 ? 80 : 0)
       + (!player.homeUnlocked && move.destination === game.trackLength - 1 ? 100 : 0)
       + move.destination * 0.5 + move.dice.length;
+    if (difficulty !== "hard") return standard;
+    // Duplicate die orders often produce identical boards. Evaluate their risk
+    // once, and never mutate the authoritative position while considering moves.
+    const key = JSON.stringify(result.players.map(p => [p.pieces, p.homeUnlocked]));
+    let risk = riskCache.get(key);
+    if (risk === undefined) {
+      risk = captureRisk(result, result.turnIndex);
+      riskCache.set(key, risk);
+    }
+    return standard
+      + (blockCount(result, result.turnIndex) - blockCount(game, game.turnIndex)) * 120
+      + (move.destination >= game.trackLength && player.pieces[move.piece]! < game.trackLength ? 180 : 0)
+      - risk * 8;
   };
-  return legalMoves(game).map(move => ({ move, score: score(move) }))
+  return moves.map(move => ({ move, score: score(move) }))
     .sort((a, b) => b.score - a.score)[0]?.move;
 }
 

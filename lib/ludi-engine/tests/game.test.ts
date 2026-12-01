@@ -267,6 +267,165 @@ test("full CPU tables explain how to invite friends; human-only large rooms stil
   assert.ok(large.players.every(p => !p.isCpu));
 });
 
+test("CPU difficulty defaults to standard and hosts can configure each CPU separately", () => {
+  let game = cpuTable(2);
+  const first = game.players[1], second = game.players[2];
+  assert.equal(first.cpuDifficulty, "standard");
+  for (const cpuDifficulty of ["easy", "hard", "standard"] as const) {
+    game = applyAction(game, "host", { type: "set_cpu_difficulty", playerId: first.id, cpuDifficulty });
+    assert.equal(game.players[1].cpuDifficulty, cpuDifficulty);
+    assert.equal(game.players[2].cpuDifficulty, "standard");
+    assert.equal(publicGame(game, "host").players[1].cpuDifficulty, cpuDifficulty);
+  }
+  game = applyAction(game, "host", { type: "remove_cpu", playerId: second.id });
+  game = applyAction(game, "host", { type: "add_cpu", cpuDifficulty: "hard" });
+  assert.equal(game.players[2].cpuDifficulty, "hard");
+});
+
+test("difficulty updates are host-only, lobby-only, validated, and limited to CPUs", () => {
+  const game = cpuTable();
+  game.capacity = 4;
+  join(game, "Friend", "friend");
+  const update = { type: "set_cpu_difficulty", playerId: game.players[1].id, cpuDifficulty: "easy" as const };
+  for (const guest of ["friend", game.members[game.players[1].id]]) {
+    assert.throws(() => applyAction(game, guest, update), /Only the host/);
+  }
+  assert.throws(() => applyAction(game, "outsider", update), /Join/);
+  for (const playerId of [game.hostId, "missing", undefined]) {
+    assert.throws(() => applyAction(game, "host", { ...update, playerId }), /Choose a CPU/);
+  }
+  assert.throws(() => applyAction(game, "host", { ...update, cpuDifficulty: undefined }), /difficulty/);
+  for (const type of ["add_cpu", "set_cpu_difficulty"]) {
+    // Malformed persisted/practice inputs must be rejected even outside HTTP.
+    assert.throws(() => applyAction(game, "host", { ...update, type, cpuDifficulty: "impossible" as "easy" }), /difficulty/);
+  }
+  for (const status of ["playing", "finished"] as const) {
+    game.status = status;
+    assert.throws(() => applyAction(game, "host", update), /before/);
+  }
+});
+
+test("legacy CPU snapshots retain the exact standard move choice without mutation", () => {
+  const game = playing();
+  game.players[0].isCpu = true;
+  game.players[0].pieces = [10, 25, 50, -1];
+  game.players[1].pieces = [0, -1, -1, -1];
+  game.dice = [3, 1]; game.remainingDice = [0, 1];
+  const legacy = structuredClone(game);
+  game.players[0].cpuDifficulty = "standard";
+  assert.deepEqual(chooseCpuMove(legacy), chooseCpuMove(game));
+  assert.equal(chooseCpuMove(legacy)?.destination, 14); // Capture at 13, then use the remaining die.
+  assert.equal(legacy.players[0].cpuDifficulty, undefined);
+});
+
+test("easy can select every legal option without changing dice or the position", t => {
+  const game = playing();
+  game.players[0].cpuDifficulty = "easy";
+  game.players[0].pieces = [0, 10, -1, -1];
+  game.dice = [6, 2]; game.remainingDice = [0, 1];
+  const before = structuredClone(game);
+  const moves = legalMoves(game);
+  let sample = 0;
+  t.mock.method(globalThis.crypto, "getRandomValues", (array: Uint32Array) => {
+    array[0] = sample;
+    return array;
+  });
+  for (let i = 0; i < moves.length; i++) {
+    sample = i;
+    assert.deepEqual(chooseCpuMove(game), moves[i]);
+  }
+  assert.deepEqual(game, before);
+});
+
+test("hard considers captures, forming and preserving blocks, home unlock, and home entry", () => {
+  const game = playing();
+  game.players[0].cpuDifficulty = "hard";
+  game.players[0].pieces = [10, 25, -1, -1];
+  game.players[1].pieces = [0, -1, -1, -1];
+  game.dice = [3, 1]; game.remainingDice = [0];
+  assert.equal(chooseCpuMove(game)?.destination, 13);
+
+  game.players[1].pieces = [-1, -1, -1, -1];
+  game.players[0].pieces = [10, 13, 30, -1];
+  assert.equal(chooseCpuMove(game)?.destination, 13); // Form a block, rather than advance piece 3.
+  game.players[0].pieces = [10, 10, 30, -1];
+  assert.equal(chooseCpuMove(game)?.piece, 2); // Keep the existing block.
+
+  game.players[0].pieces = [50, 51, 30, -1];
+  game.dice = [1, 2];
+  assert.equal(chooseCpuMove(game)?.piece, 0);
+  game.players[0].pieces = [51, 30, -1, -1];
+  game.players[0].homeUnlocked = true;
+  assert.equal(chooseCpuMove(game)?.destination, 52);
+  game.players[0].pieces = [56, 51, 30, -1];
+  assert.equal(chooseCpuMove(game)?.destination, 57);
+});
+
+test("hard avoids an exposed landing when a safe legal advance is available", () => {
+  const game = playing();
+  game.players[0].pieces = [10, 24, -1, -1];
+  // Opponent on our square 25 threatens the move from 24 to 27, but not 10 to 13.
+  game.players[1].pieces = [12, -1, -1, -1];
+  game.dice = [3, 2]; game.remainingDice = [0];
+  game.players[0].cpuDifficulty = "standard";
+  assert.equal(chooseCpuMove(game)?.piece, 1);
+  game.players[0].cpuDifficulty = "hard";
+  assert.equal(chooseCpuMove(game)?.piece, 0);
+});
+
+for (const cpuDifficulty of ["easy", "standard", "hard"] as const) {
+  test(`${cpuDifficulty} obeys blocks, exact home rolls, CPU deadlines, and privacy after reload`, () => {
+    let game = cpuTable();
+    game = applyAction(game, "host", { type: "set_cpu_difficulty", playerId: game.players[1].id, cpuDifficulty });
+    game = applyAction(game, "host", { type: "start" }, 0);
+    game.turnIndex = 1;
+    game.players[1].pieces = [10, 50, -1, -1];
+    // With two players, CPU starts at global 26. Host 39 blocks CPU square 13.
+    game.players[0].pieces = [39, 39, -1, -1];
+    game.dice = [3, 1]; game.remainingDice = [0, 1];
+    game.cpuNextActionAt = 1000;
+    game = JSON.parse(JSON.stringify(game)) as Game;
+    const before = structuredClone(game);
+    const options = legalMoves(game);
+    const selected = chooseCpuMove(game)!;
+    assert.ok(options.some(m => JSON.stringify(m) === JSON.stringify(selected)));
+    assert.deepEqual(game, before);
+    assert.ok(!options.some(m => m.piece === 0 && m.dice.includes(0)));
+    assert.ok(!options.some(m => m.destination >= 52));
+    game = applyAction(game, "host", { type: "cpu_tick" }, 999);
+    assert.deepEqual(game, before);
+    const results = options.map(move => applyAction(structuredClone(game), game.members[game.players[1].id],
+      { type: "move", piece: move.piece, dice: move.dice }).players);
+    game = applyAction(game, "host", { type: "cpu_tick", piece: 99, dice: [99], cpuDifficulty: "easy" }, 1000);
+    assert.ok(results.some(players => JSON.stringify(players) === JSON.stringify(game.players)));
+    const snapshot = publicGame(game, "host");
+    assert.equal(snapshot.players[1].cpuDifficulty, cpuDifficulty);
+    assert.deepEqual(snapshot.legalMoves, game.turnIndex === 0 ? legalMoves(game) : []);
+    for (const secret of Object.values(game.members)) assert.ok(!JSON.stringify(snapshot).includes(JSON.stringify(secret)));
+    for (const key of ["members", "departed", "cpuNextActionAt"]) assert.ok(!(key in snapshot));
+
+    game.turnIndex = 1;
+    game.players[1].pieces = [56, 57, 57, 57];
+    game.players[1].homeUnlocked = true;
+    game.dice = [1, 2]; game.remainingDice = [0, 1];
+    game.cpuNextActionAt = 3000;
+    assert.equal(chooseCpuMove(game)?.destination, 57);
+    game = applyAction(game, "host", { type: "cpu_tick" }, 3000);
+    assert.equal(game.status, "finished");
+    game = applyAction(game, "host", { type: "rematch" });
+    assert.equal(game.players[1].cpuDifficulty, cpuDifficulty);
+  });
+}
+
+test("all CPU levels return no move when nothing is legal", () => {
+  for (const cpuDifficulty of ["easy", "standard", "hard"] as const) {
+    const game = playing();
+    game.players[0].cpuDifficulty = cpuDifficulty;
+    game.dice = [2, 3]; game.remainingDice = [0, 1];
+    assert.equal(chooseCpuMove(game), undefined);
+  }
+});
+
 test("only committed kills emit moments, including kills on each die of a combined move", () => {
   let game = playing();
   game.players[0].pieces = [10, -1, -1, -1];

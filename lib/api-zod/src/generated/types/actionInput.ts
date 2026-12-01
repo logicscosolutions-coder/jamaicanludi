@@ -7,10 +7,12 @@
  */
 import type { ActionInputTurnSeconds } from './actionInputTurnSeconds';
 import type { ActionInputType } from './actionInputType';
+import type { CpuDifficulty } from './cpuDifficulty';
 
 export interface ActionInput {
   type: ActionInputType;
   playerId?: string;
+  cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   /** @maxLength 24 */
   cornerName?: string;

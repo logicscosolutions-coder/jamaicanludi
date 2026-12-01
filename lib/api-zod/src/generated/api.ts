@@ -51,7 +51,8 @@ export const CreateRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
-  "isCpu": zod.boolean().optional()
+  "isCpu": zod.boolean().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -115,7 +116,8 @@ export const GetRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
-  "isCpu": zod.boolean().optional()
+  "isCpu": zod.boolean().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -190,7 +192,8 @@ export const JoinRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
-  "isCpu": zod.boolean().optional()
+  "isCpu": zod.boolean().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -237,8 +240,9 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'cpu_tick', 'game_tick', 'timer', 'pause', 'resume']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'add_cpu', 'remove_cpu', 'set_cpu_difficulty', 'cpu_tick', 'game_tick', 'timer', 'pause', 'resume']),
   "playerId": zod.string().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
   "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
   "cornerName": zod.string().max(roomActionBodyCornerNameMax).optional(),
   "piece": zod.int().min(roomActionBodyPieceMin).max(roomActionBodyPieceMax).optional(),
@@ -273,7 +277,8 @@ export const RoomActionResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
-  "isCpu": zod.boolean().optional()
+  "isCpu": zod.boolean().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),

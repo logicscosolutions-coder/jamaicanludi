@@ -42,6 +42,7 @@ export const ActionInputType = {
   corner: 'corner',
   add_cpu: 'add_cpu',
   remove_cpu: 'remove_cpu',
+  set_cpu_difficulty: 'set_cpu_difficulty',
   cpu_tick: 'cpu_tick',
   game_tick: 'game_tick',
   timer: 'timer',
@@ -57,9 +58,22 @@ export const ActionInputTurnSeconds = {
   NUMBER_60: 60,
 } as const;
 
+/**
+ * CPU strategy. Omitted difficulty uses the existing standard strategy.
+ */
+export type CpuDifficulty = typeof CpuDifficulty[keyof typeof CpuDifficulty];
+
+
+export const CpuDifficulty = {
+  easy: 'easy',
+  standard: 'standard',
+  hard: 'hard',
+} as const;
+
 export interface ActionInput {
   type: ActionInputType;
   playerId?: string;
+  cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   /** @maxLength 24 */
   cornerName?: string;
@@ -84,6 +98,7 @@ export interface Player {
   pieces: number[];
   homeUnlocked: boolean;
   isCpu?: boolean;
+  cpuDifficulty?: CpuDifficulty;
 }
 
 export interface LegalMove {
