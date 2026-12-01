@@ -23,10 +23,12 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
           {right}
           <Link
             href="/rules"
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
+            aria-label="Game rules"
+            title="Game rules"
             data-testid="link-rules"
           >
-            <BookOpen className="w-4 h-4" /> Rules
+            <BookOpen className="w-4 h-4" /><span className={right ? 'hidden sm:inline' : undefined}>Rules</span>
           </Link>
         </div>
     </header>

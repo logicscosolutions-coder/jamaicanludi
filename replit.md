@@ -43,6 +43,8 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - Corner names are optional and separate from player names; blank corner names fall back to the player's name. Only the participant can edit their own corner.
 - Turn clocks use server deadlines, never client countdown values. Seated clients request clock/CPU ticks under the room lock; late roll/move requests expire a turn without applying that stale action. Completed moves remain, unused dice and any pending six bonus are forfeited, and new turns (including six bonuses) receive a fresh clock.
 - Pause is a persisted, host-controlled table state: it freezes the remaining turn time and CPU delay without clearing dice or pieces. The next human host can resume after a host leaves. Room revisions prevent older polls or CPU responses from overwriting a newer pause or move.
+- Ordinary practice autosaves validated, versioned, allowlisted snapshots on this browser only and restores paused. Rebuild its synthetic local membership on restore; never store online cookies, membership hashes or CPU credentials in local saves or links. Guided lessons must not overwrite ordinary saves.
+- Online Continue stores public room codes only and checks server membership with the existing guest cookie before offering Continue. Save & return never sends Leave; permanent Leave explicitly forfeits the seat. Sharing a room code/link does not transfer identity or add mid-game seats.
 
 ## Product
 

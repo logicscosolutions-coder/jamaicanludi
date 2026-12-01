@@ -6,6 +6,8 @@ import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-c
 import { LudiBoard, type BoardPlayer } from '@/components/ludi-board';
 import { SiteHeader } from '@/components/site-header';
 import { errorMessage } from '@/lib/game';
+import { ContinueGames } from '@/components/continue-games';
+import { playerName as rememberedName } from '@/lib/saved-games';
 
 const seatColors = ['red', 'green', 'yellow', 'blue', 'orange', 'purple', 'pink', 'teal', 'lime', 'cyan'];
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
@@ -16,7 +18,7 @@ export default function Home() {
   const createRoom = useCreateRoom();
   const joinRoom = useJoinRoom();
   const [mode, setMode] = useState<'create' | 'join'>('create');
-  const [name, setName] = useState(() => localStorage.getItem('loodie:name') ?? '');
+  const [name, setName] = useState(rememberedName);
   const [seats, setSeats] = useState(4);
   const [corner, setCorner] = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -39,7 +41,7 @@ export default function Home() {
     const code = inviteCode.trim().toUpperCase();
     if (mode === 'join' && !code) { setError('Enter the room code your friend sent.'); return; }
     const cornerName = corner.trim();
-    localStorage.setItem('loodie:name', playerName);
+    try { localStorage.setItem('loodie:name', playerName); } catch { /* Optional nickname; not game progress. */ }
     try {
       const room = mode === 'create'
         ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats, cornerName: cornerName || undefined } })
@@ -79,6 +81,7 @@ export default function Home() {
             <span className="jm-try-copy"><strong>Try gameplay solo</strong><span>Practice table against three computer players. No room needed.</span></span>
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
+          <ContinueGames />
           <div className="jm-mode-switch" role="group" aria-label="Choose room action">
             <button type="button" disabled={busy} data-testid="tab-create" aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setError(''); }}>Create a room</button>
             <button type="button" disabled={busy} data-testid="tab-join" aria-pressed={mode === 'join'} onClick={() => { setMode('join'); setError(''); }}>Join a room</button>

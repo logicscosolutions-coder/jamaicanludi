@@ -5,11 +5,12 @@ import { getGetRoomQueryKey, useJoinRoom, type Room } from '@workspace/api-clien
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, Label, PaintButton, PaintInput } from '@/components/paint';
 import { colorOf, errorMessage } from '@/lib/game';
+import { playerName } from '@/lib/saved-games';
 
 export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
   const join = useJoinRoom();
-  const [name, setName] = useState(() => localStorage.getItem('loodie:name') ?? '');
+  const [name, setName] = useState(playerName);
   const [corner, setCorner] = useState('');
   const [error, setError] = useState<string | null>(null);
   const full = room.players.length >= room.capacity;
@@ -20,7 +21,7 @@ export function JoinForm({ room }: { room: Room }) {
     setError(null);
     const n = name.trim();
     if (!n) return setError('Type a name so the table knows who you are.');
-    localStorage.setItem('loodie:name', n);
+    try { localStorage.setItem('loodie:name', n); } catch { /* A nickname is optional local preference. */ }
     try {
       const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined } });
       qc.setQueryData(getGetRoomQueryKey(room.code), r);
@@ -30,12 +31,12 @@ export function JoinForm({ room }: { room: Room }) {
   }
 
   return (
-    <div className="grid md:grid-cols-2 gap-10 items-center pt-6 md:pt-12 rise">
-      <div className="order-2 md:order-1">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-10 items-center pt-6 md:pt-12 rise">
+      <div className="min-w-0 order-2 md:order-1">
         <p className="font-mono text-xs uppercase tracking-[0.22em] text-foreground/60">
           You've been invited to room <span className="text-foreground font-bold" data-testid="text-room-code">{room.code}</span>
         </p>
-        <h1 className="font-display text-5xl leading-[0.95] mt-3">{host ? `${host.name} saved you a seat.` : 'A seat is waiting.'}</h1>
+        <h1 className="font-display text-5xl leading-[0.95] mt-3 break-words">{full ? 'This table is full.' : host ? `Join ${host.name}'s table.` : 'Join this table.'}</h1>
         <div className="mt-5 flex flex-wrap gap-2" data-testid="list-seated">
           {room.players.map((p) => (
             <span key={p.id} className="inline-flex items-center gap-2 rounded-full border-2 border-foreground bg-card px-3 py-1 text-sm font-semibold">
@@ -51,7 +52,7 @@ export function JoinForm({ room }: { room: Room }) {
 
         {full ? (
           <div className="mt-8">
-            <ErrorNote testId="text-room-full">This table is full. Ask the host to open a bigger room.</ErrorNote>
+            <ErrorNote testId="text-room-full">This lobby is full. Ask the host to remove a computer player or wait for an available seat.</ErrorNote>
           </div>
         ) : (
           <form onSubmit={submit} className="mt-8 rounded-2xl bg-card sticker p-5 max-w-md" data-testid="form-join">

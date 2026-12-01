@@ -18,6 +18,8 @@ export function WinnerPanel({ room, winner, act, busy, onLeave }: Props) {
   const joined = room.players.some((p) => p.id === room.meId);
   const c = winner ? colorOf(winner.color) : colorOf('gold');
   const youWon = !!winner && winner.id === room.meId;
+  const wonByHeaven = !!winner && (piecesHome(winner.pieces, room.trackLength) === 4 ||
+    room.events.some(e => e.kind === 'win' && e.actorId === winner.id));
   const standings = [...room.players].sort((a, b) => piecesHome(b.pieces, room.trackLength) - piecesHome(a.pieces, room.trackLength));
 
   return (
@@ -29,7 +31,7 @@ export function WinnerPanel({ room, winner, act, busy, onLeave }: Props) {
       data-testid="panel-winner"
     >
       <div className="px-5 pt-5 pb-4 relative" style={{ background: c.fill, color: c.ink }}>
-        <p className="font-mono text-[11px] uppercase tracking-[0.22em] opacity-80">All four home</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.22em] opacity-80">{wonByHeaven ? 'All four home' : winner ? 'Won by forfeit' : 'Table closed'}</p>
         <h2 className="font-display text-4xl leading-none mt-1" data-testid="text-winner">
           {youWon ? 'You win!' : winner ? `${winner.name} wins!` : 'Game over'}
         </h2>

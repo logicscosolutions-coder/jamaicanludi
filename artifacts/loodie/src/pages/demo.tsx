@@ -8,8 +8,9 @@ import { GameView } from '@/components/room/game-view';
 import { errorMessage } from '@/lib/game';
 import { isMomentKind } from '@/lib/game-moments';
 import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
+import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
 
-const HUMAN = 'demo-human';
+const HUMAN = PRACTICE_HUMAN;
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 const BOT_CORNERS = ['Trinidad', 'Ghana', 'Brazil', 'Montego Bay', 'Japan', 'Nigeria', 'Canada', 'Haiti', 'Portland'];
 const SIZES = [4, 6, 10] as const;
@@ -40,14 +41,31 @@ const guestFor = (game: Game) => {
 export default function DemoPage() {
   const [, navigate] = useLocation();
   const [initialEffect] = useState(() => { const v = new URLSearchParams(window.location.search).get('effect'); return isMomentKind(v) ? v : undefined; });
-  const [size, setSize] = useState<number>(4);
-  const [game, setGame] = useState<Game>(() => buildGame(4, ''));
+  const [boot] = useState(() => {
+    const saved = readPractice();
+    return { saved, auto: saved.kind === 'saved' && new URLSearchParams(window.location.search).get('continue') === '1' };
+  });
+  const [size, setSize] = useState<number>(boot.auto && boot.saved.kind === 'saved' ? boot.saved.game.players.length : 4);
+  const [game, setGame] = useState<Game>(() => boot.auto && boot.saved.kind === 'saved' ? boot.saved.game : buildGame(4, ''));
+  const [choice, setChoice] = useState(!boot.auto && boot.saved.kind !== 'none');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(boot.saved.kind === 'saved');
   const [error, setError] = useState<string | null>(null);
   const [guide, setGuide] = useState<GuideStage | null>(null);
   const guideRef = useRef(guide);
   guideRef.current = guide;
   const gameRef = useRef(game);
   gameRef.current = game;
+  const persist = useCallback((next: Game): Game | null => {
+    try {
+      const paused = savePractice(next);
+      setSaved(true); setSaveError(null);
+      return paused;
+    } catch {
+      setSaveError('Practice could not be saved. Browser storage may be full or blocked. Your last successful save was not replaced; keep this page open to avoid losing newer moves.');
+      return null;
+    }
+  }, []);
 
   useEffect(() => {
     document.title = 'Practice table | Jamaican Ludi';
@@ -58,6 +76,7 @@ export default function DemoPage() {
   const step = useCallback((guest: string, action: ActionInput): Game | null => {
     try {
       const next = applyAction(structuredClone(gameRef.current), guest, action);
+      if (!guideRef.current) persist(next);
       gameRef.current = next;
       setGame(next);
       return next;
@@ -65,7 +84,7 @@ export default function DemoPage() {
       setError(errorMessage(err));
       return null;
     }
-  }, []);
+  }, [persist]);
 
   const room: Room = useMemo(() => guide ? guideRoom(game, HUMAN, guide) : publicGame(game, HUMAN), [game, guide]);
 
@@ -90,7 +109,7 @@ export default function DemoPage() {
 
   // Computer turns: one roll or one move per tick, timer always cleaned up.
   useEffect(() => {
-    if (guide || game.status !== 'playing' || game.paused) return;
+    if (choice || guide || game.status !== 'playing' || game.paused) return;
     const guest = guestFor(game);
     if (!guest || guest === HUMAN) return;
     const t = window.setTimeout(() => {
@@ -101,32 +120,55 @@ export default function DemoPage() {
       if (!moves.length) return;
       const best = [...moves].sort((a, b) => b.destination - a.destination || b.dice.length - a.dice.length)[0];
       step(guest, { type: 'move', piece: best.piece, dice: best.dice });
-    }, BOT_DELAY);
+    }, game.cpuNextActionAt == null ? BOT_DELAY : Math.max(0, game.cpuNextActionAt - Date.now()));
     return () => window.clearTimeout(t);
-  }, [game, step, guide]);
+  }, [game, step, guide, choice]);
 
   // Solo only: hiding the tab pauses practice; it stays paused until the user taps Resume.
   useEffect(() => {
     const onVis = () => {
       const g = gameRef.current;
-      if (document.hidden && g.status === 'playing' && !g.paused) step(HUMAN, { type: 'pause' });
+      if (!choice && document.hidden && g.status === 'playing' && !g.paused) step(HUMAN, { type: 'pause' });
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [step]);
+  }, [step, choice]);
 
   const restart = (players = size) => {
+    if (!window.confirm('Start over and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.')) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const next = buildGame(players, corner);
+    if (!persist(next)) return;
     gameRef.current = next;
     guideRef.current = null;
     setGuide(null);
     setSize(players);
     setError(null);
     setGame(next);
+    setChoice(false);
+  };
+
+  const continuePractice = () => {
+    const result = readPractice();
+    if (result.kind !== 'saved') { setSaveError(result.kind === 'none' ? 'No saved practice was found.' : result.message); guideRef.current = null; setGuide(null); setChoice(true); return; }
+    gameRef.current = result.game; guideRef.current = null;
+    setGame(result.game); setSize(result.game.players.length); setGuide(null); setChoice(false); setError(null);
+  };
+  const saveReturn = () => {
+    if (guideRef.current) { navigate('/'); return; }
+    const paused = persist(gameRef.current);
+    if (!paused) {
+      if (gameRef.current.status === 'playing' && !gameRef.current.paused) {
+        const held = applyAction(structuredClone(gameRef.current), HUMAN, { type: 'pause' });
+        gameRef.current = held; setGame(held);
+      }
+      return;
+    }
+    gameRef.current = paused; setGame(paused); navigate('/');
   };
 
   const startGuide = () => {
+    if (!guideRef.current && !choice && !persist(gameRef.current)) return;
     const next = guidePosition(buildGame(4, ''), 'roll');
     gameRef.current = next;
     guideRef.current = 'roll';
@@ -134,6 +176,7 @@ export default function DemoPage() {
     setGuide('roll');
     setGame(next);
     setError(null);
+    setChoice(false);
   };
   const lesson = guide ? GUIDE[guide] : null;
   const nextLesson = () => {
@@ -153,7 +196,7 @@ export default function DemoPage() {
     <div className="w-full max-w-sm rounded-2xl bg-card sticker p-6 text-center" data-testid="panel-demo-finished">
       <span className="mx-auto grid place-items-center w-12 h-12 rounded-2xl bg-[#f2bd54] text-[#163b30]"><Trophy className="w-6 h-6" aria-hidden="true" /></span>
       <h2 className="font-display text-3xl mt-3">{youWon ? 'You took the table.' : `${winner?.name ?? 'Someone'} won this one.`}</h2>
-      <p className="mt-2 text-sm text-foreground/65">That was a practice game. Nothing was saved.</p>
+      <p className="mt-2 text-sm text-foreground/65">That was a practice game. {saveError ? 'The latest result could not be saved.' : saved ? 'Your result is saved on this browser.' : 'Use Save & return to keep the result.'}</p>
       <div className="mt-5 grid gap-2">
         <button type="button" onClick={() => restart()} className="jm-submit" data-testid="button-demo-again"><RotateCcw size={16} aria-hidden="true" /> Reset practice table</button>
         <Link href="/" className="jm-ghost justify-center py-3" data-testid="link-demo-real">
@@ -165,21 +208,36 @@ export default function DemoPage() {
 
   return (
     <div className="min-h-[100dvh]">
-      <SiteHeader right={<Link href="/" className="jm-ghost" aria-label="Back to real rooms" data-testid="link-back-rooms"><ArrowLeft size={14} aria-hidden="true" /><span className="hidden sm:inline">Real rooms</span></Link>} />
+      <SiteHeader right={<button className="jm-ghost" onClick={choice ? () => navigate('/') : saveReturn} data-testid="button-save-practice"><ArrowLeft size={14} aria-hidden="true" />{choice ? 'Home' : guide ? 'Return home' : 'Save & return'}</button>} />
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
+        {saveError && <p className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" role="alert" data-testid="text-save-error">{saveError}</p>}
+        {choice ? <section className="jm-demo-banner mt-4" data-testid="panel-restore-practice">
+          <h1 className="font-display text-2xl">Return to practice</h1>
+          <p>{boot.saved.kind === 'saved' ? 'Your saved positions, remaining dice and turn are waiting on this browser. Continue paused, then tap Resume when ready.' : boot.saved.kind === 'invalid' || boot.saved.kind === 'error' ? boot.saved.message : 'Choose how to continue. Existing saves are never replaced without your choice.'}</p>
+          <div className="flex flex-wrap gap-2">
+            {readPractice().kind === 'saved' && <button className="jm-ghost" onClick={continuePractice} data-testid="button-continue-practice">Continue saved practice</button>}
+            <button className="jm-ghost" onClick={() => restart(4)} data-testid="button-new-practice">Start over / replace save</button>
+            <button className="jm-ghost" onClick={startGuide}>Learn without changing saved practice</button>
+            {boot.saved.kind === 'error' && <button className="jm-ghost" onClick={() => {
+              const temporary = buildGame(4, ''); gameRef.current = temporary; guideRef.current = null;
+              setGame(temporary); setGuide(null); setSize(4); setChoice(false);
+              setSaveError('Playing without reliable storage. Keep this page open; moves may not be saved.');
+            }}>Play without saving</button>}
+          </div>
+        </section> : <>
         <div className="jm-demo-banner" data-testid="banner-demo">
           <p>
-            <strong>{guide ? 'Guided practice.' : 'Solo practice.'}</strong> {guide ? 'Fixed dice and example positions. Only this browser is affected; no online room.' : 'Two pieces start on the track; two stay in base. Play against computers with real game rules and random dice. No online room; reload to start fresh.'} Leaving the tab pauses practice until you tap Resume.
+            <strong>{guide ? 'Guided practice.' : 'Solo practice.'}</strong> {guide ? 'Fixed dice and example positions. Your ordinary save stays separate; lessons are not saved.' : 'Random dice and computers. Moves are saved only on this browser, not in the cloud. Returning waits paused for Resume.'} Leaving the tab pauses practice until you tap Resume.
           </p>
           {!guide && <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-start-guide">New to Ludi? Learn to play</button>}
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
-              <button key={n} type="button" aria-pressed={size === n} onClick={() => restart(n)} data-testid={`button-demo-size-${n}`}>
+                <button key={n} type="button" disabled={!!guide} aria-pressed={size === n} onClick={() => { if (n !== size) restart(n); }} data-testid={`button-demo-size-${n}`}>
                 {n === 4 ? 'Classic 4' : `Expanded ${n}`}
               </button>
             ))}
           </div>
-          <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>
+          {!guide && <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>}
         </div>
         <GameView
           key={`${size}-${guide ?? 'practice'}`}
@@ -187,10 +245,10 @@ export default function DemoPage() {
           act={act}
           busy={false}
           error={error}
-          onLeave={() => navigate('/')}
+          onLeave={saveReturn}
           stale={false}
           finishedPanel={finishedPanel}
-          leaveLabel="Leave practice"
+          leaveLabel={guide ? 'Return home (guide not saved)' : 'Save & return'}
           allowMomentPreview
           initialMomentPreview={initialEffect}
           rollNote="Practice table: computer players take one roll or move at a time."
@@ -204,12 +262,13 @@ export default function DemoPage() {
               </div>
               <div className="flex flex-wrap gap-3 mt-2">
                 {lesson.next && <button type="button" className="jm-ghost" onClick={nextLesson} data-testid="button-guide-next">Next lesson</button>}
-                <button type="button" className="jm-ghost" onClick={() => restart()} data-testid="button-skip-guide">{guide === 'complete' ? 'Start ordinary practice' : 'Skip to ordinary practice'}</button>
+                <button type="button" className="jm-ghost" onClick={continuePractice} data-testid="button-skip-guide">Return to saved practice</button>
                 <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-restart-guide">Restart guide</button>
               </div>
             </div>
           ) : undefined}
         />
+        </>}
       </main>
     </div>
   );

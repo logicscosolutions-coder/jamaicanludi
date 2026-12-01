@@ -11,6 +11,8 @@ import { GameView } from '@/components/room/game-view';
 import { errorMessage, errorStatus } from '@/lib/game';
 import { useCpuTurns } from '@/hooks/use-cpu-turns';
 import { newestRoom } from '@/lib/room-time';
+import { rememberRoom, forgetRoom } from '@/lib/saved-games';
+import { ReturnControls } from '@/components/room/return-controls';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -22,8 +24,16 @@ export default function RoomPage() {
   } });
   const action = useRoomAction();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [storageError, setStorageError] = useState<string | null>(null);
   const cpuError = useCpuTurns(code, roomQ.data);
   const mutateRef = action.mutateAsync;
+  const room = roomQ.data;
+  const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId);
+  useEffect(() => {
+    if (!joined) return;
+    try { rememberRoom(code); setStorageError(null); }
+    catch { setStorageError(`Could not remember room ${code} on this browser. Keep the code/link yourself; the online game is still saved on the server.`); }
+  }, [code, joined]);
 
   useEffect(() => {
     document.title = `Room ${code} | Jamaican Ludi`;
@@ -49,14 +59,20 @@ export default function RoomPage() {
   );
 
   const leave = async () => {
+    if (!window.confirm('Permanently leave this table? You forfeit this seat and your pieces. During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.')) return;
     const r = await act({ type: 'leave' });
     if (r) {
+      try { forgetRoom(code); }
+      catch { setStorageError('You permanently left, but this browser could not remove the shortcut. It no longer grants access; remove it from Home when storage is available.'); return; }
       qc.removeQueries({ queryKey: getGetRoomQueryKey(code) });
       navigate('/');
     }
   };
 
-  const room = roomQ.data;
+  const returnHome = () => {
+    try { rememberRoom(code); setStorageError(null); navigate('/'); }
+    catch { setStorageError(`Could not save the shortcut for ${code}. Your online seat and game remain on the server. Keep the code, then use Home if you want to return without a shortcut.`); }
+  };
 
   if (roomQ.isLoading) return <RoomSkeleton />;
 
@@ -92,7 +108,10 @@ export default function RoomPage() {
     );
   }
 
-  const joined = !!room.meId && room.players.some((p) => p.id === room.meId);
+  const tools = <>
+    {storageError && <p role="alert" className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="text-room-storage-error">{storageError} <Link href="/" className="underline">Home</Link></p>}
+    <ReturnControls room={room} busy={action.isPending || roomQ.isError} act={act} onReturn={returnHome} />
+  </>;
 
   if (room.status === 'lobby') {
     if (!joined) {
@@ -104,6 +123,7 @@ export default function RoomPage() {
     }
     return (
       <Shell>
+        {tools}
         <Lobby room={room} act={act} busy={action.isPending} error={actionError} onLeave={leave} />
       </Shell>
     );
@@ -111,6 +131,10 @@ export default function RoomPage() {
 
   return (
     <Shell>
+      {tools}
+      {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-invite-started">
+        {room.status === 'finished' ? 'This game has finished.' : 'This game is already underway.'} New or departed guests can watch, but must wait for the host’s next lobby to join. Your guest cookie, not a name or invite link, identifies an existing seat.
+      </p>}
       <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError} />
     </Shell>
   );

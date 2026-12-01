@@ -1,10 +1,10 @@
-import { Bot, Timer, Copy, Crown, Link2, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
+import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
-import { useToast } from '@/hooks/use-toast';
 import { colorOf } from '@/lib/game';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
+import { ShareInvite } from '@/components/room/share-invite';
 
 interface Props {
   room: Room;
@@ -14,13 +14,7 @@ interface Props {
   onLeave: () => void;
 }
 
-export function inviteUrl(code: string) {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-  return `${window.location.origin}${base}/room/${code}`;
-}
-
 export function Lobby({ room, act, busy, error, onLeave }: Props) {
-  const { toast } = useToast();
   const isHost = room.meId === room.hostId;
   const canStart = room.players.length >= 2;
   const cpuCount = room.players.filter(p => p.isCpu).length;
@@ -28,14 +22,6 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
   const opensSeat = room.players.length >= room.capacity;
   const expanded = room.capacity > 4 || room.players.length > 4;
 
-  const copy = async (text: string, what: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({ title: `${what} copied`, description: text });
-    } catch {
-      toast({ title: 'Could not copy', description: text, variant: 'destructive' });
-    }
-  };
 
   return (
     <div className="grid lg:grid-cols-[1fr_420px] gap-8 lg:gap-12 pt-4 lg:pt-8 items-start">
@@ -57,17 +43,7 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
               {room.code}
             </span>
           </div>
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            <button onClick={() => copy(room.code, 'Room code')} className="btn-press inline-flex items-center justify-center gap-2 rounded-lg bg-[#f6e9c9]/10 hover:bg-[#f6e9c9]/20 py-2.5 text-sm font-bold" data-testid="button-copy-code">
-              <Copy className="w-4 h-4" /> Copy code
-            </button>
-            <button onClick={() => copy(inviteUrl(room.code), 'Invite link')} className="btn-press inline-flex items-center justify-center gap-2 rounded-lg bg-[#f6c218] text-[#1a1410] py-2.5 text-sm font-bold" data-testid="button-copy-link">
-              <Link2 className="w-4 h-4" /> Copy invite link
-            </button>
-          </div>
-          <p className="mt-3 font-mono text-[11px] break-all text-[#f6e9c9]/50" data-testid="text-invite-url">
-            {inviteUrl(room.code)}
-          </p>
+          <div className="mt-3"><ShareInvite code={room.code} /></div>
         </div>
 
         <div className="rounded-2xl bg-card sticker p-5">
