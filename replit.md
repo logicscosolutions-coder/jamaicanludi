@@ -12,6 +12,7 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 - `pnpm --filter @workspace/ludi-engine test` — check shared game rules and corner-name permissions
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Optional accounts use Replit-managed `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `VITE_CLERK_PUBLISHABLE_KEY`, provisioned through the Clerk integration. Web requests use same-origin cookies, not bearer-token injection.
 
 ## Stack
 
@@ -32,7 +33,9 @@ Jamaican Ludi for 2–10 friends, with private rooms joined by code or invite li
 
 ## Architecture decisions
 
-- No account signup is required. A server-generated, HTTP-only guest cookie grants access to a participant seat. Only its hash is stored in room state; never expose membership hashes to clients.
+- No account signup is required. A server-generated, HTTP-only guest cookie grants access to a participant seat. Only its hash is stored in room state; never expose membership hashes to clients. Optional Clerk accounts provide private cross-device records. Account-linked seats require both that original guest cookie and the owning signed-in account to act; an account or invitation never silently recovers a seat.
+- Freeze account attribution when an online round starts, in the same row-locked transaction as the room state. Record earned places immediately and update that same ledger row when the table finishes. Every rematch has a fresh round identity. Keep account bindings and records outside public room state; never credit local practice, previews, old anonymous games, mid-round sign-ins, automatic last-place assignments or forfeit wins as normal wins. Colour preference remains browser-local.
+- `node lib/db/scripts/migrate-records.mjs` applies the additive, idempotent records schema without prompts; the post-merge script runs it after dependency installation.
 - Persist every room action under a database row lock so simultaneous players cannot overwrite each other.
 - Poll room state for cross-device freshness; all dice and legal moves are calculated on the server.
 - Optional CPUs use the same authoritative rules as humans. Seated clients request CPU ticks; persisted deadlines and row locks allow only one paced CPU action across multiple clients. CPU identities and deadlines stay private, and hosts must always be human.
@@ -62,6 +65,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user approved this direction and wants a more user-friendly game, with the choice to add computers/CPUs when fewer than four players are present. Computers must remain optional.
 - Back home, the user calls sending an opponent's piece back to base a "kill" and reaching the Jamaican flag "Heaven"; they want Kill, Block, and Heaven moments to feel epic without obstructing play.
 - The user chose optional timer and pause: casual games stay untimed by default; the host may enable 60-second turns before starting and Pause/Resume the whole table. Solo practice pauses when backgrounded and waits for Resume; one player switching apps must never automatically pause multiplayer.
+- Player feedback is optional and goes to a private owner-only inbox, not public ratings.
 - The user corrected the Heaven rule: "it doesnt need a partner to enter into heaven it just need to go up the arrow block and no stop on a complete cycle." This overrides the entrance-block condition in the uploaded rules and earlier confirmation. "Born one block up" still means the next square along the track, rotated consistently for each colour.
 
 - The user supplied Jamaican Ludi rules and real board photos, preserved under `.local/conversation-workspace/files/attached_assets/`.

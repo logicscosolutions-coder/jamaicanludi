@@ -11,6 +11,35 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /me/record:
+    get:
+      operationId: getMyRecord
+      summary: Private verified online results for the current account
+      responses:
+        "200":
+          description: Account record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerRecord" }
+        "401":
+          description: Sign in required
+  /rooms/{code}/account:
+    post:
+      operationId: linkRoomAccount
+      summary: Explicitly link your existing lobby seat to your authenticated account
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SeatAccountInput" }
+      responses:
+        "200":
+          description: Linked seat
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
   /rooms:
     post:
       operationId: createRoom
@@ -83,6 +112,54 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    SeatAccountInput:
+      type: object
+      required: [confirm]
+      additionalProperties: false
+      properties:
+        confirm: { type: boolean, enum: [true] }
+    RecordSummary:
+      type: object
+      required: [matchesPlayed, normalWins, podiumFinishes, completedFinishes, forfeitWins, unfinishedMatches]
+      properties:
+        matchesPlayed: { type: integer }
+        normalWins: { type: integer }
+        podiumFinishes: { type: integer, description: All four pieces home in the top three }
+        completedFinishes: { type: integer, description: All four pieces home, any place }
+        forfeitWins: { type: integer }
+        unfinishedMatches: { type: integer }
+    RecordAchievement:
+      type: object
+      required: [id, title, description, progress, target, earnedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        progress: { type: integer }
+        target: { type: integer }
+        earnedAt: { type: ["string", "null"] }
+    PersonalResult:
+      type: object
+      required: [roundId, roomCode, startedAt, securedAt, playerCount, hasCpu, tableFinished, place, finishKind, displayName, color]
+      properties:
+        roundId: { type: string }
+        roomCode: { type: string }
+        startedAt: { type: string }
+        securedAt: { type: ["string", "null"] }
+        playerCount: { type: integer }
+        hasCpu: { type: boolean }
+        tableFinished: { type: boolean }
+        place: { type: ["integer", "null"] }
+        finishKind: { type: string, enum: [home, forfeit-win, last, forfeited, unfinished] }
+        displayName: { type: string }
+        color: { type: string }
+    PlayerRecord:
+      type: object
+      required: [summary, achievements, recentResults]
+      properties:
+        summary: { $ref: "#/components/schemas/RecordSummary" }
+        achievements: { type: array, items: { $ref: "#/components/schemas/RecordAchievement" } }
+        recentResults: { type: array, items: { $ref: "#/components/schemas/PersonalResult" } }
     PlayerInput:
       type: object
       required: [name]
@@ -190,6 +267,10 @@ components:
         pausedRemainingMs: { type: ["integer", "null"], minimum: 0 }
         serverNow: { type: integer, minimum: 0 }
         revision: { type: integer, minimum: 0 }
+        recordingStatus:
+          type: string
+          enum: [signed_out, guest, linked, recording, next_round, different_account]
+          description: Viewer-specific record eligibility. No account identifiers are exposed.
     HealthStatus:
       type: object
       properties:

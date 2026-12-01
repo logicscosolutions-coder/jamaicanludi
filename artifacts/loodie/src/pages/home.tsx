@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, CircleDot, Dices, Loader2, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,7 +14,7 @@ import { useColorPreference } from '@/hooks/use-color-preference';
 
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 
-export default function Home() {
+export default function Home({ hub }: { hub?: ReactNode } = {}) {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const createRoom = useCreateRoom();
@@ -80,6 +80,7 @@ export default function Home() {
           <p className="jm-eyebrow">Roll in together</p>
           <h1 className="jm-title">Good times.<span>Good company.</span></h1>
           <p className="jm-deck">Pull up a seat for a round of Ludi. Make a private room, share the code, and let the family talk get lively.</p>
+          {hub}
           <Link href="/demo" className="jm-try" data-testid="link-try-demo">
             <span className="jm-try-icon" aria-hidden="true"><Dices size={18} /></span>
             <span className="jm-try-copy"><strong>Try gameplay solo</strong><span>Practice table against three computer players. No room needed.</span></span>

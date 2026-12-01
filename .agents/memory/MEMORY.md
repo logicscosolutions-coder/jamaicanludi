@@ -4,3 +4,4 @@
 - [Opening rule](opening-rule.md) — the first player to throw a six / born first starts, not the highest opening roll.
 - [Player limit](player-limit.md) — the user reduced the maximum from ten players to six; this supersedes the original expanded-board scope.
 - [Colour preference scope](color-preference-scope.md) — browser-local convenience for new tables, not online identity or permission to change existing seats.
+- [Runtime dependency validation](runtime-dependency-validation.md) — catalog upgrades can leave stale Vite prebundles despite a restart; build/type success alone is insufficient.

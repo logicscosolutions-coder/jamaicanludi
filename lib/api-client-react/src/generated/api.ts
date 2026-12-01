@@ -28,8 +28,10 @@ import type {
   ActionInput,
   HealthStatus,
   PlayerInput,
+  PlayerRecord,
   Room,
-  RoomInput
+  RoomInput,
+  SeatAccountInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -58,6 +60,196 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetMyRecordUrl = () => {
+
+
+
+
+  return `/api/me/record`
+}
+
+/**
+ * @summary Private verified online results for the current account
+ */
+export const getMyRecord = async ( options?: Parameters<typeof customFetch>[1]): Promise<PlayerRecord> => {
+
+  return customFetch<PlayerRecord>(getGetMyRecordUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyRecordQueryKey = () => {
+    return [
+    `/api/me/record`
+    ] as const;
+    }
+
+
+export const getGetMyRecordQueryOptions = <TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyRecordQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRecord>>> = ({ signal }) => getMyRecord({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyRecordQueryResult = NonNullable<Awaited<ReturnType<typeof getMyRecord>>>
+export type GetMyRecordQueryError = ErrorType<void>
+
+
+export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyRecord>>,
+          TError,
+          Awaited<ReturnType<typeof getMyRecord>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyRecord>>,
+          TError,
+          Awaited<ReturnType<typeof getMyRecord>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Private verified online results for the current account
+ */
+
+export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyRecordQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLinkRoomAccountUrl = (code: string,) => {
+
+
+
+
+  return `/api/rooms/${code}/account`
+}
+
+/**
+ * @summary Explicitly link your existing lobby seat to your authenticated account
+ */
+export const linkRoomAccount = async (code: string,
+    seatAccountInput: SeatAccountInput, options?: Parameters<typeof customFetch>[1]): Promise<Room> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Room>(getLinkRoomAccountUrl(code),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(seatAccountInput)
+  }
+);}
+
+
+
+
+
+export const getLinkRoomAccountMutationKey = () => ['linkRoomAccount'] as const;
+
+export const getLinkRoomAccountMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext> => {
+
+const mutationKey = getLinkRoomAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkRoomAccount>>, LinkRoomAccountMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  linkRoomAccount(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkRoomAccountMutationResult = NonNullable<Awaited<ReturnType<typeof linkRoomAccount>>>
+    export type LinkRoomAccountMutationBody = BodyType<SeatAccountInput>
+    export type LinkRoomAccountMutationError = ErrorType<unknown>
+    export type LinkRoomAccountMutationVariables = {code: string;data: BodyType<SeatAccountInput>}
+
+    /**
+ * @summary Explicitly link your existing lobby seat to your authenticated account
+ */
+export const useLinkRoomAccount = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkRoomAccount>>,
+        TError,
+        LinkRoomAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLinkRoomAccountMutationOptions(options), queryClient);
+    }
 
 export const getCreateRoomUrl = () => {
 

@@ -2,11 +2,14 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { randomBytes, createHash } from "node:crypto";
 import { db, roomsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { getAuth } from "@clerk/express";
 import {
   CreateRoomBody, JoinRoomBody, RoomActionBody, GetRoomResponse,
-  GetRoomParams,
+  GetRoomParams, LinkRoomAccountBody,
 } from "@workspace/api-zod";
-import { applyAction, committedCompletions, createGame, GameError, join, publicGame, type Game } from "../lib/game";
+import { applyAction, createGame, GameError, join, type Game } from "../lib/game";
+import { linkSeat, roomView } from "../lib/records";
+import { mutateRoom as mutate } from "../lib/room-store";
 
 const router: IRouter = Router();
 function guest(req: Request, res: Response) {
@@ -20,28 +23,18 @@ function guest(req: Request, res: Response) {
   }
   return createHash("sha256").update(id).digest("hex");
 }
-// Mutations are serialized by row locks so simultaneous clients cannot overwrite turns.
-async function mutate(code: string, update: (game: Game) => Game) {
-  return db.transaction(async tx => {
-    const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, code)).for("update");
-    if (!record) throw new GameError("Room not found. Check your invite code.", 404);
-    const previousRevision = (record.state as Game).revision ?? 0;
-    const before = JSON.stringify(record.state);
-    const game = update(record.state as Game);
-    if (JSON.stringify(game) === before) return { game, completionEvents: [] };
-    const completionEvents = committedCompletions(JSON.parse(before) as Game, game, "online");
-    game.revision = previousRevision + 1;
-    await tx.update(roomsTable).set({ state: game, updatedAt: new Date() }).where(eq(roomsTable.code, code));
-    // The transaction's one response owns these receipts. Never save them in
-    // state: polls, retries, other tabs and future joins cannot replay them.
-    return { game, completionEvents };
-  });
-}
-router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); res.vary("Cookie"); next(); });
 // Browser-origin checks protect guest room actions without requiring account signup.
 router.use("/rooms", (req, res, next) => {
   if (req.method !== "GET" && req.get("sec-fetch-site") === "cross-site") {
     res.status(403).json({ error: "Please open the game to perform this action." }); return;
+  }
+  const origin = req.get("origin");
+  if (req.method !== "GET" && origin) {
+    const hosts = [req.get("host"), req.get("x-forwarded-host")?.split(",")[0]?.trim()];
+    let valid = false;
+    try { valid = hosts.includes(new URL(origin).host); } catch { /* Invalid origins fail closed. */ }
+    if (!valid) { res.status(403).json({ error: "Please submit game actions from this app." }); return; }
   }
   next();
 });
@@ -51,22 +44,28 @@ router.post("/rooms", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Enter your name and choose 2–10 players." }); return;
   }
   const identity = guest(req, res);
+  const account = getAuth(req).userId;
   let game: Game | undefined;
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from(randomBytes(6), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
     const candidate = createGame(code, body.data.name.trim(), body.data.capacity, identity, body.data.cornerName, body.data.preferredColor);
-    const records = await db.insert(roomsTable).values({ code, state: candidate }).onConflictDoNothing().returning({ code: roomsTable.code });
-    if (records.length) { game = candidate; break; }
+    const created = await db.transaction(async tx => {
+      const records = await tx.insert(roomsTable).values({ code, state: candidate }).onConflictDoNothing().returning({ code: roomsTable.code });
+      if (!records.length) return false;
+      if (account) await linkSeat(tx, candidate, identity, account);
+      return true;
+    });
+    if (created) { game = candidate; break; }
   }
   if (!game) throw new Error("Could not allocate room code.");
-  res.status(201).json(GetRoomResponse.parse(publicGame(game, identity)));
+  res.status(201).json(await roomView(game, identity, account, null));
 });
 router.get("/rooms/:code", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
   const identity = guest(req, res);
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, params.code.toUpperCase()));
   if (!record) { res.status(404).json({ error: "Room not found. Check your invite code." }); return; }
-  res.json(GetRoomResponse.parse(publicGame(record.state as Game, identity)));
+  res.json(await roomView(record.state as Game, identity, getAuth(req).userId, record.recordRoundId));
 });
 router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
@@ -75,17 +74,34 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Enter a name of 1–24 characters." }); return;
   }
   const identity = guest(req, res);
-  const { game } = await mutate(params.code.toUpperCase(), state => {
-    join(state, body.data.name.trim(), identity, body.data.cornerName, body.data.preferredColor); return state;
+  const account = getAuth(req).userId;
+  const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
+    join(state, body.data.name.trim(), identity, body.data.cornerName, body.data.preferredColor);
+    if (account && state.status === "lobby") await linkSeat(tx, state, identity, account);
+    return state;
   });
-  res.json(GetRoomResponse.parse(publicGame(game, identity)));
+  res.json(await roomView(game, identity, account, roundId));
+});
+router.post("/rooms/:code/account", async (req, res): Promise<void> => {
+  const params = GetRoomParams.parse(req.params);
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in before linking your own lobby seat." }); return; }
+  if (!LinkRoomAccountBody.safeParse(req.body).success || Object.keys(req.body ?? {}).some(k => k !== "confirm")) {
+    res.status(400).json({ error: "Confirm that you want to link your own seat. No account identifiers are accepted." }); return;
+  }
+  const identity = guest(req, res);
+  const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
+    await linkSeat(tx, state, identity, account); return state;
+  }, true);
+  res.json(await roomView(game, identity, account, roundId));
 });
 router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
   const body = RoomActionBody.safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
-  const { game, completionEvents } = await mutate(params.code.toUpperCase(), state => applyAction(state, identity, body.data));
-  res.json(GetRoomResponse.parse({ ...publicGame(game, identity), completionEvents }));
+  const account = getAuth(req).userId;
+  const { game, completionEvents, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data));
+  res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents }));
 });
 export default router;

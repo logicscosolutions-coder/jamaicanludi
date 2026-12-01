@@ -15,6 +15,7 @@ import { rememberRoom, forgetRoom } from '@/lib/saved-games';
 import { ReturnControls } from '@/components/room/return-controls';
 import { reportCompletions } from '@/lib/analytics';
 import { FixedGameColorPreference } from '@/components/color-preference';
+import { RecordingStatus } from '@/components/room/recording-status';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -114,6 +115,7 @@ export default function RoomPage() {
 
   const tools = <>
     {storageError && <p role="alert" className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="text-room-storage-error">{storageError} <Link href="/" className="underline">Home</Link></p>}
+    <RecordingStatus room={room} joined={joined} />
     <ReturnControls room={room} busy={action.isPending || roomQ.isError} act={act} onReturn={returnHome} />
   </>;
 

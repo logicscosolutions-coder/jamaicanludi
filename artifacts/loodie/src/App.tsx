@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Show } from '@clerk/react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -8,22 +9,48 @@ import Home from '@/pages/home';
 import RoomPage from '@/pages/room';
 import RulesPage from '@/pages/rules';
 import DemoPage from '@/pages/demo';
-import {
-  Route,
-  Switch,
-  useLocation,
-  Router as WouterRouter,
-} from 'wouter';
+import UserPortal from '@/pages/user-portal';
+import MyRecordPage from '@/pages/my-record';
+import { SignInPage, SignUpPage } from '@/pages/auth';
+import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
+import { basePath } from '@/components/auth/clerk-config';
+import { useAccount } from '@/hooks/use-account';
+import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import '@/account.css';
 
 const queryClient = new QueryClient();
 
+/** Public landing for guests (also while auth loads or is unavailable); signed-in players go to their hub. */
+function HomeRedirect() {
+  const account = useAccount();
+  if (account.kind === 'signed-in') return <Redirect to="/user-portal" />;
+  return <Home />;
+}
+
+function UserPortalRoute() {
+  const account = useAccount();
+  if (account.kind === 'loading' || account.kind === 'unavailable') {
+    return <Home hub={<p role="status" className="ac-deck">{account.kind === 'loading'
+      ? 'Checking your account. Guest rooms and practice remain available.'
+      : 'Accounts are not reachable right now. You can still play as a guest.'}</p>} />;
+  }
+  return (
+    <>
+      <Show when="signed-in"><UserPortal /></Show>
+      <Show when="signed-out"><Redirect to="/" /></Show>
+    </>
+  );
+}
+
 function Router() {
   return (
-    // Keep a shared shell (sidebar, navbar) outside the boundary so it
-    // survives a page crash.
     <RoutedErrorBoundary>
       <Switch>
-        <Route path="/" component={Home} />
+        <Route path="/" component={HomeRedirect} />
+        <Route path="/user-portal" component={UserPortalRoute} />
+        <Route path="/my-record" component={MyRecordPage} />
+        <Route path="/sign-in/*?" component={SignInPage} />
+        <Route path="/sign-up/*?" component={SignUpPage} />
         <Route path="/room/:code" component={RoomPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/demo" component={DemoPage} />
@@ -42,8 +69,10 @@ function App() {
   return (
     <div className="jl-modern"><QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
+        <WouterRouter base={basePath}>
+          <ClerkProviderWithRoutes>
+            <Router />
+          </ClerkProviderWithRoutes>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

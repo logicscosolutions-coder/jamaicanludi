@@ -5,6 +5,64 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface SeatAccountInput {
+  confirm: true;
+}
+
+export interface RecordSummary {
+  matchesPlayed: number;
+  normalWins: number;
+  /** All four pieces home in the top three */
+  podiumFinishes: number;
+  /** All four pieces home */
+  completedFinishes: number;
+  forfeitWins: number;
+  unfinishedMatches: number;
+}
+
+export interface RecordAchievement {
+  id: string;
+  title: string;
+  description: string;
+  progress: number;
+  target: number;
+  /** @nullable */
+  earnedAt: string | null;
+}
+
+export type PersonalResultFinishKind = typeof PersonalResultFinishKind[keyof typeof PersonalResultFinishKind];
+
+
+export const PersonalResultFinishKind = {
+  home: 'home',
+  'forfeit-win': 'forfeit-win',
+  last: 'last',
+  forfeited: 'forfeited',
+  unfinished: 'unfinished',
+} as const;
+
+export interface PersonalResult {
+  roundId: string;
+  roomCode: string;
+  startedAt: string;
+  /** @nullable */
+  securedAt: string | null;
+  playerCount: number;
+  hasCpu: boolean;
+  tableFinished: boolean;
+  /** @nullable */
+  place: number | null;
+  finishKind: PersonalResultFinishKind;
+  displayName: string;
+  color: string;
+}
+
+export interface PlayerRecord {
+  summary: RecordSummary;
+  achievements: RecordAchievement[];
+  recentResults: PersonalResult[];
+}
+
 /**
  * Optional hint for a newly allocated human seat only. Honoured atomically when allowed by the table palette and unoccupied; otherwise normal assignment is retained. Never changes an existing seat, another participant, or a running game. The preference itself is not stored in room state.
  */
@@ -226,6 +284,21 @@ export const RoomTurnSeconds = {
   NUMBER_60: 60,
 } as const;
 
+/**
+ * Viewer-specific record eligibility. No account identifiers are exposed.
+ */
+export type RoomRecordingStatus = typeof RoomRecordingStatus[keyof typeof RoomRecordingStatus];
+
+
+export const RoomRecordingStatus = {
+  signed_out: 'signed_out',
+  guest: 'guest',
+  linked: 'linked',
+  recording: 'recording',
+  next_round: 'next_round',
+  different_account: 'different_account',
+} as const;
+
 export interface Room {
   code: string;
   capacity: number;
@@ -271,6 +344,8 @@ export interface Room {
   serverNow?: number;
   /** @minimum 0 */
   revision?: number;
+  /** Viewer-specific record eligibility. No account identifiers are exposed. */
+  recordingStatus?: RoomRecordingStatus;
 }
 
 export interface HealthStatus {

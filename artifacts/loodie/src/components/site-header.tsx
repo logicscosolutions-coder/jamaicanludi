@@ -1,6 +1,7 @@
 import { Link } from 'wouter';
 import { BookOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { AccountNav } from '@/components/auth/account-nav';
 
 export function Wordmark({ small }: { small?: boolean }) {
   return (
@@ -19,7 +20,7 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
           </span>
           <Wordmark small />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="jm-nav-actions flex items-center gap-2">
           {right}
           <Link
             href="/rules"
@@ -28,8 +29,9 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
             title="Game rules"
             data-testid="link-rules"
           >
-            <BookOpen className="w-4 h-4" /><span className={right ? 'hidden sm:inline' : undefined}>Rules</span>
+            <BookOpen className="w-4 h-4" /><span className="hidden sm:inline">Rules</span>
           </Link>
+          <AccountNav />
         </div>
     </header>
   );

@@ -8,6 +8,129 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Private verified online results for the current account
+ */
+export const GetMyRecordResponse = zod.object({
+  "summary": zod.object({
+  "matchesPlayed": zod.int(),
+  "normalWins": zod.int(),
+  "podiumFinishes": zod.int().describe('All four pieces home in the top three'),
+  "completedFinishes": zod.int().describe('All four pieces home'),
+  "forfeitWins": zod.int(),
+  "unfinishedMatches": zod.int()
+}),
+  "achievements": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "progress": zod.int(),
+  "target": zod.int(),
+  "earnedAt": zod.string().nullable()
+})),
+  "recentResults": zod.array(zod.object({
+  "roundId": zod.string(),
+  "roomCode": zod.string(),
+  "startedAt": zod.string(),
+  "securedAt": zod.string().nullable(),
+  "playerCount": zod.int(),
+  "hasCpu": zod.boolean(),
+  "tableFinished": zod.boolean(),
+  "place": zod.int().nullable(),
+  "finishKind": zod.enum(['home', 'forfeit-win', 'last', 'forfeited', 'unfinished']),
+  "displayName": zod.string(),
+  "color": zod.string()
+}))
+})
+
+
+/**
+ * @summary Explicitly link your existing lobby seat to your authenticated account
+ */
+export const LinkRoomAccountParams = zod.object({
+  "code": zod.coerce.string()
+})
+
+export const LinkRoomAccountBody = zod.object({
+  "confirm": zod.literal(true)
+})
+
+export const linkRoomAccountResponsePlayersItemCornerNameMax = 24;
+
+export const linkRoomAccountResponseEventsItemPieceMin = 0;
+export const linkRoomAccountResponseEventsItemPieceMax = 3;
+
+export const linkRoomAccountResponseCompletionEventsItemPlayerCountMin = 2;
+export const linkRoomAccountResponseCompletionEventsItemPlayerCountMax = 10;
+
+export const linkRoomAccountResponseCompletionEventsMax = 2;
+
+export const linkRoomAccountResponseTurnDeadlineMin = 0;
+
+export const linkRoomAccountResponsePausedRemainingMsMin = 0;
+
+export const linkRoomAccountResponseServerNowMin = 0;
+
+export const linkRoomAccountResponseRevisionMin = 0;
+
+
+
+export const LinkRoomAccountResponse = zod.object({
+  "code": zod.string(),
+  "capacity": zod.int(),
+  "status": zod.enum(['lobby', 'playing', 'finished']),
+  "hostId": zod.string(),
+  "meId": zod.string().nullable(),
+  "players": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "cornerName": zod.string().max(linkRoomAccountResponsePlayersItemCornerNameMax).optional(),
+  "color": zod.string(),
+  "pieces": zod.array(zod.int()),
+  "homeUnlocked": zod.boolean(),
+  "isCpu": zod.boolean().optional(),
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+})),
+  "turnIndex": zod.int(),
+  "dice": zod.array(zod.int()),
+  "remainingDice": zod.array(zod.int()),
+  "legalMoves": zod.array(zod.object({
+  "piece": zod.int(),
+  "dice": zod.array(zod.int()),
+  "destination": zod.int()
+})),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "text": zod.string(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "actorId": zod.string().optional(),
+  "targetId": zod.string().optional(),
+  "piece": zod.int().min(linkRoomAccountResponseEventsItemPieceMin).max(linkRoomAccountResponseEventsItemPieceMax).optional()
+})),
+  "trackLength": zod.int(),
+  "winnerId": zod.string().nullable(),
+  "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
+  "completionEvents": zod.array(zod.object({
+  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "player_count": zod.int().min(linkRoomAccountResponseCompletionEventsItemPlayerCountMin).max(linkRoomAccountResponseCompletionEventsItemPlayerCountMax),
+  "mode": zod.enum(['practice', 'online']),
+  "has_cpu": zod.boolean(),
+  "outcome": zod.enum(['normal', 'forfeit'])
+})).max(linkRoomAccountResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
+  "extraTurn": zod.boolean(),
+  "openingRolls": zod.array(zod.int()),
+  "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
+  "turnDeadline": zod.int().min(linkRoomAccountResponseTurnDeadlineMin).nullish(),
+  "paused": zod.boolean().optional(),
+  "pausedBy": zod.string().nullish(),
+  "pausedRemainingMs": zod.int().min(linkRoomAccountResponsePausedRemainingMsMin).nullish(),
+  "serverNow": zod.int().min(linkRoomAccountResponseServerNowMin).optional(),
+  "revision": zod.int().min(linkRoomAccountResponseRevisionMin).optional(),
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+})
+
+
 export const createRoomBodyNameMax = 24;
 
 export const createRoomBodyCornerNameMax = 24;
@@ -95,7 +218,8 @@ export const CreateRoomResponse = zod.object({
   "pausedBy": zod.string().nullish(),
   "pausedRemainingMs": zod.int().min(createRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(createRoomResponseServerNowMin).optional(),
-  "revision": zod.int().min(createRoomResponseRevisionMin).optional()
+  "revision": zod.int().min(createRoomResponseRevisionMin).optional(),
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
 })
 
 
@@ -174,7 +298,8 @@ export const GetRoomResponse = zod.object({
   "pausedBy": zod.string().nullish(),
   "pausedRemainingMs": zod.int().min(getRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(getRoomResponseServerNowMin).optional(),
-  "revision": zod.int().min(getRoomResponseRevisionMin).optional()
+  "revision": zod.int().min(getRoomResponseRevisionMin).optional(),
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
 })
 
 
@@ -265,7 +390,8 @@ export const JoinRoomResponse = zod.object({
   "pausedBy": zod.string().nullish(),
   "pausedRemainingMs": zod.int().min(joinRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(joinRoomResponseServerNowMin).optional(),
-  "revision": zod.int().min(joinRoomResponseRevisionMin).optional()
+  "revision": zod.int().min(joinRoomResponseRevisionMin).optional(),
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
 })
 
 
@@ -365,7 +491,8 @@ export const RoomActionResponse = zod.object({
   "pausedBy": zod.string().nullish(),
   "pausedRemainingMs": zod.int().min(roomActionResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(roomActionResponseServerNowMin).optional(),
-  "revision": zod.int().min(roomActionResponseRevisionMin).optional()
+  "revision": zod.int().min(roomActionResponseRevisionMin).optional(),
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
 })
 
 

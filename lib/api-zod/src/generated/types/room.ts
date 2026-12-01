@@ -9,6 +9,7 @@ import type { CompletionEvent } from './completionEvent';
 import type { GameEvent } from './gameEvent';
 import type { LegalMove } from './legalMove';
 import type { Player } from './player';
+import type { RoomRecordingStatus } from './roomRecordingStatus';
 import type { RoomStatus } from './roomStatus';
 import type { RoomTurnSeconds } from './roomTurnSeconds';
 
@@ -57,4 +58,6 @@ export interface Room {
   serverNow?: number;
   /** @minimum 0 */
   revision?: number;
+  /** Viewer-specific record eligibility. No account identifiers are exposed. */
+  recordingStatus?: RoomRecordingStatus;
 }
