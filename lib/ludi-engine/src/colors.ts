@@ -15,7 +15,9 @@ export function cornerColors(capacity: number): CornerColor[] {
   return capacity > 4 ? COLORS.slice() : COLORS.slice(0, 4);
 }
 
-export function firstAvailableColor(capacity: number, players: { color: string }[]): string {
+export function firstAvailableColor(capacity: number, players: { color: string }[], preferredColor?: string): string {
+  if (preferredColor && cornerColors(capacity).some(c => c === preferredColor)
+    && !players.some(p => colorIdentity(p.color) === preferredColor)) return preferredColor;
   const color = cornerColors(capacity).find(c => !players.some(p => colorIdentity(p.color) === c));
   if (!color) throw new Error("No available corner colour.");
   return color;

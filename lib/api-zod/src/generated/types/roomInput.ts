@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PreferredColor } from './preferredColor';
 
 export interface RoomInput {
   /**
@@ -14,6 +15,7 @@ export interface RoomInput {
   name: string;
   /** @maxLength 24 */
   cornerName?: string;
+  preferredColor?: PreferredColor;
   /**
      * @minimum 2
      * @maximum 10

@@ -3,3 +3,4 @@
 - [Player records](player-records.md) — records follow accounts across devices; retain rankings and make first-place celebrations unmistakable.
 - [Opening rule](opening-rule.md) — the first player to throw a six / born first starts, not the highest opening roll.
 - [Player limit](player-limit.md) — the user reduced the maximum from ten players to six; this supersedes the original expanded-board scope.
+- [Colour preference scope](color-preference-scope.md) — browser-local convenience for new tables, not online identity or permission to change existing seats.

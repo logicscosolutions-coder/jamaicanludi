@@ -9,6 +9,8 @@ import { errorMessage } from '@/lib/game';
 import { ContinueGames } from '@/components/continue-games';
 import { playerName as rememberedName } from '@/lib/saved-games';
 import { COLORS as seatColors } from '@workspace/ludi-engine';
+import { ColorPreference } from '@/components/color-preference';
+import { useColorPreference } from '@/hooks/use-color-preference';
 
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 
@@ -17,6 +19,7 @@ export default function Home() {
   const queryClient = useQueryClient();
   const createRoom = useCreateRoom();
   const joinRoom = useJoinRoom();
+  const preference = useColorPreference();
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [name, setName] = useState(rememberedName);
   const [seats, setSeats] = useState(4);
@@ -41,11 +44,12 @@ export default function Home() {
     const code = inviteCode.trim().toUpperCase();
     if (mode === 'join' && !code) { setError('Enter the room code your friend sent.'); return; }
     const cornerName = corner.trim();
+    const preferredColor = seatColors.find(color => color === preference.color);
     try { localStorage.setItem('loodie:name', playerName); } catch { /* Optional nickname; not game progress. */ }
     try {
       const room = mode === 'create'
-        ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats, cornerName: cornerName || undefined } })
-        : await joinRoom.mutateAsync({ code, data: { name: playerName, cornerName: cornerName || undefined } });
+        ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats, cornerName: cornerName || undefined, preferredColor } })
+        : await joinRoom.mutateAsync({ code, data: { name: playerName, cornerName: cornerName || undefined, preferredColor } });
       queryClient.setQueryData(getGetRoomQueryKey(room.code), room);
       navigate(`/room/${room.code}`);
     } catch (err) {
@@ -110,6 +114,7 @@ export default function Home() {
               <span className="jm-label">Invite code</span>
               <input className="jm-control" data-testid="input-code" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="Enter room code" maxLength={12} disabled={busy} required />
             </label>}
+            <ColorPreference preference={preference} capacity={mode === 'create' ? seats : undefined} disabled={busy} />
             <button className="jm-submit" type="submit" disabled={busy} data-testid="button-submit-home">{busy ? 'Connecting…' : mode === 'create' ? 'Set up a room' : 'Get in the game'} {busy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}</button>
             <p className="jm-form-hint">Private by default. Share your invite link only with your crew.</p>
             <p className="jm-form-hint" data-testid="text-board-kind">{seats <= 4 ? 'Traditional board. Start when two or more friends are seated.' : 'Expanded board for 5–10 players. Start with two or more; the board follows the number who join.'}</p>

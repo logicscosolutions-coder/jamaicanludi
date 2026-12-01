@@ -6,10 +6,14 @@ import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, Label, PaintButton, PaintInput } from '@/components/paint';
 import { colorOf, errorMessage } from '@/lib/game';
 import { playerName } from '@/lib/saved-games';
+import { COLORS } from '@workspace/ludi-engine';
+import { ColorPreference } from '@/components/color-preference';
+import { useColorPreference } from '@/hooks/use-color-preference';
 
 export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
   const join = useJoinRoom();
+  const preference = useColorPreference();
   const [name, setName] = useState(playerName);
   const [corner, setCorner] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +27,8 @@ export function JoinForm({ room }: { room: Room }) {
     if (!n) return setError('Type a name so the table knows who you are.');
     try { localStorage.setItem('loodie:name', n); } catch { /* A nickname is optional local preference. */ }
     try {
-      const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined } });
+      const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined,
+        preferredColor: COLORS.find(color => color === preference.color) } });
       qc.setQueryData(getGetRoomQueryKey(room.code), r);
     } catch (err) {
       setError(errorMessage(err));
@@ -63,6 +68,7 @@ export function JoinForm({ room }: { room: Room }) {
               <PaintInput id="join-corner" value={corner} maxLength={24} onChange={(e) => setCorner(e.target.value)} placeholder="A country, a parish, anything" data-testid="input-join-corner" />
               <p className="mt-1 text-[11px] text-foreground/50">Shown on your corner of the board. Blank uses your name.</p>
             </div>
+            <ColorPreference preference={preference} capacity={room.capacity} room={room} disabled={join.isPending} />
             {error && (
               <div className="mt-3">
                 <ErrorNote testId="text-join-error">{error}</ErrorNote>

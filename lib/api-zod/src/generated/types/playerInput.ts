@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PreferredColor } from './preferredColor';
 
 export interface PlayerInput {
   /**
@@ -14,4 +15,5 @@ export interface PlayerInput {
   name: string;
   /** @maxLength 24 */
   cornerName?: string;
+  preferredColor?: PreferredColor;
 }

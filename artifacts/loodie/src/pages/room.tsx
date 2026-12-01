@@ -14,6 +14,7 @@ import { newestRoom } from '@/lib/room-time';
 import { rememberRoom, forgetRoom } from '@/lib/saved-games';
 import { ReturnControls } from '@/components/room/return-controls';
 import { reportCompletions } from '@/lib/analytics';
+import { FixedGameColorPreference } from '@/components/color-preference';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -135,6 +136,7 @@ export default function RoomPage() {
   return (
     <Shell>
       {tools}
+      {joined && <FixedGameColorPreference room={room} />}
       {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-invite-started">
         {room.status === 'finished' ? 'This game has finished.' : 'This game is already underway.'} New or departed guests can watch, but must wait for the host’s next lobby to join. Your guest cookie, not a name or invite link, identifies an existing seat.
       </p>}

@@ -20,6 +20,7 @@ export const createRoomBodyCapacityMax = 10;
 export const CreateRoomBody = zod.object({
   "name": zod.string().min(1).max(createRoomBodyNameMax),
   "cornerName": zod.string().max(createRoomBodyCornerNameMax).optional(),
+  "preferredColor": zod.enum(['#e2493d', '#22965d', '#e8b936', '#242622', '#a16bd5', '#ef843e', '#d359a1', '#34a8ab', '#8d9b36', '#7958c6']).optional().describe('Optional hint for a newly allocated human seat only. Honoured atomically when allowed by the table palette and unoccupied; otherwise normal assignment is retained. Never changes an existing seat, another participant, or a running game. The preference itself is not stored in room state.'),
   "capacity": zod.int().min(createRoomBodyCapacityMin).max(createRoomBodyCapacityMax)
 })
 
@@ -189,7 +190,8 @@ export const joinRoomBodyCornerNameMax = 24;
 
 export const JoinRoomBody = zod.object({
   "name": zod.string().min(1).max(joinRoomBodyNameMax),
-  "cornerName": zod.string().max(joinRoomBodyCornerNameMax).optional()
+  "cornerName": zod.string().max(joinRoomBodyCornerNameMax).optional(),
+  "preferredColor": zod.enum(['#e2493d', '#22965d', '#e8b936', '#242622', '#a16bd5', '#ef843e', '#d359a1', '#34a8ab', '#8d9b36', '#7958c6']).optional().describe('Optional hint for a newly allocated human seat only. Honoured atomically when allowed by the table palette and unoccupied; otherwise normal assignment is retained. Never changes an existing seat, another participant, or a running game. The preference itself is not stored in room state.')
 })
 
 export const joinRoomResponsePlayersItemCornerNameMax = 24;

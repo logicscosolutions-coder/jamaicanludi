@@ -1,0 +1,10 @@
+---
+name: Colour preference scope
+description: Product boundaries for remembering a preferred corner colour.
+---
+
+Keep preferred corner colour optional and browser-local, separate from online identity and practice saves. It is a request for newly created or joined tables, not permission to change existing seats, running games, or another participant.
+
+**Why:** The requested product scope explicitly separates this convenience from identity and saved progress, and prioritises keeping assigned seats and other players unchanged.
+
+**How to apply:** Do not turn this into an account-synced setting or automatically reapply it to an existing table when extending room entry, account records, or rematches.

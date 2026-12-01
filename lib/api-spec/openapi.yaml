@@ -89,13 +89,19 @@ components:
       properties:
         name: { type: string, minLength: 1, maxLength: 24 }
         cornerName: { type: string, maxLength: 24 }
+        preferredColor: { $ref: "#/components/schemas/PreferredColor" }
     RoomInput:
       type: object
       required: [name, capacity]
       properties:
         name: { type: string, minLength: 1, maxLength: 24 }
         cornerName: { type: string, maxLength: 24 }
+        preferredColor: { $ref: "#/components/schemas/PreferredColor" }
         capacity: { type: integer, minimum: 2, maximum: 10 }
+    PreferredColor:
+      type: string
+      enum: ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"]
+      description: "Optional hint for a newly allocated human seat only. Honoured atomically when allowed by the table palette and unoccupied; otherwise normal assignment is retained. Never changes an existing seat, another participant, or a running game. The preference itself is not stored in room state."
     ActionInput:
       type: object
       required: [type]

@@ -21,6 +21,7 @@ export * from './healthStatus';
 export * from './legalMove';
 export * from './player';
 export * from './playerInput';
+export * from './preferredColor';
 export * from './room';
 export * from './roomInput';
 export * from './roomStatus';

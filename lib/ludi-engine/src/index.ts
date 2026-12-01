@@ -40,11 +40,11 @@ export function event(game: Game, text: string, details: Omit<PublicRoom["events
   game.events.push({ id: randomUUID(), text, ...details });
   game.events = game.events.slice(-40);
 }
-export function createGame(code: string, name: string, capacity: number, guest: string, cornerName = ""): Game {
+export function createGame(code: string, name: string, capacity: number, guest: string, cornerName = "", preferredColor?: string): Game {
   const id = randomUUID();
   const game: Game = {
     code, capacity, status: "lobby", hostId: id,
-    players: [{ id, name, cornerName: cornerName.trim(), color: COLORS[0]!, pieces: [-1, -1, -1, -1], homeUnlocked: false }],
+    players: [{ id, name, cornerName: cornerName.trim(), color: firstAvailableColor(capacity, [], preferredColor), pieces: [-1, -1, -1, -1], homeUnlocked: false }],
     turnIndex: 0, dice: [], remainingDice: [], events: [], trackLength: 52,
     winnerId: null, finishOrder: [], extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
     turnSeconds: 0, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
@@ -55,14 +55,14 @@ export function createGame(code: string, name: string, capacity: number, guest: 
 export function playerFor(game: Game, guest: string) {
   return game.players.find(p => game.members[p.id] === guest && !game.departed.includes(p.id));
 }
-export function join(game: Game, name: string, guest: string, cornerName = "") {
+export function join(game: Game, name: string, guest: string, cornerName = "", preferredColor?: string) {
   if (playerFor(game, guest)) return;
   if (game.status !== "lobby") throw new GameError("This game has already started. Ask the host for a new game.");
   if (game.players.length >= game.capacity) throw new GameError(game.players.some(p => p.isCpu)
     ? "This table is full. Ask the host to remove a CPU to make room."
     : "This room is full.");
   const id = randomUUID();
-  const color = firstAvailableColor(game.capacity, game.players);
+  const color = firstAvailableColor(game.capacity, game.players, preferredColor);
   game.players.push({ id, name, cornerName: cornerName.trim(), color, pieces: [-1, -1, -1, -1], homeUnlocked: false });
   game.members[id] = guest;
   if (!game.hostId) game.hostId = id;

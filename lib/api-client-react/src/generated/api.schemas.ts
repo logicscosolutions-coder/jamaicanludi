@@ -5,6 +5,25 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+/**
+ * Optional hint for a newly allocated human seat only. Honoured atomically when allowed by the table palette and unoccupied; otherwise normal assignment is retained. Never changes an existing seat, another participant, or a running game. The preference itself is not stored in room state.
+ */
+export type PreferredColor = typeof PreferredColor[keyof typeof PreferredColor];
+
+
+export const PreferredColor = {
+  '#e2493d': '#e2493d',
+  '#22965d': '#22965d',
+  '#e8b936': '#e8b936',
+  '#242622': '#242622',
+  '#a16bd5': '#a16bd5',
+  '#ef843e': '#ef843e',
+  '#d359a1': '#d359a1',
+  '#34a8ab': '#34a8ab',
+  '#8d9b36': '#8d9b36',
+  '#7958c6': '#7958c6',
+} as const;
+
 export interface PlayerInput {
   /**
      * @minLength 1
@@ -13,6 +32,7 @@ export interface PlayerInput {
   name: string;
   /** @maxLength 24 */
   cornerName?: string;
+  preferredColor?: PreferredColor;
 }
 
 export interface RoomInput {
@@ -23,6 +43,7 @@ export interface RoomInput {
   name: string;
   /** @maxLength 24 */
   cornerName?: string;
+  preferredColor?: PreferredColor;
   /**
      * @minimum 2
      * @maximum 10

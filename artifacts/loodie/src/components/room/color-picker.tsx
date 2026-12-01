@@ -1,17 +1,21 @@
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { colorIdentity, cornerColors } from '@workspace/ludi-engine';
 import { colorOf } from '@/lib/game';
+import { ColorPreference } from '@/components/color-preference';
+import { useColorPreference } from '@/hooks/use-color-preference';
 
 export function ColorPicker({ room, act, busy }: {
   room: Room;
   act: (data: ActionInput) => Promise<Room | null>;
   busy: boolean;
 }) {
+  const preference = useColorPreference();
   const me = room.players.find(p => p.id === room.meId);
   if (!me || me.isCpu || room.status !== 'lobby') return null;
   return <fieldset disabled={busy} data-testid="panel-corner-color">
     <legend className="font-display text-2xl">Your corner colour</legend>
     <p className="mt-1 text-sm text-foreground/70">Choose before starting. Your seat stays the same. Taken colours belong to other players.</p>
+    <ColorPreference preference={preference} room={room} capacity={room.capacity} disabled={busy} />
     <div className="mt-3 grid grid-cols-2 gap-2">
       {cornerColors(room.capacity).map(color => {
         const c = colorOf(color);
