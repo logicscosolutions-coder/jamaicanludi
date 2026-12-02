@@ -84,3 +84,17 @@ mtime_ms = 1796247877467
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/62ce14a7-74cc-4326-8b03-e969aa8164e7/339ce052-cf4a-4ba4-bd19-0ab9370d60df"
 storage_version_token = "1796247895499216"
 content_type = "image/png"
+
+[[outputs]]
+id = "iNgaH90a7VQhe53nMqaJI"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-board-logo-1024.png"
+type = "image"
+title = "Jamaican Ludi — illustrated board logo"
+description = "1024 × 1024 opaque PNG inspired by your real-board references: painted tracks, raised frame, flat counters, Jamaican flag centre and app name. Proposal only; not yet applied."
+logical_id = "b0a2f6c6-37ed-46a1-a69d-0ee1c0e6b761"
+content_hash = "sha256:b98c7d7b431b6e8eeb8fd9924b0a73506eed10ec4b07e49596853de7220c270b"
+size = 1628653
+mtime_ms = 1796248301395
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/b0a2f6c6-37ed-46a1-a69d-0ee1c0e6b761/624829cc-c2a2-4d69-a3b9-99848b68c0af"
+storage_version_token = "1796248317995665"
+content_type = "image/png"
