@@ -56,3 +56,17 @@ mtime_ms = 1796247578519
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/2b370c81-9a18-43a7-a63b-c6032a9c0f08/7af2815f-e98f-48bd-81c7-00d27f11b483"
 storage_version_token = "1796247587497894"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "6ZkVmAS-L67h0yhbnwz9S"
+uri = "file://generated-artifacts/jamaican-ludi-store/icon-ludi-counters-1024.png"
+type = "image"
+title = "Revised Jamaican Ludi icon — round counters"
+description = "1024 × 1024 opaque PNG using flat Ludi counters, a die and Jamaican colours. Proposal only; the installed icon and promotional images are unchanged."
+logical_id = "6e14d78c-6018-40b4-a084-7d7c438c32d0"
+content_hash = "sha256:557a7d9db63e99da66bde73d45b79d5b212c7fa5e32e40490545f2d34577abed"
+size = 1420830
+mtime_ms = 1796247804943
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/6e14d78c-6018-40b4-a084-7d7c438c32d0/c08c033f-4938-41cc-bb38-ae66e112f9f8"
+storage_version_token = "1796247812727199"
+content_type = "image/png"

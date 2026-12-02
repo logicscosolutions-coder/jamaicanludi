@@ -70,6 +70,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 ## User preferences
 - The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
+- The user likes the store promotional photos but rejected the icon because it looks like a chess piece. Avoid chess-like pieces in the app icon.
 - Players sometimes name their corners after countries or whatever comes to mind; the user wants that personal naming tradition supported online.
 - The user wants direct board interaction without reading or scrolling between pieces and a move list. Keep dice controls beside the board and show tappable destinations for the selected piece.
 - The user wants a real-game feel but found the on-board 3D dice too big: keep dice in the small control bar above the board, not over the playing surface.
