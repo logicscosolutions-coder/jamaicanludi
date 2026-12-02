@@ -2,9 +2,44 @@ import { Router, type IRouter } from "express";
 import { getAuth } from "@clerk/express";
 import { myRecord } from "../lib/records";
 import { myAccomplishments } from "../lib/accomplishments";
-import { GetMyAccomplishmentsResponse } from "@workspace/api-zod";
+import {
+  GetMyAccomplishmentsResponse, GetMyAccomplishmentRoomsResponse,
+  GetRoomAccomplishmentsParams, GetRoomAccomplishmentsResponse,
+  SetRoomAccomplishmentSharingBody, SetRoomAccomplishmentSharingResponse,
+} from "@workspace/api-zod";
+import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing } from "../lib/accomplishment-sharing";
+import { isAppRequest } from "../lib/mobile-guest";
 
 const router: IRouter = Router();
+router.use((req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  res.vary("Cookie");
+  res.vary("Authorization");
+  next();
+});
+router.get("/me/accomplishment-rooms", async (req, res): Promise<void> => {
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in to compare accomplishments." }); return; }
+  res.json(GetMyAccomplishmentRoomsResponse.parse(await myAccomplishmentRooms(account)));
+});
+router.get("/rooms/:code/accomplishments", async (req, res): Promise<void> => {
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in to compare accomplishments." }); return; }
+  const params = GetRoomAccomplishmentsParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: "Invalid table code." }); return; }
+  res.json(GetRoomAccomplishmentsResponse.parse(await roomAccomplishments(params.data.code.toUpperCase(), account)));
+});
+router.put("/rooms/:code/accomplishment-sharing", async (req, res): Promise<void> => {
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in to choose sharing for your own account." }); return; }
+  if (!isAppRequest(req)) { res.status(403).json({ error: "Change accomplishment sharing from this app." }); return; }
+  const params = GetRoomAccomplishmentsParams.safeParse(req.params);
+  const body = SetRoomAccomplishmentSharingBody.safeParse(req.body);
+  if (!params.success || !body.success || Object.keys(req.body ?? {}).some(k => k !== "enabled")) {
+    res.status(400).json({ error: "Send only an explicit enabled choice and a valid table code." }); return;
+  }
+  res.json(SetRoomAccomplishmentSharingResponse.parse(await setRoomSharing(params.data.code.toUpperCase(), account, body.data.enabled)));
+});
 router.get("/me/accomplishments", async (req, res): Promise<void> => {
   res.set("Cache-Control", "private, no-store");
   res.vary("Cookie");

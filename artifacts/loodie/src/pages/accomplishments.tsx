@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
 import { errorMessage, errorStatus } from '@/lib/game';
+import { TableComparison } from '@/components/table-comparison';
 import '@/accomplishments.css';
 
 const POINTS_PER_LEVEL = 250;
@@ -45,7 +46,7 @@ export default function AccomplishmentsPage() {
         <header className="ac-head">
           <p className="ac-kicker">Private trophy case</p>
           <h1 className="ac-title">Accomplishments</h1>
-          <p className="ac-deck">Milestones, streaks and today's goals from your verified online play. Only you can see this.</p>
+          <p className="ac-deck">Milestones, streaks and today's goals from your verified online play. Private by default. You can choose to share a small summary with a table you are seated at.</p>
         </header>
         {account.kind === 'loading' && <Skeleton />}
         {account.kind === 'unavailable' && <Panel testid="state-acc-auth-error" title="Accounts are not reachable right now." body="Your accomplishments are safe. Try again in a moment." retry={() => window.location.reload()} />}
@@ -63,7 +64,7 @@ function Body({ userId }: { userId: string }) {
     if (errorStatus(q.error) === 401) return <Panel testid="state-acc-expired" title="Your session ended." body="Sign in again to open your trophy case." link={{ href: signInHref(), label: 'Sign in' }} />;
     return <Panel testid="state-acc-error" title="The trophy case would not open." body={errorMessage(q.error)} retry={() => q.refetch()} />;
   }
-  return <View a={q.data} />;
+  return <><View a={q.data} /><TableComparison userId={userId} /></>;
 }
 
 type Cat = 'all' | Milestone['category'];

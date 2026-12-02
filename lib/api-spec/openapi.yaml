@@ -11,6 +11,56 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /me/accomplishment-rooms:
+    get:
+      operationId: getMyAccomplishmentRooms
+      summary: Tables where this account currently has a linked seat
+      responses:
+        "200":
+          description: Available comparison tables
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccomplishmentRooms" }
+        "401": { description: Sign in required }
+  /rooms/{code}/accomplishments:
+    get:
+      operationId: getRoomAccomplishments
+      summary: Consenting current table members only; requires an account-linked seat
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+      responses:
+        "200":
+          description: Minimal live comparison, never cached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomAccomplishments" }
+        "400": { description: Invalid table code }
+        "401": { description: Sign in required }
+        "403": { description: A current linked seat is required }
+        "404": { description: Table not found }
+        "410": { description: Account deleted }
+  /rooms/{code}/accomplishment-sharing:
+    put:
+      operationId: setRoomAccomplishmentSharing
+      summary: Explicitly grant or revoke this account's consent for this table only
+      parameters:
+        - { name: code, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccomplishmentSharingInput" }
+      responses:
+        "200":
+          description: Saved consent, default is false
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccomplishmentSharingInput" }
+        "400": { description: Invalid request }
+        "401": { description: Sign in required }
+        "403": { description: A current linked seat is required }
+        "404": { description: Table not found }
+        "410": { description: Account deleted }
   /me/accomplishments:
     get:
       operationId: getMyAccomplishments
@@ -303,6 +353,43 @@ components:
         target: { type: integer }
         earnedAt: { type: ["string", "null"] }
         points: { type: integer }
+    AccomplishmentSharingInput:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+    AccomplishmentRooms:
+      type: object
+      required: [codes]
+      properties:
+        codes: { type: array, items: { type: string } }
+    SharedMilestone:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+    SharedAccomplishmentPlayer:
+      type: object
+      additionalProperties: false
+      required: [displayName, color, milestones, bestWins, bestDays]
+      properties:
+        displayName: { type: string }
+        color: { type: string }
+        milestones: { type: array, items: { $ref: "#/components/schemas/SharedMilestone" } }
+        bestWins: { type: integer, minimum: 0 }
+        bestDays: { type: integer, minimum: 0 }
+    RoomAccomplishments:
+      type: object
+      additionalProperties: false
+      required: [sharingEnabled, hasCpu, includesCpuTables, players]
+      properties:
+        sharingEnabled: { type: boolean }
+        hasCpu: { type: boolean }
+        includesCpuTables: { type: boolean, const: true }
+        players: { type: array, items: { $ref: "#/components/schemas/SharedAccomplishmentPlayer" } }
     DailyGoal:
       type: object
       required: [id, title, progress, target]

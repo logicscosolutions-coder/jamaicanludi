@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AccomplishmentRooms,
+  AccomplishmentSharingInput,
   Accomplishments,
   AccountDeletionConfirmation,
   AccountDeletionReceipt,
@@ -40,6 +42,7 @@ import type {
   PlayerRecord,
   Release,
   Room,
+  RoomAccomplishments,
   RoomInput,
   SeatAccountInput
 } from './api.schemas';
@@ -70,6 +73,297 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetMyAccomplishmentRoomsUrl = () => {
+
+
+
+
+  return `/api/me/accomplishment-rooms`
+}
+
+/**
+ * @summary Tables where this account currently has a linked seat
+ */
+export const getMyAccomplishmentRooms = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccomplishmentRooms> => {
+
+  return customFetch<AccomplishmentRooms>(getGetMyAccomplishmentRoomsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyAccomplishmentRoomsQueryKey = () => {
+    return [
+    `/api/me/accomplishment-rooms`
+    ] as const;
+    }
+
+
+export const getGetMyAccomplishmentRoomsQueryOptions = <TData = Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyAccomplishmentRoomsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>> = ({ signal }) => getMyAccomplishmentRooms({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyAccomplishmentRoomsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>>
+export type GetMyAccomplishmentRoomsQueryError = ErrorType<void>
+
+
+export function useGetMyAccomplishmentRooms<TData = Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAccomplishmentRooms>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAccomplishmentRooms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAccomplishmentRooms<TData = Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAccomplishmentRooms>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAccomplishmentRooms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAccomplishmentRooms<TData = Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Tables where this account currently has a linked seat
+ */
+
+export function useGetMyAccomplishmentRooms<TData = Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishmentRooms>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyAccomplishmentRoomsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetRoomAccomplishmentsUrl = (code: string,) => {
+
+
+
+
+  return `/api/rooms/${code}/accomplishments`
+}
+
+/**
+ * @summary Consenting current table members only; requires an account-linked seat
+ */
+export const getRoomAccomplishments = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<RoomAccomplishments> => {
+
+  return customFetch<RoomAccomplishments>(getGetRoomAccomplishmentsUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRoomAccomplishmentsQueryKey = (code: string,) => {
+    return [
+    `/api/rooms/${code}/accomplishments`
+    ] as const;
+    }
+
+
+export const getGetRoomAccomplishmentsQueryOptions = <TData = Awaited<ReturnType<typeof getRoomAccomplishments>>, TError = ErrorType<void>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRoomAccomplishmentsQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRoomAccomplishments>>> = ({ signal }) => getRoomAccomplishments(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRoomAccomplishmentsQueryResult = NonNullable<Awaited<ReturnType<typeof getRoomAccomplishments>>>
+export type GetRoomAccomplishmentsQueryError = ErrorType<void>
+
+
+export function useGetRoomAccomplishments<TData = Awaited<ReturnType<typeof getRoomAccomplishments>>, TError = ErrorType<void>>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRoomAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getRoomAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRoomAccomplishments<TData = Awaited<ReturnType<typeof getRoomAccomplishments>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRoomAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getRoomAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRoomAccomplishments<TData = Awaited<ReturnType<typeof getRoomAccomplishments>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Consenting current table members only; requires an account-linked seat
+ */
+
+export function useGetRoomAccomplishments<TData = Awaited<ReturnType<typeof getRoomAccomplishments>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoomAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRoomAccomplishmentsQueryOptions(code,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSetRoomAccomplishmentSharingUrl = (code: string,) => {
+
+
+
+
+  return `/api/rooms/${code}/accomplishment-sharing`
+}
+
+/**
+ * @summary Explicitly grant or revoke this account's consent for this table only
+ */
+export const setRoomAccomplishmentSharing = async (code: string,
+    accomplishmentSharingInput: AccomplishmentSharingInput, options?: Parameters<typeof customFetch>[1]): Promise<AccomplishmentSharingInput> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccomplishmentSharingInput>(getSetRoomAccomplishmentSharingUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accomplishmentSharingInput)
+  }
+);}
+
+
+
+
+
+export const getSetRoomAccomplishmentSharingMutationKey = () => ['setRoomAccomplishmentSharing'] as const;
+
+export const getSetRoomAccomplishmentSharingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>, TError,SetRoomAccomplishmentSharingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>, TError,SetRoomAccomplishmentSharingMutationVariables, TContext> => {
+
+const mutationKey = getSetRoomAccomplishmentSharingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>, SetRoomAccomplishmentSharingMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  setRoomAccomplishmentSharing(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetRoomAccomplishmentSharingMutationResult = NonNullable<Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>>
+    export type SetRoomAccomplishmentSharingMutationBody = BodyType<AccomplishmentSharingInput>
+    export type SetRoomAccomplishmentSharingMutationError = ErrorType<void>
+    export type SetRoomAccomplishmentSharingMutationVariables = {code: string;data: BodyType<AccomplishmentSharingInput>}
+
+    /**
+ * @summary Explicitly grant or revoke this account's consent for this table only
+ */
+export const useSetRoomAccomplishmentSharing = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>, TError,SetRoomAccomplishmentSharingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setRoomAccomplishmentSharing>>,
+        TError,
+        SetRoomAccomplishmentSharingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetRoomAccomplishmentSharingMutationOptions(options), queryClient);
+    }
 
 export const getGetMyAccomplishmentsUrl = () => {
 

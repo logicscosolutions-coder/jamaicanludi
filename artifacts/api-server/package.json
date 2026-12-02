@@ -11,7 +11,8 @@
     "test:records": "node ./scripts/test-records.mjs",
     "test:feedback": "node ./scripts/test-feedback.mjs",
     "test:release": "node ./scripts/test-release.mjs",
-    "test:accomplishments": "node ./scripts/test-accomplishments.mjs"
+    "test:accomplishments": "node ./scripts/test-accomplishments.mjs",
+    "test:comparison": "node ./scripts/test-comparison.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",

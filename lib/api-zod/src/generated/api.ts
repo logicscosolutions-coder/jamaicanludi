@@ -9,6 +9,68 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Tables where this account currently has a linked seat
+ */
+export const GetMyAccomplishmentRoomsResponse = zod.object({
+  "codes": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Consenting current table members only; requires an account-linked seat
+ */
+export const getRoomAccomplishmentsPathCodeMax = 64;
+
+
+
+export const GetRoomAccomplishmentsParams = zod.object({
+  "code": zod.coerce.string().min(1).max(getRoomAccomplishmentsPathCodeMax)
+})
+
+export const getRoomAccomplishmentsResponsePlayersItemBestWinsMin = 0;
+
+export const getRoomAccomplishmentsResponsePlayersItemBestDaysMin = 0;
+
+
+
+export const GetRoomAccomplishmentsResponse = zod.object({
+  "sharingEnabled": zod.boolean(),
+  "hasCpu": zod.boolean(),
+  "includesCpuTables": zod.literal(true),
+  "players": zod.array(zod.object({
+  "displayName": zod.string(),
+  "color": zod.string(),
+  "milestones": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string()
+})),
+  "bestWins": zod.int().min(getRoomAccomplishmentsResponsePlayersItemBestWinsMin),
+  "bestDays": zod.int().min(getRoomAccomplishmentsResponsePlayersItemBestDaysMin)
+}))
+})
+
+
+/**
+ * @summary Explicitly grant or revoke this account's consent for this table only
+ */
+export const setRoomAccomplishmentSharingPathCodeMax = 64;
+
+
+
+export const SetRoomAccomplishmentSharingParams = zod.object({
+  "code": zod.coerce.string().min(1).max(setRoomAccomplishmentSharingPathCodeMax)
+})
+
+export const SetRoomAccomplishmentSharingBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const SetRoomAccomplishmentSharingResponse = zod.object({
+  "enabled": zod.boolean()
+})
+
+
+/**
  * @summary Private account accomplishments and server-verified daily goals
  */
 export const GetMyAccomplishmentsResponse = zod.object({

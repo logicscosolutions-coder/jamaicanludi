@@ -132,6 +132,36 @@ export interface Milestone {
   points: number;
 }
 
+export interface AccomplishmentSharingInput {
+  enabled: boolean;
+}
+
+export interface AccomplishmentRooms {
+  codes: string[];
+}
+
+export interface SharedMilestone {
+  id: string;
+  title: string;
+}
+
+export interface SharedAccomplishmentPlayer {
+  displayName: string;
+  color: string;
+  milestones: SharedMilestone[];
+  /** @minimum 0 */
+  bestWins: number;
+  /** @minimum 0 */
+  bestDays: number;
+}
+
+export interface RoomAccomplishments {
+  sharingEnabled: boolean;
+  hasCpu: boolean;
+  includesCpuTables: true;
+  players: SharedAccomplishmentPlayer[];
+}
+
 export interface DailyGoal {
   id: string;
   title: string;

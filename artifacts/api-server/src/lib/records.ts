@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, notInArray, sql } from "drizzle-orm";
-import { db, gameRoundsTable as rounds, roundResultsTable as results, seatAccountsTable as seats } from "@workspace/db";
+import { db, gameRoundsTable as rounds, roundResultsTable as results, seatAccountsTable as seats, accomplishmentSharingTable as sharing } from "@workspace/db";
 import { GameError, playerFor, publicGame, type Game } from "@workspace/ludi-engine";
 import { GetRoomResponse, GetMyRecordResponse } from "@workspace/api-zod";
 import { achievementProgress, personalOutcomes, seatAccessAllowed } from "./record-model";
@@ -69,6 +69,11 @@ export async function commitRound(tx: RecordTx, before: Game, after: Game, round
 }
 
 export async function cleanSeatLinks(tx: RecordTx, game: Game) {
+  // Departed seats can remain in rankings, but must never keep comparison consent.
+  const activeIds = game.players.filter(p => !p.isCpu && !game.departed.includes(p.id) && game.members[p.id]).map(p => p.id);
+  await tx.delete(sharing).where(activeIds.length
+    ? and(eq(sharing.roomCode, game.code), notInArray(sharing.playerId, activeIds))
+    : eq(sharing.roomCode, game.code));
   await tx.delete(seats).where(game.players.length
     ? and(eq(seats.roomCode, game.code), notInArray(seats.playerId, game.players.map(p => p.id)))
     : eq(seats.roomCode, game.code));

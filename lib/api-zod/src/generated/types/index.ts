@@ -6,7 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accomplishmentRooms';
 export * from './accomplishments';
+export * from './accomplishmentSharingInput';
 export * from './accomplishmentStreaks';
 export * from './accomplishmentSummary';
 export * from './accomplishmentTotals';
@@ -50,8 +52,11 @@ export * from './recordAchievement';
 export * from './recordSummary';
 export * from './release';
 export * from './room';
+export * from './roomAccomplishments';
 export * from './roomInput';
 export * from './roomRecordingStatus';
 export * from './roomStatus';
 export * from './roomTurnSeconds';
 export * from './seatAccountInput';
+export * from './sharedAccomplishmentPlayer';
+export * from './sharedMilestone';

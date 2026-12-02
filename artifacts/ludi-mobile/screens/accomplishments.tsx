@@ -7,6 +7,7 @@ import { useGetMyAccomplishments, getGetMyAccomplishmentsQueryKey, type Mileston
 import { Button, Card, Copy, Notice, Page, Row } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
 import { errorText } from "@/lib/device";
+import { TableComparison } from "@/components/TableComparison";
 
 type Cat = "all" | Milestone["category"];
 type St = "all" | "earned" | "locked";
@@ -75,6 +76,8 @@ export default function AccomplishmentsScreen() {
             <Bar v={m.earnedAt ? 1 : m.progress / (m.target || 1)} gold={!!m.earnedAt} />
             <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{m.earnedAt ? `Earned ${new Date(m.earnedAt).toLocaleDateString()}` : `${m.progress} / ${m.target}`} · {m.points} pts</Text></View>
         </View>)}
+      {userId && <TableComparison key={userId} userId={userId} />}
+      <Copy muted>Your trophy case is private by default. Sharing is optional, per table, and limited to a small summary.</Copy>
       {rules}
     </>}
   </Page>;
