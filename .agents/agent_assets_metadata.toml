@@ -271,14 +271,14 @@ content_type = "image/png"
 id = "YJ3IChSVT7Ttzqv_Cb8qi"
 uri = "file://generated-artifacts/jamaican-ludi-apple-images/iphone-large-1320x2868/03-born-kill-block-heaven-1320x2868.png"
 type = "image"
-title = "3. Born. Kill. Block. Heaven."
-description = "Separate 1320×2868 opaque RGB PNG. Original promotional design preserved, including the draft footer; not a verified native iPhone screenshot."
+title = "Third image — large iPhone size"
+description = "1320×2868 opaque PNG, for Apple’s compatible large-iPhone screenshot section. Use the file download, not a saved thumbnail. Original promotional mockup labels remain."
 logical_id = "d0597196-5c3c-4db5-babc-963cb889a847"
 content_hash = "sha256:e912672ab46d7821b92ff6334f6431ed5c6632bb4af056d876a8b421ded249b6"
 size = 1007904
 mtime_ms = 1796254716681
-storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/d0597196-5c3c-4db5-babc-963cb889a847/97cf6e82-7206-40a7-b8af-47f5a5cc72be"
-storage_version_token = "1796254747168268"
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/d0597196-5c3c-4db5-babc-963cb889a847/b52b4c7b-27fb-40d8-bcbe-bb7fc398bcd7"
+storage_version_token = "1796255025807602"
 content_type = "image/png"
 
 [[outputs]]
