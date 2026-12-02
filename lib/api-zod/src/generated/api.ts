@@ -313,6 +313,11 @@ export const LinkRoomAccountResponse = zod.object({
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
 })).max(linkRoomAccountResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "milestoneAnnouncements": zod.array(zod.object({
+  "id": zod.string(),
+  "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
+  "title": zod.string()
+})).optional().describe('Private, response-only receipts for milestones newly earned by this account\'s own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -405,6 +410,11 @@ export const CreateRoomResponse = zod.object({
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
 })).max(createRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "milestoneAnnouncements": zod.array(zod.object({
+  "id": zod.string(),
+  "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
+  "title": zod.string()
+})).optional().describe('Private, response-only receipts for milestones newly earned by this account\'s own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -485,6 +495,11 @@ export const GetRoomResponse = zod.object({
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
 })).max(getRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "milestoneAnnouncements": zod.array(zod.object({
+  "id": zod.string(),
+  "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
+  "title": zod.string()
+})).optional().describe('Private, response-only receipts for milestones newly earned by this account\'s own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -577,6 +592,11 @@ export const JoinRoomResponse = zod.object({
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
 })).max(joinRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "milestoneAnnouncements": zod.array(zod.object({
+  "id": zod.string(),
+  "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
+  "title": zod.string()
+})).optional().describe('Private, response-only receipts for milestones newly earned by this account\'s own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),
@@ -678,6 +698,11 @@ export const RoomActionResponse = zod.object({
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
 })).max(roomActionResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+  "milestoneAnnouncements": zod.array(zod.object({
+  "id": zod.string(),
+  "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
+  "title": zod.string()
+})).optional().describe('Private, response-only receipts for milestones newly earned by this account\'s own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions.'),
   "forfeitedIds": zod.array(zod.string()).optional().describe('Departed players without a placing.'),
   "extraTurn": zod.boolean(),
   "openingRolls": zod.array(zod.int()),

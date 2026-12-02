@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -25,7 +25,7 @@ function Dice({ value, used, rolling }: { value?: number; used: boolean; rolling
     {!value&&<Ionicons name="dice-outline" size={30} color={c.primary} style={{margin:7}}/>}
   </Animated.View>;
 }
-export function GameTable({room,act,busy,error,stale=false}:{room:Room;act:(action:ActionInput)=>Promise<unknown>;busy:boolean;error?:string|null;stale?:boolean}) {
+export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{room:Room;act:(action:ActionInput)=>Promise<unknown>;busy:boolean;error?:string|null;stale?:boolean;milestoneNotice?:ReactNode}) {
   const c=useColors(),[selected,setSelected]=useState<number|null>(null),[moment,setMoment]=useState<GameEvent|null>(null);
   const seen=useRef<Set<string>|null>(null),[now,setNow]=useState(Date.now());
   const momentTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -83,6 +83,7 @@ export function GameTable({room,act,busy,error,stale=false}:{room:Room;act:(acti
     </Row>}
     {!disabled&&selected!==null&&<Row>{room.legalMoves.filter(m=>m.piece===selected).map((m,i)=>
       <Button key={i} secondary title={`Use ${m.dice.map(d=>room.dice[d]).join(" + ")}`} onPress={()=>void move(m)}/>)}</Row>}
+    {milestoneNotice}
     {room.status==="playing"&&room.hostId===room.meId&&<Button secondary icon={room.paused?"play-outline":"pause-outline"} title={room.paused?"Resume table":"Pause table"}
       disabled={busy||stale} onPress={()=>void act({type:room.paused?"resume":"pause"})}/>}
     <Card>

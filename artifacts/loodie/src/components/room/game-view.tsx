@@ -36,12 +36,13 @@ interface Props {
   enable3DPreview?: boolean;
   allowMomentPreview?: boolean;
   guidance?: ReactNode;
+  milestoneNotice?: ReactNode;
   controlsDisabled?: boolean;
   initialMomentPreview?: MomentKind;
   initialResultsPreview?: number;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, controlsDisabled = false }: Props) {
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false }: Props) {
   const { moment, preview, dismiss } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
@@ -199,6 +200,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
           {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
         </div>}
+        {milestoneNotice}
         {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(Math.min(n, MAX_PLAYERS))} />}
       </div>
 

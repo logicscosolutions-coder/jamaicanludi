@@ -23,6 +23,7 @@ export const milestoneAwardsTable = pgTable("loodie_milestone_awards", {
   userId: text("user_id").notNull(),
   milestoneId: text("milestone_id").notNull(),
   earnedAt: timestamp("earned_at", { withTimezone: true }).notNull(),
+  announcementSeenAt: timestamp("announcement_seen_at", { withTimezone: true }),
 }, t => [primaryKey({ columns: [t.userId, t.milestoneId] })]);
 
 export const insertMilestoneMoveSchema = createInsertSchema(milestoneMovesTable);

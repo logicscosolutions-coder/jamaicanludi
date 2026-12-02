@@ -569,6 +569,11 @@ components:
           maxItems: 2
           items:
             $ref: "#/components/schemas/CompletionEvent"
+        milestoneAnnouncements:
+          type: array
+          description: "Private, response-only receipts for milestones newly earned by this account's own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions."
+          items:
+            $ref: "#/components/schemas/MilestoneAnnouncement"
         forfeitedIds: { type: array, items: { type: string }, description: "Departed players without a placing." }
         extraTurn: { type: boolean }
         openingRolls: { type: array, items: { type: integer } }
@@ -583,6 +588,13 @@ components:
           type: string
           enum: [signed_out, guest, linked, recording, next_round, different_account]
           description: Viewer-specific record eligibility. No account identifiers are exposed.
+    MilestoneAnnouncement:
+      type: object
+      required: [id, earnedAt, title]
+      properties:
+        id: { type: string }
+        earnedAt: { type: string, description: "Server-confirmed award instant as an ISO 8601 string." }
+        title: { type: string }
     HealthStatus:
       type: object
       properties:

@@ -2,16 +2,16 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
-import { db, pool, roomsTable, gameRoundsTable, roundResultsTable, milestoneDaysTable, milestoneAwardsTable, milestoneMovesTable } from "@workspace/db";
+import { db, pool, roomsTable, gameRoundsTable, roundResultsTable, milestoneDaysTable, milestoneAwardsTable, milestoneMovesTable, seatAccountsTable } from "@workspace/db";
 import { applyAction, createGame, join, legalMoves, type Game } from "@workspace/ludi-engine";
 import { accomplishmentProgress, jamaicaDay, type DayActivity, type ResolvedRound } from "../src/lib/accomplishment-model";
-import { linkSeat } from "../src/lib/records";
+import { linkSeat, roomView } from "../src/lib/records";
 import { commitAccomplishments, myAccomplishments } from "../src/lib/accomplishments";
 import { mutateRoom } from "../src/lib/room-store";
 import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
 import { deletedAccountsTable } from "@workspace/db";
-import { GetMyAccomplishmentsResponse } from "@workspace/api-zod";
+import { GetMyAccomplishmentsResponse, GetRoomResponse } from "@workspace/api-zod";
 
 const now = new Date("2026-12-02T17:00:00Z");
 const day = (value: string, moves = 1): DayActivity => ({ day: value, moves, kills: 0, blocks: 0, heaven: 0, firstAt: new Date(`${value}T12:00:00Z`) });
@@ -124,12 +124,31 @@ test("actual kill, block and Heaven events award permanent badges; polling and o
   await arrange(f.code, [5, -1, -1, -1], [1, 2], [32, -1, -1, -1]);
   const killed = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
   assert.ok(killed.game.events.some(e => e.kind === "kill"));
+  assert.deepEqual(killed.milestoneAnnouncements.map(a => a.id), ["kills-1"]);
+  const award = (await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, f.owner)))[0];
+  assert.ok(award.announcementSeenAt, "account-scoped consumption commits with the earned award");
+  assert.equal(killed.milestoneAnnouncements[0].earnedAt, award.earnedAt.toISOString());
+  const delivered = { ...await roomView(killed.game, f.guest, f.owner, f.roundId), milestoneAnnouncements: killed.milestoneAnnouncements };
+  assert.doesNotThrow(() => GetRoomResponse.parse(delivered));
+  const pointsAfterKill = (await myAccomplishments(f.owner)).summary.points;
+  for (const account of [f.owner, null, "another-device-account"]) {
+    const view = await roomView(killed.game, f.guest, account, f.roundId);
+    assert.equal(view.milestoneAnnouncements, undefined, "GET/join/reload views never carry award receipts");
+  }
+  const paused = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "pause" }));
+  const resumed = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "resume" }));
+  const poll = await mutateRoom(f.code, f.guest, f.owner, g => g);
+  for (const response of [paused, resumed, poll]) assert.deepEqual(response.milestoneAnnouncements, []);
+  assert.equal((await myAccomplishments(f.owner)).summary.points, pointsAfterKill, "display/resume never awards points");
+  await arrange(f.code, [5, -1, -1, -1], [1, 2], [32, -1, -1, -1]);
+  const secondKill = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(secondKill.milestoneAnnouncements, [], "the next move cannot redispatch a seen badge");
   await arrange(f.code, [5, 6, -1, -1]);
   await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
   await arrange(f.code, [56, -1, -1, -1]);
   await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
   const a = await myAccomplishments(f.owner);
-  assert.deepEqual([a.totals.moves, a.totals.kills, a.totals.blocks, a.totals.heaven], [3, 1, 1, 1]);
+  assert.deepEqual([a.totals.moves, a.totals.kills, a.totals.blocks, a.totals.heaven], [4, 2, 1, 1]);
   for (const id of ["kills-1", "blocks-1", "heaven-1"]) assert.ok(a.milestones.find(m => m.id === id)?.earnedAt);
   const again = await myAccomplishments(f.owner);
   assert.deepEqual(again, a);
@@ -137,7 +156,7 @@ test("actual kill, block and Heaven events award permanent badges; polling and o
   assert.equal(a.daily.goals.find(g => g.id === "daily-heaven")?.progress, 1);
   // The same committed transaction receipt never awards a second time.
   const receipt = await db.select().from(milestoneMovesTable).where(eq(milestoneMovesTable.userId, f.owner));
-  assert.equal(receipt.length, 3);
+  assert.equal(receipt.length, 4);
   await deleteAccountData(f.owner);
   assert.equal((await myAccomplishments(f.owner)).totals.moves, 0);
   assert.equal((await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, f.owner))).length, 0);
@@ -163,6 +182,7 @@ test("CPU piece moves never extend the human account's daily play", async () => 
   g.cpuNextActionAt = Date.now() - 10000;
   await db.update(roomsTable).set({ state: g }).where(eq(roomsTable.code, f.code));
   const changed = await mutateRoom(f.code, f.guest, f.owner, game => applyAction(game, f.guest, { type: "cpu_tick" }));
+  assert.deepEqual(changed.milestoneAnnouncements, []);
   assert.notDeepEqual(changed.game.players[1].pieces, g.players[1].pieces);
   assert.equal((await myAccomplishments(f.owner)).totals.moves, 0);
   assert.equal((await myAccomplishments(f.owner)).daily.playedToday, false);
@@ -171,17 +191,40 @@ test("CPU piece moves never extend the human account's daily play", async () => 
 test("concurrent rooms preserve both moves and give one cosmetic milestone award", async () => {
   const a = await fixture(), b = await fixture();
   await db.update(roundResultsTable).set({ userId: a.owner }).where(eq(roundResultsTable.userId, b.owner));
+  await db.update(seatAccountsTable).set({ userId: a.owner }).where(eq(seatAccountsTable.userId, b.owner));
   await arrange(a.code, [5, -1, -1, -1]);
   await arrange(b.code, [5, -1, -1, -1]);
   // Seed only this test account's earlier counter, just below its next move badge.
   const at = new Date();
   await db.insert(milestoneDaysTable).values({ userId: a.owner, day: jamaicaDay(at), moves: 9, kills: 0, blocks: 0, heaven: 0, firstAt: at });
-  await Promise.all([
+  const responses = await Promise.all([
     mutateRoom(a.code, a.guest, a.owner, g => applyAction(g, a.guest, { type: "move", piece: 0, dice: [0] })),
-    mutateRoom(b.code, b.guest, b.owner, g => applyAction(g, b.guest, { type: "move", piece: 0, dice: [0] })),
+    mutateRoom(b.code, b.guest, a.owner, g => applyAction(g, b.guest, { type: "move", piece: 0, dice: [0] })),
   ]);
+  assert.deepEqual(responses.flatMap(r => r.milestoneAnnouncements.map(a => a.id)), ["moves-10"]);
   const result = await myAccomplishments(a.owner);
   assert.equal(result.totals.moves, 11);
   const badges = await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, a.owner));
   assert.equal(badges.filter(b => b.milestoneId === "moves-10").length, 1);
+});
+
+test("historical counters are silently baselined, while the next fresh threshold is announced", async () => {
+  const f = await fixture();
+  const at = new Date();
+  await db.insert(milestoneDaysTable).values({ userId: f.owner, day: jamaicaDay(at), moves: 99, kills: 1, firstAt: at });
+  await arrange(f.code, [5, -1, -1, -1]);
+  const response = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(response.milestoneAnnouncements.map(a => a.id), ["moves-100"]);
+  const awards = await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, f.owner));
+  assert.ok(awards.every(a => a.announcementSeenAt));
+  assert.ok(awards.some(a => a.milestoneId === "moves-10"));
+  assert.ok(awards.some(a => a.milestoneId === "kills-1"));
+});
+
+test("a real first-place move announces only the mover's fresh award", async () => {
+  const f = await fixture();
+  await arrange(f.code, [56, 57, 57, 57]);
+  const response = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(new Set(response.milestoneAnnouncements.map(a => a.id)), new Set(["first-win", "heaven-1"]));
+  assert.ok(response.milestoneAnnouncements.every(a => !!a.earnedAt && !!a.title));
 });

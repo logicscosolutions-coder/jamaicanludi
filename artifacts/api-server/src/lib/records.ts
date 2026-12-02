@@ -4,7 +4,7 @@ import { db, gameRoundsTable as rounds, roundResultsTable as results, seatAccoun
 import { GameError, playerFor, publicGame, type Game } from "@workspace/ludi-engine";
 import { GetRoomResponse, GetMyRecordResponse } from "@workspace/api-zod";
 import { achievementProgress, personalOutcomes, seatAccessAllowed } from "./record-model";
-import { commitAccomplishments } from "./accomplishments";
+import { commitAccomplishments, type MilestoneDelivery } from "./accomplishments";
 
 export type RecordTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -33,7 +33,7 @@ export async function linkSeat(tx: RecordTx, game: Game, identity: string, accou
 }
 
 /** Called ONLY under the room's row lock, in the SAME transaction as the move. */
-export async function commitRound(tx: RecordTx, before: Game, after: Game, roundId: string | null): Promise<string | null> {
+export async function commitRound(tx: RecordTx, before: Game, after: Game, roundId: string | null, delivery?: MilestoneDelivery): Promise<string | null> {
   const now = new Date();
   if (before.status === "lobby" && after.status === "playing") {
     const id = randomUUID();
@@ -64,7 +64,7 @@ export async function commitRound(tx: RecordTx, before: Game, after: Game, round
   if (after.status === "finished") {
     await tx.update(rounds).set({ finished: true, endedAt: now }).where(eq(rounds.id, roundId));
   }
-  await commitAccomplishments(tx, before, after, roundId, now);
+  await commitAccomplishments(tx, before, after, roundId, now, delivery);
   return roundId;
 }
 

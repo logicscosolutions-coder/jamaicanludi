@@ -17,12 +17,23 @@ import { reportCompletions } from '@/lib/analytics';
 import { FixedGameColorPreference } from '@/components/color-preference';
 import { RecordingStatus } from '@/components/room/recording-status';
 import { OpenMobileRoom } from '@/components/open-mobile-room';
+import { useAccount } from '@/hooks/use-account';
+import { MilestoneNotice } from '@/components/room/milestone-notice';
+import { useMilestoneAnnouncements } from '@/hooks/use-milestone-announcements';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
   const code = (params.code ?? '').toUpperCase();
   const [, navigate] = useLocation();
   const qc = useQueryClient();
+  const account = useAccount();
+  const [visible, setVisible] = useState(document.visibilityState === 'visible');
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  const milestones = useMilestoneAnnouncements(account.kind === 'signed-in' ? `${account.userId}:${code}` : null, visible);
   const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1,
     structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
   } });
@@ -51,8 +62,9 @@ export default function RoomPage() {
       setActionError(null);
       try {
         const room = await mutateRef({ code, data });
+        if (data.type === 'move') milestones.receive(room.milestoneAnnouncements);
         reportCompletions(room.completionEvents);
-        qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, room));
+        qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, { ...room, milestoneAnnouncements: undefined }));
         return room;
       } catch (err) {
         setActionError(errorMessage(err));
@@ -60,7 +72,7 @@ export default function RoomPage() {
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code, qc],
+    [code, qc, milestones.receive],
   );
 
   const leave = async () => {
@@ -145,7 +157,8 @@ export default function RoomPage() {
       {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-invite-started">
         {room.status === 'finished' ? 'This game has finished.' : 'This game is already underway.'} New or departed guests can watch, but must wait for the host’s next lobby to join. Your guest cookie, not a name or invite link, identifies an existing seat.
       </p>}
-      <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError} />
+      <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError}
+        milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss} />} />
     </Shell>
   );
 }

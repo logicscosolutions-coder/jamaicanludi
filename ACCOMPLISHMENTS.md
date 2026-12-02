@@ -19,6 +19,12 @@ The website's `/accomplishments` page and the existing native app's Accomplishme
 
 Account deletion removes move receipts, daily activity and milestone awards under the existing deletion/write barrier, while anonymizing shared results as before.
 
+## At-table acknowledgements
+
+Web and native online tables briefly acknowledge milestones earned by the signed-in player's own legal piece move. Notices are in normal page flow below the board/move controls, can be dismissed, disappear after 6.5 seconds, and use no motion. Several awards from the same move are grouped. Practice, guest previews and CPU actions do not announce official milestones.
+
+Dispatch is **at most once per account and award**, committed with the move. A private action-response receipt contains the confirmed milestone ID, award timestamp and title; it is not stored in room snapshots or query caches. The account's award row records consumption, including a silent baseline for historical awards. Joining, polling, resuming, reloading and another device never fetch a pending notification queue. A lost response may therefore omit an acknowledgement; the earned badge and points remain available in Accomplishments. This deliberately prioritizes no historical replays over guaranteed notification delivery. Hiding/backgrounding the client or changing accounts clears the transient notice. Display and dismissal never mutate progress or points.
+
 Apply the additive development migration with:
 
 ```sh

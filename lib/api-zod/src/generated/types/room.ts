@@ -8,6 +8,7 @@
 import type { CompletionEvent } from './completionEvent';
 import type { GameEvent } from './gameEvent';
 import type { LegalMove } from './legalMove';
+import type { MilestoneAnnouncement } from './milestoneAnnouncement';
 import type { Player } from './player';
 import type { RoomRecordingStatus } from './roomRecordingStatus';
 import type { RoomStatus } from './roomStatus';
@@ -36,6 +37,8 @@ export interface Room {
      * @maxItems 2
      */
   completionEvents?: CompletionEvent[];
+  /** Private, response-only receipts for milestones newly earned by this account's own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions. */
+  milestoneAnnouncements?: MilestoneAnnouncement[];
   /** Departed players without a placing. */
   forfeitedIds?: string[];
   extraTurn: boolean;

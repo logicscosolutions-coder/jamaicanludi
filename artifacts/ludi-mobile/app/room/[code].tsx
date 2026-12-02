@@ -7,6 +7,8 @@ import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelea
 import { COLORS } from "@workspace/ludi-engine";
 import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { GameTable } from "@/components/game-table";
+import { MilestoneNotice } from "@/components/milestone-notice";
+import { useMilestoneAnnouncements } from "@/hooks/use-milestone-announcements";
 import { useDevice, errorText } from "@/lib/device";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
@@ -19,11 +21,15 @@ export default function RoomScreen() {
   const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
   const [error,setError]=useState<string|null>(null),[name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
   const lock=useRef(false),room=query.data,joined=!!room?.meId;
+  const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active);
   const act=useCallback(async(data:ActionInput)=>{
     if(lock.current)return null;lock.current=true;setError(null);const atStart=owner.current;
-    try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current)qc.setQueryData<Room>(key,old=>newer(old,next));return next;}
+    try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current){
+      if(data.type==="move")milestones.receive(next.milestoneAnnouncements);
+      qc.setQueryData<Room>(key,old=>newer(old,{...next,milestoneAnnouncements:undefined}));
+    }return next;}
     catch(err){setError(errorText(err));return null;}finally{lock.current=false;}
-  },[code,qc,JSON.stringify(key),mutation.mutateAsync]);
+  },[code,qc,JSON.stringify(key),mutation.mutateAsync,milestones.receive]);
   useEffect(()=>{if(joined)void d.remember(code).catch(()=>{});},[joined,code]);
   useEffect(()=>{
     if(!joined||!d.active||room?.status!=="playing"||room.paused)return;
@@ -73,7 +79,8 @@ export default function RoomScreen() {
         <Row><Button title="No turn timer" secondary={room.turnSeconds===60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:0})}/>
           <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row>
         <Button title="Start game" disabled={busy||room.players.length<2||room.players.length>6} onPress={()=>void act({type:"start"})}/></>}
-    </Card>:<GameTable room={room} act={act} busy={mutation.isPending} error={error} stale={query.isError}/>}
+    </Card>:<GameTable room={room} act={act} busy={mutation.isPending} error={error} stale={query.isError}
+      milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
     {joined&&room.status!=="lobby"&&<Card>
       <Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
       <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>

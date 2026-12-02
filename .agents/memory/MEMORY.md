@@ -7,3 +7,4 @@
 - [Runtime dependency validation](runtime-dependency-validation.md) — catalog upgrades can leave stale Vite prebundles despite a restart; build/type success alone is insufficient.
 - [Account deletion safety](account-deletion-safety.md) — revoke local writes before provider deletion; concurrent game writes must not recreate deleted attribution.
 - [Accomplishment comparison privacy](accomplishment-sharing-scope.md) — consent is per table; viewing friends never requires sharing your own records.
+- [Milestone announcement delivery](milestone-announcement-delivery.md) — prefer at-most-once acknowledgements over notification replay; lost responses keep the earned badge.

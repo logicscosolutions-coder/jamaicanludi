@@ -106,7 +106,8 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
-  const { game, completionEvents, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data));
-  res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents }));
+  const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data));
+  res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,
+    milestoneAnnouncements: body.data.type === "move" ? milestoneAnnouncements : [] }));
 });
 export default router;

@@ -484,6 +484,13 @@ export const RoomRecordingStatus = {
   different_account: 'different_account',
 } as const;
 
+export interface MilestoneAnnouncement {
+  id: string;
+  /** Server-confirmed award instant as an ISO 8601 string. */
+  earnedAt: string;
+  title: string;
+}
+
 export interface Room {
   code: string;
   capacity: number;
@@ -507,6 +514,8 @@ export interface Room {
      * @maxItems 2
      */
   completionEvents?: CompletionEvent[];
+  /** Private, response-only receipts for milestones newly earned by this account's own piece move. Consumed atomically on the server; never returned by join, GET, polling or CPU actions. */
+  milestoneAnnouncements?: MilestoneAnnouncement[];
   /** Departed players without a placing. */
   forfeitedIds?: string[];
   extraTurn: boolean;

@@ -40,6 +40,7 @@ export * from './getFeedbackInboxParams';
 export * from './healthStatus';
 export * from './legalMove';
 export * from './milestone';
+export * from './milestoneAnnouncement';
 export * from './milestoneCategory';
 export * from './mobileGuest';
 export * from './personalResult';
