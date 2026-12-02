@@ -9,6 +9,26 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Private account preferences, with milestone messages enabled by default
+ */
+export const GetMySettingsResponse = zod.object({
+  "milestoneMessagesEnabled": zod.boolean().describe('Only controls at-table messages. Badges, points and history are always retained.')
+})
+
+
+/**
+ * @summary Change only the signed-in account's preferences
+ */
+export const UpdateMySettingsBody = zod.object({
+  "milestoneMessagesEnabled": zod.boolean()
+})
+
+export const UpdateMySettingsResponse = zod.object({
+  "milestoneMessagesEnabled": zod.boolean().describe('Only controls at-table messages. Badges, points and history are always retained.')
+})
+
+
+/**
  * @summary Tables where this account currently has a linked seat
  */
 export const GetMyAccomplishmentRoomsResponse = zod.object({

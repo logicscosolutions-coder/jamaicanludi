@@ -5,6 +5,7 @@ import recordsRouter from "./records";
 import feedbackRouter from "./feedback";
 import releaseRouter from "./release";
 import accountRouter from "./account";
+import settingsRouter from "./settings";
 import { getAuth } from "@clerk/express";
 import { isDeletedAccount } from "../lib/account-guard";
 
@@ -21,6 +22,7 @@ router.use(async (req, res, next) => {
   next();
 });
 router.use(roomsRouter);
+router.use(settingsRouter);
 router.use(recordsRouter);
 router.use(feedbackRouter);
 

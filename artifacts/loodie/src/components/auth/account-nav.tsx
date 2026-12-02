@@ -1,6 +1,7 @@
 import { useClerk, useUser } from '@clerk/react';
 import { Link } from 'wouter';
-import { Award, LogOut, Trophy } from 'lucide-react';
+import { Award, LogOut, Trophy, Settings } from 'lucide-react';
+import { AccountSettings } from './account-settings';
 import { useAccount } from '@/hooks/use-account';
 import { basePath, signInHref } from './clerk-config';
 
@@ -25,6 +26,12 @@ function SignedInNav() {
       <Link href="/my-record" className="ac-nav-record" aria-label="My Record" title="My Record" data-testid="link-my-record"><Trophy size={15} aria-hidden="true" /><span className="hidden sm:inline">My Record</span></Link>
       <Link href="/accomplishments" className="ac-nav-record" aria-label="Accomplishments" title="Accomplishments" data-testid="link-accomplishments"><Award size={15} aria-hidden="true" /><span className="hidden md:inline">Trophies</span></Link>
       <span className="ac-avatar" title={name} data-testid="text-account-initials">{initials(name)}</span>
+      <details className="relative">
+        <summary className="ac-nav-record cursor-pointer list-none" aria-label="Account settings" title="Account settings" data-testid="open-account-settings"><Settings size={16} aria-hidden="true" /></summary>
+        <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xl">
+          {user && <AccountSettings key={user.id} userId={user.id} />}
+        </div>
+      </details>
       <button type="button" className="ac-nav-out" onClick={() => signOut({ redirectUrl: basePath || '/' })} aria-label="Sign out" title="Sign out" data-testid="button-sign-out"><LogOut size={15} aria-hidden="true" /></button>
     </div>
   );

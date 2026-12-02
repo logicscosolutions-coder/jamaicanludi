@@ -8,3 +8,7 @@ Treat at-table milestone acknowledgements as at-most-once dispatch, not guarante
 **Why:** The requirement explicitly forbids historical announcements when joining, reloading, polling or switching devices. A pending-until-client-acknowledges inbox would replay after a disconnect between displaying and acknowledging.
 
 **How to apply:** Keep official award persistence independent of visual effects. Do not later add retries or infer new awards from fetched accomplishment totals without revisiting this tradeoff. Suppress history and non-human/practice actions; retain the account's earned badges even when no acknowledgement was displayed.
+
+The account's milestone-message preference defaults on and controls acknowledgements only, on both web and mobile. Muted notices must still be consumed; turning messages back on must never reveal earlier milestones.
+
+**Why:** The user explicitly requested optional account-backed suppression while retaining all badges, points and Accomplishments history.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home as HomeIcon, RefreshCw } from 'lucide-react';
-import { getGetRoomQueryKey, useGetRoom, useRoomAction, type ActionInput, type Room } from '@workspace/api-client-react';
+import { getGetRoomQueryKey, useGetRoom, useRoomAction, getGetMySettingsQueryKey, useGetMySettings, type ActionInput, type Room } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
 import { PaintButton } from '@/components/paint';
 import { JoinForm } from '@/components/room/join-form';
@@ -33,7 +33,12 @@ export default function RoomPage() {
     document.addEventListener('visibilitychange', update);
     return () => document.removeEventListener('visibilitychange', update);
   }, []);
-  const milestones = useMilestoneAnnouncements(account.kind === 'signed-in' ? `${account.userId}:${code}` : null, visible);
+  const settings = useGetMySettings({ query: {
+    queryKey: [...getGetMySettingsQueryKey(), account.kind === 'signed-in' ? account.userId : null],
+    enabled: account.kind === 'signed-in', retry: 1, refetchOnMount: 'always',
+    refetchInterval: visible ? 10000 : false,
+  } });
+  const milestones = useMilestoneAnnouncements(account.kind === 'signed-in' ? `${account.userId}:${code}` : null, visible, settings.data?.milestoneMessagesEnabled === true);
   const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1,
     structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
   } });

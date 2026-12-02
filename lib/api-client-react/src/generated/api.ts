@@ -30,6 +30,8 @@ import type {
   Accomplishments,
   AccountDeletionConfirmation,
   AccountDeletionReceipt,
+  AccountSettings,
+  AccountSettingsUpdate,
   ActionInput,
   FeedbackAccess,
   FeedbackInput,
@@ -73,6 +75,195 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetMySettingsUrl = () => {
+
+
+
+
+  return `/api/me/settings`
+}
+
+/**
+ * @summary Private account preferences, with milestone messages enabled by default
+ */
+export const getMySettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<AccountSettings> => {
+
+  return customFetch<AccountSettings>(getGetMySettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySettingsQueryKey = () => {
+    return [
+    `/api/me/settings`
+    ] as const;
+    }
+
+
+export const getGetMySettingsQueryOptions = <TData = Awaited<ReturnType<typeof getMySettings>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySettings>>> = ({ signal }) => getMySettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMySettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getMySettings>>>
+export type GetMySettingsQueryError = ErrorType<void>
+
+
+export function useGetMySettings<TData = Awaited<ReturnType<typeof getMySettings>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getMySettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySettings<TData = Awaited<ReturnType<typeof getMySettings>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySettings>>,
+          TError,
+          Awaited<ReturnType<typeof getMySettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySettings<TData = Awaited<ReturnType<typeof getMySettings>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Private account preferences, with milestone messages enabled by default
+ */
+
+export function useGetMySettings<TData = Awaited<ReturnType<typeof getMySettings>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMySettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMySettingsUrl = () => {
+
+
+
+
+  return `/api/me/settings`
+}
+
+/**
+ * @summary Change only the signed-in account's preferences
+ */
+export const updateMySettings = async (accountSettingsUpdate: AccountSettingsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AccountSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AccountSettings>(getUpdateMySettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(accountSettingsUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateMySettingsMutationKey = () => ['updateMySettings'] as const;
+
+export const getUpdateMySettingsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMySettings>>, TError,UpdateMySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMySettings>>, TError,UpdateMySettingsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMySettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMySettings>>, UpdateMySettingsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMySettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMySettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateMySettings>>>
+    export type UpdateMySettingsMutationBody = BodyType<AccountSettingsUpdate>
+    export type UpdateMySettingsMutationError = ErrorType<void>
+    export type UpdateMySettingsMutationVariables = {data: BodyType<AccountSettingsUpdate>}
+
+    /**
+ * @summary Change only the signed-in account's preferences
+ */
+export const useUpdateMySettings = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMySettings>>, TError,UpdateMySettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMySettings>>,
+        TError,
+        UpdateMySettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMySettingsMutationOptions(options), queryClient);
+    }
 
 export const getGetMyAccomplishmentRoomsUrl = () => {
 

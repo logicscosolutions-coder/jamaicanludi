@@ -5,6 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AccountSettings {
+  /** Only controls at-table messages. Badges, points and history are always retained. */
+  milestoneMessagesEnabled: boolean;
+}
+
+export interface AccountSettingsUpdate {
+  milestoneMessagesEnabled: boolean;
+}
+
 export interface Release {
   /** @nullable */
   iosUrl: string | null;

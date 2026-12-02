@@ -12,6 +12,8 @@ import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
 import { deletedAccountsTable } from "@workspace/db";
 import { GetMyAccomplishmentsResponse, GetRoomResponse } from "@workspace/api-zod";
+import { accountSettingsTable } from "@workspace/db";
+import { mySettings, updateSettings } from "../src/lib/account-settings";
 
 const now = new Date("2026-12-02T17:00:00Z");
 const day = (value: string, moves = 1): DayActivity => ({ day: value, moves, kills: 0, blocks: 0, heaven: 0, firstAt: new Date(`${value}T12:00:00Z`) });
@@ -70,6 +72,7 @@ after(async () => {
     await db.delete(milestoneDaysTable).where(inArray(milestoneDaysTable.userId, owners));
     await db.delete(milestoneAwardsTable).where(inArray(milestoneAwardsTable.userId, owners));
     await db.delete(milestoneMovesTable).where(inArray(milestoneMovesTable.userId, owners));
+    await db.delete(accountSettingsTable).where(inArray(accountSettingsTable.userId, owners));
     await db.delete(deletedAccountsTable).where(inArray(deletedAccountsTable.accountHash, owners.map(accountHash)));
   }
   await pool.end();
@@ -160,6 +163,31 @@ test("actual kill, block and Heaven events award permanent badges; polling and o
   await deleteAccountData(f.owner);
   assert.equal((await myAccomplishments(f.owner)).totals.moves, 0);
   assert.equal((await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, f.owner))).length, 0);
+});
+
+test("muted milestones stay earned and consumed; enabling messages only announces future awards", async () => {
+  const f = await fixture();
+  assert.deepEqual(await mySettings(f.owner), { milestoneMessagesEnabled: true });
+  await updateSettings(f.owner, false);
+  await arrange(f.code, [5, -1, -1, -1], [1, 2], [32, -1, -1, -1]);
+  const killed = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(killed.milestoneAnnouncements, []);
+  assert.ok(killed.game.events.some(e => e.kind === "kill"), "muting cannot change the legal move");
+  const progress = await myAccomplishments(f.owner);
+  assert.equal(progress.totals.kills, 1);
+  assert.ok(progress.summary.points > 0);
+  assert.ok(progress.milestones.find(m => m.id === "kills-1")?.earnedAt);
+  const [award] = await db.select().from(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, f.owner));
+  assert.ok(award.announcementSeenAt, "a muted notice is consumed in the earning transaction");
+  await updateSettings(f.owner, true);
+  assert.deepEqual(await myAccomplishments(f.owner), progress, "settings never remove or re-award history");
+  assert.equal((await roomView(killed.game, f.guest, f.owner, f.roundId)).milestoneAnnouncements, undefined);
+  await arrange(f.code, [5, -1, -1, -1], [1, 2], [32, -1, -1, -1]);
+  const repeated = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(repeated.milestoneAnnouncements, []);
+  await arrange(f.code, [56, -1, -1, -1]);
+  const future = await mutateRoom(f.code, f.guest, f.owner, g => applyAction(g, f.guest, { type: "move", piece: 0, dice: [0] }));
+  assert.deepEqual(future.milestoneAnnouncements.map(a => a.id), ["heaven-1"]);
 });
 
 test("anonymous and legacy-unattributed seats never gain official progress", async () => {

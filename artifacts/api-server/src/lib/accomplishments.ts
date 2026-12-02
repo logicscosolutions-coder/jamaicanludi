@@ -5,6 +5,7 @@ import { accomplishmentProgress, jamaicaDay } from "./accomplishment-model";
 import type { RecordTx } from "./records";
 import { personalOutcomes } from "./record-model";
 import type { MilestoneAnnouncement } from "@workspace/api-zod";
+import { mySettings } from "./account-settings";
 
 export type MilestoneDelivery = { account: string | null; announcements: MilestoneAnnouncement[] };
 
@@ -77,7 +78,7 @@ export async function commitAccomplishments(tx: RecordTx, before: Game, after: G
       userId: account, milestoneId: m.id, earnedAt: m.earnedAt ? new Date(m.earnedAt) : now,
       announcementSeenAt: now,
     }))).onConflictDoNothing().returning();
-    if (delivery?.account === account && moved && owner === account) {
+    if (delivery?.account === account && moved && owner === account && (await mySettings(account, tx)).milestoneMessagesEnabled) {
       for (const award of inserted) {
         if (baseline.get(account)?.has(award.milestoneId)) continue;
         const milestone = eligible.find(m => m.id === award.milestoneId)!;

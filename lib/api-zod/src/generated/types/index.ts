@@ -15,6 +15,8 @@ export * from './accomplishmentTotals';
 export * from './accountDeletionConfirmation';
 export * from './accountDeletionConfirmationConfirm';
 export * from './accountDeletionReceipt';
+export * from './accountSettings';
+export * from './accountSettingsUpdate';
 export * from './actionInput';
 export * from './actionInputColor';
 export * from './actionInputTurnSeconds';

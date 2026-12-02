@@ -3,7 +3,7 @@ import { Share, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { useQueryClient } from "@tanstack/react-query";
-import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelease, getGetRoomQueryKey, type Room, type ActionInput } from "@workspace/api-client-react";
+import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelease, getGetRoomQueryKey, useGetMySettings, getGetMySettingsQueryKey, type Room, type ActionInput } from "@workspace/api-client-react";
 import { COLORS } from "@workspace/ludi-engine";
 import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { GameTable } from "@/components/game-table";
@@ -21,7 +21,9 @@ export default function RoomScreen() {
   const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
   const [error,setError]=useState<string|null>(null),[name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
   const lock=useRef(false),room=query.data,joined=!!room?.meId;
-  const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active);
+  const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
+    retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
+  const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true);
   const act=useCallback(async(data:ActionInput)=>{
     if(lock.current)return null;lock.current=true;setError(null);const atStart=owner.current;
     try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current){

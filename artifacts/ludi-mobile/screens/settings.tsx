@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGetRelease, useDeleteMyAccount } from "@workspace/api-client-react";
 import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { errorText } from "@/lib/device";
+import { AccountSettings } from "@/components/account-settings";
 
 function DeleteAccount() {
   const [typed,setTyped]=useState(""),[ack,setAck]=useState(false),[error,setError]=useState<string|null>(null);
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
       {isSignedIn?<Button secondary title="Sign out" icon="log-out-outline" onPress={()=>void signOut().then(()=>{setDeleting(false);router.replace("/");}).catch(err=>setError(errorText(err)))}/>:
         <Button title="Sign in / Create account" icon="person-outline" onPress={()=>router.push("/auth")}/>}
     </Card>
+    {isSignedIn && userId && <AccountSettings key={userId} userId={userId} />}
     <Card><Copy large>Rate Jamaican Ludi</Copy><Copy>Optional public app-store review. Everyone is welcome to share an honest opinion. No rewards or automatic prompts.</Copy>
       {listing?<><Button title="Rate Jamaican Ludi" icon="star-outline" onPress={()=>void review()}/>
         <Button title="Open store to write a review" secondary onPress={()=>{const url=new URL(listing);if(Platform.OS==="ios")url.searchParams.set("action","write-review");void open(url.href);}}/>

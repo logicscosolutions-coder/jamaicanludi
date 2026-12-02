@@ -11,6 +11,45 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /me/settings:
+    get:
+      operationId: getMySettings
+      summary: Private account preferences, with milestone messages enabled by default
+      responses:
+        "200":
+          description: Account settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSettings"
+        "401":
+          description: Sign in required
+        "410":
+          description: Account deleted
+    patch:
+      operationId: updateMySettings
+      summary: Change only the signed-in account's preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountSettingsUpdate"
+      responses:
+        "200":
+          description: Saved account settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountSettings"
+        "400":
+          description: Invalid preference
+        "401":
+          description: Sign in required
+        "403":
+          description: Use this app
+        "410":
+          description: Account deleted
   /me/accomplishment-rooms:
     get:
       operationId: getMyAccomplishmentRooms
@@ -257,6 +296,20 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    AccountSettings:
+      type: object
+      required: [milestoneMessagesEnabled]
+      properties:
+        milestoneMessagesEnabled:
+          type: boolean
+          description: Only controls at-table messages. Badges, points and history are always retained.
+    AccountSettingsUpdate:
+      type: object
+      additionalProperties: false
+      required: [milestoneMessagesEnabled]
+      properties:
+        milestoneMessagesEnabled:
+          type: boolean
     Release:
       type: object
       required: [iosUrl, androidUrl, downloadUrl, supportEmail]
