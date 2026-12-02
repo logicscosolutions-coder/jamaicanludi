@@ -8,3 +8,4 @@
 - [Account deletion safety](account-deletion-safety.md) — revoke local writes before provider deletion; concurrent game writes must not recreate deleted attribution.
 - [Accomplishment comparison privacy](accomplishment-sharing-scope.md) — consent is per table; viewing friends never requires sharing your own records.
 - [Milestone announcement delivery](milestone-announcement-delivery.md) — prefer at-most-once acknowledgements over notification replay; lost responses keep the earned badge.
+- [Authenticated response tests](authenticated-response-tests.md) — replay with a real session token; distinguish fresh requests from old responses and keep Expo fetches on its origin.

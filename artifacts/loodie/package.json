@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:comparison:ui": "playwright test --config playwright.comparison.config.ts",
     "test:rendered": "playwright test",
     "test:rendered:types": "tsc --project tests/tsconfig.json",
     "dev": "vite --config vite.config.ts --host 0.0.0.0",

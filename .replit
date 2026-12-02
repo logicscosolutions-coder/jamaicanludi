@@ -1,4 +1,4 @@
-modules = ["nodejs-24", "python-base-3.13"]
+modules = ["nodejs-24", "python-base-3.13", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -89,3 +89,6 @@ timeoutMs = 120000
 [userenv.shared]
 FEEDBACK_OWNER_EMAIL = "davii00prinse@gmail.com"
 PUBLIC_SUPPORT_EMAIL = "info@logicsco.com"
+
+[nix]
+channel = "stable-25_05"
