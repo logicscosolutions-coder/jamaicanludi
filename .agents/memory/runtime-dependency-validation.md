@@ -16,3 +16,11 @@ Separate requirements of the installed SDK from recommendations for newer patche
 **Why:** Expo's broad repair recommended a just-published router patch rejected by the workspace's release-age policy, although the installed router still satisfied the installed SDK. That did not invalidate the separate, genuine native dependency mismatches.
 
 **How to apply:** Check installed SDK requirements and peer constraints before selecting targeted compatible versions. Do not bypass the safety policy to silence a latest-patch recommendation. Successful exports still do not identify or reproduce an installed TestFlight crash.
+
+## Native loader failures
+
+Treat a native loader's missing-symbol termination as an embedded-framework compatibility problem, not a JavaScript screen, logo or authentication failure.
+
+**Why:** A TestFlight startup report identified an Expo framework expecting a React Native class absent from the older native runtime. JavaScript never started, so browser previews and JavaScript error boundaries could not detect or catch it.
+
+**How to apply:** Match the native consumer and provider against the actual dependency sources, preserve the existing store identity, and require a rebuilt binary for device verification. A JavaScript-only update cannot replace incompatible embedded frameworks.
