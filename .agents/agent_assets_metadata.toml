@@ -70,3 +70,17 @@ mtime_ms = 1796247804943
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/6e14d78c-6018-40b4-a084-7d7c438c32d0/c08c033f-4938-41cc-bb38-ae66e112f9f8"
 storage_version_token = "1796247812727199"
 content_type = "image/png"
+
+[[outputs]]
+id = "hdtAWEYifjPpaZNftgtTR"
+uri = "file://generated-artifacts/jamaican-ludi-store/icon-jamaican-ludi-titled-1024.png"
+type = "image"
+title = "Jamaican Ludi — icon with app name"
+description = "1024 × 1024 opaque PNG with JAMAICAN LUDI lettering, round counters, a die and Jamaican colours. Not yet applied to the app."
+logical_id = "62ce14a7-74cc-4326-8b03-e969aa8164e7"
+content_hash = "sha256:43f2c2ef2cc402f485a04b1ee49ca587043ae26df39c6c1137c360c4e10277c3"
+size = 1314454
+mtime_ms = 1796247877467
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/62ce14a7-74cc-4326-8b03-e969aa8164e7/339ce052-cf4a-4ba4-bd19-0ab9370d60df"
+storage_version_token = "1796247895499216"
+content_type = "image/png"
