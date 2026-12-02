@@ -1,0 +1,45 @@
+# Jamaican Ludi accomplishments
+
+The website's `/accomplishments` page and the existing native app's Accomplishments screen read the same private account progress. Open it from My Record / Trophies. Guest play is unchanged.
+
+## Rules
+
+- **24 permanent milestones** cover normal wins, complete finishes, 2/3/5-win streaks, legal moves, kills, blocks, individual pieces reaching Heaven, 3/7/30-day streaks and 50 distinct active days.
+- **Daily play:** at least one real, committed legal piece move while playing an account-attributed online round. Opening the app, rolling without moving, polling, practice, previews and CPU moves do not count.
+- **Daily goals:** five moves, one kill and one piece to Heaven. These are optional progress targets, not prerequisites for extending a day streak, and have no separate claim/currency reward.
+- **Calendar:** midnight Jamaica time, UTC−5 year-round, using the server clock. Yesterday's streak remains available to extend today; missing a full day resets the current run. Best streaks and unlocked badges remain.
+- **Win streak:** consecutive resolved results in server-recorded personal-result time order (round ID breaks exact timestamp ties). Only all-four-home first places are wins. Other places, departures and forfeit wins break the run. Unfinished rounds are ignored until resolved.
+- **Eligibility:** attribution freezes at round start. Online tables with CPUs count eligible human moves and normal wins; CPU actions never generate human move progress. Signing in halfway through does not claim previous moves.
+- **History:** existing verified wins and finishes count. Old moves/days are not reconstructed from truncated room messages. The original three record badges and historical rankings remain unchanged.
+- **Points/levels:** badge points are cosmetic, with 250 points per level. They cannot be spent, purchased or used to change dice or game rules.
+
+## Persistence and safety
+
+`commitRound` records progress inside the room transaction. A unique round/revision receipt prevents a retried move from counting twice. Only new committed structured Kill/Block/Heaven events count. Account locks serialize progress across concurrent rooms; daily counters and unique award rows are updated atomically. Reopening the page is read-only.
+
+Account deletion removes move receipts, daily activity and milestone awards under the existing deletion/write barrier, while anonymizing shared results as before.
+
+Apply the additive development migration with:
+
+```sh
+node lib/db/scripts/migrate-accomplishments.mjs
+```
+
+The idempotent post-merge script includes this migration. Any environment must have the migration applied before starting API code that uses these tables.
+
+Checks:
+
+```sh
+pnpm --filter @workspace/api-server test:accomplishments
+pnpm --filter @workspace/api-server test:records
+pnpm --filter @workspace/api-server test:release
+```
+
+These cover date boundaries, streak breaks, retained badges, replay safety, actual committed move effects, CPU/guest/legacy exclusion, concurrent rooms, and deletion. Web/native typechecks also apply. Static preview checks do not prove signed-in interactive UI or physical native-device behavior.
+
+## Inspiration
+
+- [Chess.com: achievements are earned account milestones](https://support.chess.com/en/articles/8618496-what-are-achievements).
+- [Duolingo: separate a small daily streak requirement from larger daily goals](https://blog.duolingo.com/improving-the-streak).
+
+Ludi's badge names, targets, move rules and presentation are specific to this game; no third-party graphics were copied.

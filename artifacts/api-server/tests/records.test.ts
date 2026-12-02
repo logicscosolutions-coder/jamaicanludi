@@ -7,15 +7,25 @@ import { applyAction, createGame, join, type Game } from "@workspace/ludi-engine
 import { achievementProgress, seatAccessAllowed } from "../src/lib/record-model";
 import { linkSeat, myRecord, roomView } from "../src/lib/records";
 import { mutateRoom } from "../src/lib/room-store";
+import { milestoneDaysTable, milestoneAwardsTable } from "@workspace/db";
 
 const codes: string[] = [];
 const run = randomUUID();
-const account = (name: string) => `test-record-${run}-${name}`;
+const cleanupAccounts = new Set<string>();
+const account = (name: string) => {
+  const id = `test-record-${run}-${name}`;
+  cleanupAccounts.add(id);
+  return id;
+};
 
 after(async () => {
   if (codes.length) {
     await db.delete(gameRoundsTable).where(inArray(gameRoundsTable.roomCode, codes));
     await db.delete(roomsTable).where(inArray(roomsTable.code, codes));
+  }
+  if (cleanupAccounts.size) {
+    await db.delete(milestoneDaysTable).where(inArray(milestoneDaysTable.userId, [...cleanupAccounts]));
+    await db.delete(milestoneAwardsTable).where(inArray(milestoneAwardsTable.userId, [...cleanupAccounts]));
   }
   await pool.end();
 });

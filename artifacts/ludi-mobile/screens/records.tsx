@@ -9,6 +9,7 @@ export default function RecordsScreen() {
   const {userId,isSignedIn,isLoaded}=useAuth(),router=useRouter();
   const record=useGetMyRecord({query:{queryKey:[...getGetMyRecordQueryKey(),userId??null],enabled:!!userId,staleTime:0,gcTime:0,retry:1}});
   return <Page title="Your Ludi record" onRefresh={()=>void record.refetch()} refreshing={record.isFetching}>
+    <Button title="Milestones, streaks and daily goals" icon="ribbon-outline" secondary testID="open-accomplishments" onPress={()=>router.push("/accomplishments")}/>
     {!isLoaded?<Notice>Checking your account. Guest play is always available.</Notice>:!isSignedIn?<Card><Copy large>Keep your story across phones</Copy>
       <Copy>Sign in to see eligible account-linked online results. Guest games and practice do not create account wins.</Copy>
       <Button title="Sign in or create account" onPress={()=>router.push("/auth")}/></Card>:

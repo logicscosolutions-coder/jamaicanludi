@@ -111,6 +111,80 @@ export interface RecordAchievement {
   earnedAt: string | null;
 }
 
+export type MilestoneCategory = typeof MilestoneCategory[keyof typeof MilestoneCategory];
+
+
+export const MilestoneCategory = {
+  victories: 'victories',
+  board: 'board',
+  dedication: 'dedication',
+} as const;
+
+export interface Milestone {
+  id: string;
+  title: string;
+  description: string;
+  category: MilestoneCategory;
+  progress: number;
+  target: number;
+  /** @nullable */
+  earnedAt: string | null;
+  points: number;
+}
+
+export interface DailyGoal {
+  id: string;
+  title: string;
+  progress: number;
+  target: number;
+}
+
+export interface ActivityDay {
+  day: string;
+  active: boolean;
+}
+
+export interface AccomplishmentSummary {
+  points: number;
+  level: number;
+  earned: number;
+  total: number;
+}
+
+export interface AccomplishmentTotals {
+  moves: number;
+  kills: number;
+  blocks: number;
+  heaven: number;
+  activeDays: number;
+  wins: number;
+  finishes: number;
+}
+
+export interface AccomplishmentStreaks {
+  currentWins: number;
+  bestWins: number;
+  currentDays: number;
+  bestDays: number;
+}
+
+export interface DailyProgress {
+  day: string;
+  timeZone: string;
+  resetAt: string;
+  playedToday: boolean;
+  week: ActivityDay[];
+  goals: DailyGoal[];
+}
+
+export interface Accomplishments {
+  summary: AccomplishmentSummary;
+  totals: AccomplishmentTotals;
+  streaks: AccomplishmentStreaks;
+  daily: DailyProgress;
+  milestones: Milestone[];
+}
+
 export type PersonalResultFinishKind = typeof PersonalResultFinishKind[keyof typeof PersonalResultFinishKind];
 
 

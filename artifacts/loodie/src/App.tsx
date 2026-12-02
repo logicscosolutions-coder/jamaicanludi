@@ -11,6 +11,7 @@ import RulesPage from '@/pages/rules';
 import DemoPage from '@/pages/demo';
 import UserPortal from '@/pages/user-portal';
 import MyRecordPage from '@/pages/my-record';
+import AccomplishmentsPage from '@/pages/accomplishments';
 import FeedbackInboxPage from '@/pages/feedback-inbox';
 import DownloadPage from '@/pages/download';
 import PrivacyPage from '@/pages/privacy';
@@ -57,6 +58,7 @@ function Router() {
         <Route path="/" component={HomeRedirect} />
         <Route path="/user-portal" component={UserPortalRoute} />
         <Route path="/my-record" component={MyRecordPage} />
+        <Route path="/accomplishments" component={AccomplishmentsPage} />
         <Route path="/sign-in/*?" component={SignInPage} />
         <Route path="/sign-up/*?" component={SignUpPage} />
         <Route path="/room/:code" component={RoomPage} />

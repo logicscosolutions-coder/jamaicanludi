@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { applyAction, playerFor, type Game } from "@workspace/ludi-engine";
 import { accountHash } from "./account-guard";
 import { commitRound, cleanSeatLinks } from "./records";
+import { milestoneAwardsTable, milestoneDaysTable, milestoneMovesTable } from "@workspace/db";
 
 /** No external provider calls while database locks are held. Idempotent on retry. */
 export async function deleteAccountData(account: string) {
@@ -41,5 +42,8 @@ export async function deleteAccountData(account: string) {
     }
     await tx.update(results).set({ userId: null, displayName: "Deleted player" }).where(eq(results.userId, account));
     await tx.delete(seats).where(eq(seats.userId, account));
+    await tx.delete(milestoneMovesTable).where(eq(milestoneMovesTable.userId, account));
+    await tx.delete(milestoneDaysTable).where(eq(milestoneDaysTable.userId, account));
+    await tx.delete(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, account));
   });
 }

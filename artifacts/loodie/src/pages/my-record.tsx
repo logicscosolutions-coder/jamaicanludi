@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, Bot, Lock, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, Award, Bot, Lock, RefreshCw, Users } from 'lucide-react';
 import { getGetMyRecordQueryKey, useGetMyRecord, type PersonalResult, type PlayerRecord } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
@@ -18,6 +18,7 @@ export default function MyRecordPage() {
           <p className="ac-kicker">Private ledger</p>
           <h1 className="ac-title">My Record</h1>
           <p className="ac-deck">Verified online rounds only. Practice games and guest seats are not counted. Only you can see this page.</p>
+          <Link href="/accomplishments" className="ac-rs-btn" style={{ marginTop: 12, display: 'inline-flex', gap: 6 }} data-testid="link-record-accomplishments"><Award size={15} aria-hidden="true" /> Milestones, streaks and daily goals</Link>
         </header>
         {account.kind === 'loading' && <RecordSkeleton />}
         {account.kind === 'unavailable' && <Panel testid="state-record-auth-error" title="Accounts are not reachable right now." body="Your record is safe. Rooms, rules and practice still work as a guest. Try again in a moment." retry={() => window.location.reload()} />}

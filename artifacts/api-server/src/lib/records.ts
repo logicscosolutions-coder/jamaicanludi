@@ -4,6 +4,7 @@ import { db, gameRoundsTable as rounds, roundResultsTable as results, seatAccoun
 import { GameError, playerFor, publicGame, type Game } from "@workspace/ludi-engine";
 import { GetRoomResponse, GetMyRecordResponse } from "@workspace/api-zod";
 import { achievementProgress, personalOutcomes, seatAccessAllowed } from "./record-model";
+import { commitAccomplishments } from "./accomplishments";
 
 export type RecordTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -63,6 +64,7 @@ export async function commitRound(tx: RecordTx, before: Game, after: Game, round
   if (after.status === "finished") {
     await tx.update(rounds).set({ finished: true, endedAt: now }).where(eq(rounds.id, roundId));
   }
+  await commitAccomplishments(tx, before, after, roundId, now);
   return roundId;
 }
 

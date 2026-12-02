@@ -9,6 +9,60 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Private account accomplishments and server-verified daily goals
+ */
+export const GetMyAccomplishmentsResponse = zod.object({
+  "summary": zod.object({
+  "points": zod.int(),
+  "level": zod.int(),
+  "earned": zod.int(),
+  "total": zod.int()
+}),
+  "totals": zod.object({
+  "moves": zod.int(),
+  "kills": zod.int(),
+  "blocks": zod.int(),
+  "heaven": zod.int(),
+  "activeDays": zod.int(),
+  "wins": zod.int(),
+  "finishes": zod.int()
+}),
+  "streaks": zod.object({
+  "currentWins": zod.int(),
+  "bestWins": zod.int(),
+  "currentDays": zod.int(),
+  "bestDays": zod.int()
+}),
+  "daily": zod.object({
+  "day": zod.string(),
+  "timeZone": zod.string(),
+  "resetAt": zod.string(),
+  "playedToday": zod.boolean(),
+  "week": zod.array(zod.object({
+  "day": zod.string(),
+  "active": zod.boolean()
+})),
+  "goals": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "progress": zod.int(),
+  "target": zod.int()
+}))
+}),
+  "milestones": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['victories', 'board', 'dedication']),
+  "progress": zod.int(),
+  "target": zod.int(),
+  "earnedAt": zod.string().nullable(),
+  "points": zod.int()
+}))
+})
+
+
+/**
  * @summary Public, validated store availability and support information
  */
 export const GetReleaseResponse = zod.object({

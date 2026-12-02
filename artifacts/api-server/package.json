@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:records": "node ./scripts/test-records.mjs",
     "test:feedback": "node ./scripts/test-feedback.mjs",
-    "test:release": "node ./scripts/test-release.mjs"
+    "test:release": "node ./scripts/test-release.mjs",
+    "test:accomplishments": "node ./scripts/test-accomplishments.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",

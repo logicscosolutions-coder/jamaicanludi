@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  Accomplishments,
   AccountDeletionConfirmation,
   AccountDeletionReceipt,
   ActionInput,
@@ -69,6 +70,107 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetMyAccomplishmentsUrl = () => {
+
+
+
+
+  return `/api/me/accomplishments`
+}
+
+/**
+ * @summary Private account accomplishments and server-verified daily goals
+ */
+export const getMyAccomplishments = async ( options?: Parameters<typeof customFetch>[1]): Promise<Accomplishments> => {
+
+  return customFetch<Accomplishments>(getGetMyAccomplishmentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyAccomplishmentsQueryKey = () => {
+    return [
+    `/api/me/accomplishments`
+    ] as const;
+    }
+
+
+export const getGetMyAccomplishmentsQueryOptions = <TData = Awaited<ReturnType<typeof getMyAccomplishments>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyAccomplishmentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyAccomplishments>>> = ({ signal }) => getMyAccomplishments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyAccomplishmentsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyAccomplishments>>>
+export type GetMyAccomplishmentsQueryError = ErrorType<void>
+
+
+export function useGetMyAccomplishments<TData = Awaited<ReturnType<typeof getMyAccomplishments>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAccomplishments<TData = Awaited<ReturnType<typeof getMyAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAccomplishments<TData = Awaited<ReturnType<typeof getMyAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Private account accomplishments and server-verified daily goals
+ */
+
+export function useGetMyAccomplishments<TData = Awaited<ReturnType<typeof getMyAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyAccomplishmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetReleaseUrl = () => {
 

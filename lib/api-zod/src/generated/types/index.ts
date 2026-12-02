@@ -6,6 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './accomplishments';
+export * from './accomplishmentStreaks';
+export * from './accomplishmentSummary';
+export * from './accomplishmentTotals';
 export * from './accountDeletionConfirmation';
 export * from './accountDeletionConfirmationConfirm';
 export * from './accountDeletionReceipt';
@@ -13,11 +17,14 @@ export * from './actionInput';
 export * from './actionInputColor';
 export * from './actionInputTurnSeconds';
 export * from './actionInputType';
+export * from './activityDay';
 export * from './completionEvent';
 export * from './completionEventMode';
 export * from './completionEventName';
 export * from './completionEventOutcome';
 export * from './cpuDifficulty';
+export * from './dailyGoal';
+export * from './dailyProgress';
 export * from './feedbackAccess';
 export * from './feedbackInput';
 export * from './feedbackInputRating';
@@ -30,6 +37,8 @@ export * from './gameEventKind';
 export * from './getFeedbackInboxParams';
 export * from './healthStatus';
 export * from './legalMove';
+export * from './milestone';
+export * from './milestoneCategory';
 export * from './mobileGuest';
 export * from './personalResult';
 export * from './personalResultFinishKind';

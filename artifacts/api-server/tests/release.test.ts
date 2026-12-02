@@ -11,6 +11,7 @@ import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
 import { linkSeat, myRecord, roomView } from "../src/lib/records";
 import { mutateRoom } from "../src/lib/room-store";
+import { milestoneDaysTable, milestoneAwardsTable } from "@workspace/db";
 
 const codes:string[]=[], users:string[]=[];
 after(async()=>{
@@ -18,7 +19,11 @@ after(async()=>{
     await db.delete(gameRoundsTable).where(inArray(gameRoundsTable.roomCode,codes));
     await db.delete(roomsTable).where(inArray(roomsTable.code,codes));
   }
-  if(users.length)await db.delete(deletedAccountsTable).where(inArray(deletedAccountsTable.accountHash,users.map(accountHash)));
+  if(users.length){
+    await db.delete(deletedAccountsTable).where(inArray(deletedAccountsTable.accountHash,users.map(accountHash)));
+    await db.delete(milestoneDaysTable).where(inArray(milestoneDaysTable.userId,users));
+    await db.delete(milestoneAwardsTable).where(inArray(milestoneAwardsTable.userId,users));
+  }
   await pool.end();
 });
 const request=(headers:Record<string,string>)=>({get:(name:string)=>headers[name.toLowerCase()]}) as Request;

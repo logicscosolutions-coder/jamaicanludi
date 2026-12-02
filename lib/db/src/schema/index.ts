@@ -23,3 +23,4 @@ export * from "./game-rounds";
 export * from "./round-results";
 export * from "./feedback";
 export * from "./deleted-accounts";
+export * from "./accomplishments";

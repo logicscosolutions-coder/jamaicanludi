@@ -11,6 +11,18 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /me/accomplishments:
+    get:
+      operationId: getMyAccomplishments
+      summary: Private account accomplishments and server-verified daily goals
+      responses:
+        "200":
+          description: Account milestones
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Accomplishments" }
+        "401":
+          description: Sign in required
   /release:
     get:
       operationId: getRelease
@@ -279,6 +291,78 @@ components:
         progress: { type: integer }
         target: { type: integer }
         earnedAt: { type: ["string", "null"] }
+    Milestone:
+      type: object
+      required: [id, title, description, category, progress, target, earnedAt, points]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [victories, board, dedication] }
+        progress: { type: integer }
+        target: { type: integer }
+        earnedAt: { type: ["string", "null"] }
+        points: { type: integer }
+    DailyGoal:
+      type: object
+      required: [id, title, progress, target]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        progress: { type: integer }
+        target: { type: integer }
+    ActivityDay:
+      type: object
+      required: [day, active]
+      properties:
+        day: { type: string }
+        active: { type: boolean }
+    AccomplishmentSummary:
+      type: object
+      required: [points, level, earned, total]
+      properties:
+        points: { type: integer }
+        level: { type: integer }
+        earned: { type: integer }
+        total: { type: integer }
+    AccomplishmentTotals:
+      type: object
+      required: [moves, kills, blocks, heaven, activeDays, wins, finishes]
+      properties:
+        moves: { type: integer }
+        kills: { type: integer }
+        blocks: { type: integer }
+        heaven: { type: integer }
+        activeDays: { type: integer }
+        wins: { type: integer }
+        finishes: { type: integer }
+    AccomplishmentStreaks:
+      type: object
+      required: [currentWins, bestWins, currentDays, bestDays]
+      properties:
+        currentWins: { type: integer }
+        bestWins: { type: integer }
+        currentDays: { type: integer }
+        bestDays: { type: integer }
+    DailyProgress:
+      type: object
+      required: [day, timeZone, resetAt, playedToday, week, goals]
+      properties:
+        day: { type: string }
+        timeZone: { type: string }
+        resetAt: { type: string }
+        playedToday: { type: boolean }
+        week: { type: array, items: { $ref: "#/components/schemas/ActivityDay" } }
+        goals: { type: array, items: { $ref: "#/components/schemas/DailyGoal" } }
+    Accomplishments:
+      type: object
+      required: [summary, totals, streaks, daily, milestones]
+      properties:
+        summary: { $ref: "#/components/schemas/AccomplishmentSummary" }
+        totals: { $ref: "#/components/schemas/AccomplishmentTotals" }
+        streaks: { $ref: "#/components/schemas/AccomplishmentStreaks" }
+        daily: { $ref: "#/components/schemas/DailyProgress" }
+        milestones: { type: array, items: { $ref: "#/components/schemas/Milestone" } }
     PersonalResult:
       type: object
       required: [roundId, roomCode, startedAt, securedAt, playerCount, hasCpu, tableFinished, place, finishKind, displayName, color]
