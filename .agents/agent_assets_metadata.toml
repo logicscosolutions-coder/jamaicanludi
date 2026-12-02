@@ -98,3 +98,31 @@ mtime_ms = 1796248301395
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/b0a2f6c6-37ed-46a1-a69d-0ee1c0e6b761/624829cc-c2a2-4d69-a3b9-99848b68c0af"
 storage_version_token = "1796248317995665"
 content_type = "image/png"
+
+[[outputs]]
+id = "3Z5TK8Ia7-o_0ejcZbSvO"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-clean-modern-logo-1024.png"
+type = "image"
+title = "Jamaican Ludi — clean modern logo"
+description = "1024 × 1024 PNG with a simplified board emblem, Jamaican flag centre and clear lettering. No photo textures or 3D effects. Not yet applied to the app."
+logical_id = "caaea804-d8d0-4010-a726-8a11fa4115f4"
+content_hash = "sha256:ee57096cbdca9d0429b2a153d5eea6362992d92480b62c17bd6c4ede13686259"
+size = 35224
+mtime_ms = 1796248506519
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/caaea804-d8d0-4010-a726-8a11fa4115f4/9dc9891e-fdc7-4fd7-b50a-e957b0fcaa91"
+storage_version_token = "1796248528235833"
+content_type = "image/png"
+
+[[outputs]]
+id = "UO-O1oG-31EhjsJKojQfm"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-clean-modern-logo.svg"
+type = "image"
+title = "Clean modern logo — editable vector"
+description = "Scalable SVG version with editable lettering and board shapes."
+logical_id = "e95ffa08-e02d-4c6b-8309-956c70226afa"
+content_hash = "sha256:5e17e6390f2e23db1b431f2d3b25f4ce293579b8a9d2b9cc0f6e7328dfce335b"
+size = 3142
+mtime_ms = 1796248505987
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e95ffa08-e02d-4c6b-8309-956c70226afa/9a5560ae-0b8b-4fd2-ba10-0f4a4c58835f"
+storage_version_token = "1796248528786515"
+content_type = "image/svg+xml"
