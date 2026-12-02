@@ -182,3 +182,31 @@ mtime_ms = 1796248810141
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a4f7fcd7-f495-42be-90b6-b50b88b32e51/b5b8fae1-07d1-4c58-b4bf-5ade37aa7c1c"
 storage_version_token = "1796248834309965"
 content_type = "image/svg+xml"
+
+[[outputs]]
+id = "Z8GBAmsX4wC44MilYlfHy"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-refined-lettering-logo-1024.png"
+type = "image"
+title = "Jamaican Ludi — refined lettering and placement"
+description = "Custom arched lettering with a lighter bevel, placed over the lower board to reveal the central flag. Two dice remain at the upper right. 1024 × 1024 PNG; not yet applied."
+logical_id = "ef3de91e-81de-4fbc-b68a-da0d29980f22"
+content_hash = "sha256:d864fdfa95c3b9c1ef09f947aa43c365ee41eda32ff19822ee75f239b2043ff8"
+size = 93151
+mtime_ms = 1796249043291
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ef3de91e-81de-4fbc-b68a-da0d29980f22/9853b6fb-ccec-4cf1-8b19-cee1397a4397"
+storage_version_token = "1796249064929062"
+content_type = "image/png"
+
+[[outputs]]
+id = "ZK1nxrY3QpxLwnBh2dc5l"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-refined-lettering-logo.svg"
+type = "image"
+title = "Refined logo — scalable vector"
+description = "SVG with outlined custom lettering, board shapes and two dice; the lettering does not depend on installed fonts."
+logical_id = "3906efd5-6f3d-44b4-a768-e8ff1292eefb"
+content_hash = "sha256:5f62176dee100d98267f3469371b9b627b851a2bec806c55ee2f3c0f46fea7c3"
+size = 30612
+mtime_ms = 1796249042936
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/3906efd5-6f3d-44b4-a768-e8ff1292eefb/b00827db-2d67-4e1c-bff9-12657339e7aa"
+storage_version_token = "1796249065490797"
+content_type = "image/svg+xml"
