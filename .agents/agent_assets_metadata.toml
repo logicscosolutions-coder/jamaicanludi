@@ -238,3 +238,59 @@ mtime_ms = 1796249178550
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e8a81cf7-6dd9-4b2c-879e-6f401e42cc66/eb70a7df-f9cf-4148-a500-028571cb5aa2"
 storage_version_token = "1796254255533409"
 content_type = "image/png"
+
+[[outputs]]
+id = "ClolKwc6YotZWEk2V-O_A"
+uri = "file://generated-artifacts/jamaican-ludi-apple-images/iphone-large-1320x2868/01-play-together-1320x2868.png"
+type = "image"
+title = "1. Good times. Great game."
+description = "Separate 1320×2868 opaque RGB PNG. Original promotional design preserved, including the draft footer; not a verified native iPhone screenshot."
+logical_id = "aa86c567-e945-4651-a041-0e84971ee957"
+content_hash = "sha256:aea917484072f26d27d120dd3f6b5d32fcf541976599fdfc7e3ace83c68c25b1"
+size = 954566
+mtime_ms = 1796254714245
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/aa86c567-e945-4651-a041-0e84971ee957/b619231a-9ade-4960-906a-25addd83a906"
+storage_version_token = "1796254746088314"
+content_type = "image/png"
+
+[[outputs]]
+id = "zoUecZrkpHfqtI-SubkyK"
+uri = "file://generated-artifacts/jamaican-ludi-apple-images/iphone-large-1320x2868/02-your-corner-1320x2868.png"
+type = "image"
+title = "2. Pull up a seat."
+description = "Separate 1320×2868 opaque RGB PNG. Original promotional design preserved, including the draft footer; not a verified native iPhone screenshot."
+logical_id = "a6f36fa3-718c-46d5-8620-49b868ee7e24"
+content_hash = "sha256:d37ba2b089c8e0ef1d4c3c4d9853be8eac8951b318885b8737390b585e81aa4e"
+size = 883871
+mtime_ms = 1796254715333
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a6f36fa3-718c-46d5-8620-49b868ee7e24/f8a3d554-90c6-4171-ad1f-53df8b1d06b1"
+storage_version_token = "1796254746619766"
+content_type = "image/png"
+
+[[outputs]]
+id = "YJ3IChSVT7Ttzqv_Cb8qi"
+uri = "file://generated-artifacts/jamaican-ludi-apple-images/iphone-large-1320x2868/03-born-kill-block-heaven-1320x2868.png"
+type = "image"
+title = "3. Born. Kill. Block. Heaven."
+description = "Separate 1320×2868 opaque RGB PNG. Original promotional design preserved, including the draft footer; not a verified native iPhone screenshot."
+logical_id = "d0597196-5c3c-4db5-babc-963cb889a847"
+content_hash = "sha256:e912672ab46d7821b92ff6334f6431ed5c6632bb4af056d876a8b421ded249b6"
+size = 1007904
+mtime_ms = 1796254716681
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/d0597196-5c3c-4db5-babc-963cb889a847/97cf6e82-7206-40a7-b8af-47f5a5cc72be"
+storage_version_token = "1796254747168268"
+content_type = "image/png"
+
+[[outputs]]
+id = "0LTmDr-4y2c3t52JORDJ_"
+uri = "file://generated-artifacts/jamaican-ludi-apple-images/jamaican-ludi-three-images-apple-sizes.zip"
+type = "unspecified"
+title = "Download all three images in Apple sizes"
+description = "ZIP with separate images at 1320×2868, 1242×2688 and 1179×2556, plus upload notes. Promotional mockups; native-build screenshots still need verification."
+logical_id = "4960f615-48a3-4788-8c84-7df149d4b928"
+content_hash = "sha256:66e6bafbad1593e72426a83dcb0cbdb0f8eef519241a9576307bb55d4dcebda4"
+size = 7487803
+mtime_ms = 1796254723721
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/4960f615-48a3-4788-8c84-7df149d4b928/3de6918a-0d44-447f-8621-6305316f377a"
+storage_version_token = "1796254747796865"
+content_type = "application/octet-stream"
