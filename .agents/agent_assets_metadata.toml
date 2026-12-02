@@ -126,3 +126,31 @@ mtime_ms = 1796248505987
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e95ffa08-e02d-4c6b-8309-956c70226afa/9a5560ae-0b8b-4fd2-ba10-0f4a4c58835f"
 storage_version_token = "1796248528786515"
 content_type = "image/svg+xml"
+
+[[outputs]]
+id = "JmLvTJK0E9Wl7l83mjs_7"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-authentic-modern-logo-1024.png"
+type = "image"
+title = "Jamaican Ludi — more authentic board logo"
+description = "Revised 1024 × 1024 PNG with broad painted lanes, coloured edge squares, large corner yards, a framed board and Jamaican flag centre. Not yet applied."
+logical_id = "df2d7a35-92ad-4e6b-baba-4fb67faacd0f"
+content_hash = "sha256:0bfef9d9a68dc692e42158269144f2bb61849f8935f29f2ab8d34dd7e2fe6adf"
+size = 32927
+mtime_ms = 1796248642863
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/df2d7a35-92ad-4e6b-baba-4fb67faacd0f/d4eb67ef-4090-4352-9689-55d93a517adf"
+storage_version_token = "1796248681291974"
+content_type = "image/png"
+
+[[outputs]]
+id = "UaAGbevdhKy2Q-Zorg0s5"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-authentic-modern-logo.svg"
+type = "image"
+title = "Authentic board logo — editable SVG"
+description = "Scalable vector artwork with editable board shapes and Jamaican Ludi lettering."
+logical_id = "ed9918af-8711-4e76-a065-6cb2a3d0cf7d"
+content_hash = "sha256:fab316b70e47376fe1e810a1f96892db2dd657bf816f5872e020b3a2a035f4ba"
+size = 11854
+mtime_ms = 1796248642195
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ed9918af-8711-4e76-a065-6cb2a3d0cf7d/6765a24e-3472-4984-80ba-2898e9ad4ad1"
+storage_version_token = "1796248681829901"
+content_type = "image/svg+xml"
