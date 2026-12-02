@@ -154,3 +154,31 @@ mtime_ms = 1796248642195
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ed9918af-8711-4e76-a065-6cb2a3d0cf7d/6765a24e-3472-4984-80ba-2898e9ad4ad1"
 storage_version_token = "1796248681829901"
 content_type = "image/svg+xml"
+
+[[outputs]]
+id = "HxnrRcAkxJ7ROab_Onrf2"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-two-dice-bevelled-logo-1024.png"
+type = "image"
+title = "Jamaican Ludi — two dice and bevelled name"
+description = "1024 × 1024 PNG with two ivory dice and raised cream-and-gold Jamaican Ludi lettering over the authentic-style board. Not yet applied."
+logical_id = "7402c90e-f921-4c98-94cb-685cb10b7346"
+content_hash = "sha256:6f997692207c36d1f7b9a2f4ef62d189088549e1bf7fa00ff19f40e2c9e112bc"
+size = 103487
+mtime_ms = 1796248810631
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/7402c90e-f921-4c98-94cb-685cb10b7346/fb8e5473-0348-422e-9b6c-0258cda58581"
+storage_version_token = "1796248833703215"
+content_type = "image/png"
+
+[[outputs]]
+id = "_5bOKcy9QzipN7rIlSnWu"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-two-dice-bevelled-logo.svg"
+type = "image"
+title = "Two-dice logo — editable vector"
+description = "Scalable SVG containing the board, two dice and layered bevelled lettering."
+logical_id = "a4f7fcd7-f495-42be-90b6-b50b88b32e51"
+content_hash = "sha256:559dfc0c12fe742f00eb94d481cb081c1f6086d810c811a06010e0efdc779f67"
+size = 15345
+mtime_ms = 1796248810141
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a4f7fcd7-f495-42be-90b6-b50b88b32e51/b5b8fae1-07d1-4c58-b4bf-5ade37aa7c1c"
+storage_version_token = "1796248834309965"
+content_type = "image/svg+xml"
