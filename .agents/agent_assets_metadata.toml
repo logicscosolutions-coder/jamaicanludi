@@ -14,3 +14,45 @@ mtime_ms = 1796164825425
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/2fb3aa12-24ca-40f0-b1e7-951d7b6486b7/66408eed-b3b3-4345-a9c8-6d813710583b"
 storage_version_token = "1796165821185069"
 content_type = "text/html"
+
+[[outputs]]
+id = "fRWKCTWsFTTVz83npyVvL"
+uri = "file://generated-artifacts/jamaican-ludi-store/icon-1024.png"
+type = "image"
+title = "Jamaican Ludi — app icon"
+description = "1024 × 1024 opaque PNG. New green-and-gold icon proposal; not yet applied to the app."
+logical_id = "8b399833-65b8-47a9-986f-d4fb1d53509d"
+content_hash = "sha256:51ae997fc81a834f6dae734b9263c1977b0ba18425df08404a6502acc9b63119"
+size = 1723572
+mtime_ms = 1796247547959
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/8b399833-65b8-47a9-986f-d4fb1d53509d/2dcca150-34d5-4ad6-bacb-b419a992ec1c"
+storage_version_token = "1796247585806516"
+content_type = "image/png"
+
+[[outputs]]
+id = "G4tZwls86MvTiQS0xUgW6"
+uri = "file://generated-artifacts/jamaican-ludi-store/preview-gallery.png"
+type = "image"
+title = "Store artwork — three preview designs"
+description = "Side-by-side review of the three promotional concepts. Uses browser app previews, not final native iPhone screenshots."
+logical_id = "662d6c99-e536-43e9-abae-ded4cbb458dd"
+content_hash = "sha256:7604b82fa5c75621e0e5341db949e9194a498c26a794a79cbd6179fe36682e7d"
+size = 431207
+mtime_ms = 1796247555227
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/662d6c99-e536-43e9-abae-ded4cbb458dd/670d33a2-6aa1-4bbe-9689-ce257f8086b8"
+storage_version_token = "1796247586343437"
+content_type = "image/png"
+
+[[outputs]]
+id = "IRWz8c6dncM88-dSyqdPh"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-store-artwork.zip"
+type = "unspecified"
+title = "Download the full store artwork pack"
+description = "Icon, three full-size 1179 × 2556 draft PNGs, editable SVG layouts, review gallery and submission notes."
+logical_id = "2b370c81-9a18-43a7-a63b-c6032a9c0f08"
+content_hash = "sha256:d6823ce0b524e63e8d66cadde4a5142bc0a77d6190d6d27e21e2406c35c5c24b"
+size = 12219957
+mtime_ms = 1796247578519
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/2b370c81-9a18-43a7-a63b-c6032a9c0f08/7af2815f-e98f-48bd-81c7-00d27f11b483"
+storage_version_token = "1796247587497894"
+content_type = "application/octet-stream"
