@@ -24,3 +24,11 @@ Treat a native loader's missing-symbol termination as an embedded-framework comp
 **Why:** A TestFlight startup report identified an Expo framework expecting a React Native class absent from the older native runtime. JavaScript never started, so browser previews and JavaScript error boundaries could not detect or catch it.
 
 **How to apply:** Match the native consumer and provider against the actual dependency sources, preserve the existing store identity, and require a rebuilt binary for device verification. A JavaScript-only update cannot replace incompatible embedded frameworks.
+
+## Shared query contexts across web and mobile
+
+Within each app, its query provider and imported workspace API hooks must resolve to the same query-library instance, even when web and mobile intentionally use different React versions.
+
+**Why:** pnpm's distinct React peer resolutions can produce two copies of the query library in a production web bundle. Deduplicating React alone does not merge the separate provider contexts; development optimization can conceal the mismatch.
+
+**How to apply:** Preserve each app's React version, resolve its shared context libraries consistently, and inspect the production bundle as well as the preview after changing peer resolutions.
