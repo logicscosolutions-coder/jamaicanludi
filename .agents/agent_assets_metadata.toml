@@ -294,3 +294,45 @@ mtime_ms = 1796254723721
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/4960f615-48a3-4788-8c84-7df149d4b928/3de6918a-0d44-447f-8621-6305316f377a"
 storage_version_token = "1796254747796865"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "YF2Wq4pHMEv2KzIt7THBb"
+uri = "file://generated-artifacts/jamaican-ludi-apple-creative/jamaican-ludi-header-3840x1646.png"
+type = "image"
+title = "Apple App Store — header image"
+description = "3840×1646 opaque RGB PNG. Uses the approved Jamaican Ludi board, two dice and lettering, composed within Apple’s header safe area. Upload to the product page header creative-asset field."
+logical_id = "1b7c8c57-a758-4ee6-bc16-451b27461bc3"
+content_hash = "sha256:a8e62b78c87a207cf849edd05d5cc014409eced49de2d508aa9647107ebd1014"
+size = 600217
+mtime_ms = 1796255332581
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/1b7c8c57-a758-4ee6-bc16-451b27461bc3/48e8d0e7-fd22-4747-b7c6-fb28e54f3cc0"
+storage_version_token = "1796255363435925"
+content_type = "image/png"
+
+[[outputs]]
+id = "ItoXtuHZgVsDU2OgVomI7"
+uri = "file://generated-artifacts/jamaican-ludi-apple-creative/jamaican-ludi-search-result-3840x2560.png"
+type = "image"
+title = "Apple App Store — search result image"
+description = "3840×2560 opaque RGB PNG, 3:2. Matching artwork composed within Apple’s search-results safe area. Upload to the search-results creative-asset field, not the screenshot field."
+logical_id = "3d926663-3b44-4cad-bb5d-241ca58531ea"
+content_hash = "sha256:577f02ec569dd839d7d1e0e4a9dbfe2264cb80b56d50095ddefe2b82b1f6a264"
+size = 812877
+mtime_ms = 1796255334357
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/3d926663-3b44-4cad-bb5d-241ca58531ea/8915d11c-1d93-4887-a660-bca9475b894d"
+storage_version_token = "1796255363943813"
+content_type = "image/png"
+
+[[outputs]]
+id = "DrjyK3tRvttji5EqF3jfp"
+uri = "file://generated-artifacts/jamaican-ludi-apple-creative/jamaican-ludi-apple-header-and-search.zip"
+type = "unspecified"
+title = "Download both Apple creative assets"
+description = "Both full-resolution PNG images, placement instructions and verified image specifications. These are promotional creative assets, not gameplay screenshots. Nothing has been uploaded to Apple."
+logical_id = "ccd43d37-4d42-4989-b450-f072734ccdaf"
+content_hash = "sha256:395b05a8ea4897374bfe8bc532d966441be05a05231816cdaa4d858d36f7e515"
+size = 1396328
+mtime_ms = 1796255334677
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ccd43d37-4d42-4989-b450-f072734ccdaf/bb2fb04c-2e01-4f39-a4f5-b50202fccd0a"
+storage_version_token = "1796255364556980"
+content_type = "application/octet-stream"
