@@ -32,6 +32,10 @@ args = "online-records"
 task = "workflow.run"
 args = "private-feedback"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "milestone-lifecycle"
+
 [[workflows.workflow]]
 name = "rendered-colours"
 author = "agent"
@@ -72,6 +76,17 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "node lib/db/scripts/migrate-feedback.mjs && pnpm run typecheck:libs && pnpm --filter @workspace/api-server typecheck && pnpm --filter @workspace/loodie typecheck && pnpm --filter @workspace/api-server test:feedback"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "milestone-lifecycle"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm run typecheck:libs && pnpm --filter @workspace/loodie typecheck && pnpm --filter @workspace/ludi-mobile typecheck && pnpm --filter @workspace/loodie test:milestones"
 
 [workflows.workflow.metadata]
 isValidation = true

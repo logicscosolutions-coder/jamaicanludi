@@ -12,3 +12,9 @@ Treat at-table milestone acknowledgements as at-most-once dispatch, not guarante
 The account's milestone-message preference defaults on and controls acknowledgements only, on both web and mobile. Muted notices must still be consumed; turning messages back on must never reveal earlier milestones.
 
 **Why:** The user explicitly requested optional account-backed suppression while retaining all badges, points and Accomplishments history.
+
+Pending client notices belong to the uninterrupted account/room/foreground visit that started the request, not merely to matching account and room names.
+
+**Why:** Switching away and back can restore the same names before an old response arrives. Backgrounded deliveries must also remain consumed rather than become replayable history.
+
+**How to apply:** Preserve this boundary when changing mutation callbacks or lifecycle handling on either client; returning to the same table does not make an earlier request's notice current again.

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:comparison:ui": "playwright test --config playwright.comparison.config.ts",
+    "test:milestones": "node --test ../../scripts/tests/milestone-lifecycle.test.cjs",
     "test:rendered": "playwright test",
     "test:rendered:types": "tsc --project tests/tsconfig.json",
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
@@ -70,6 +71,7 @@
     "react-hook-form": "^7.55.0",
     "react-icons": "^5.4.0",
     "react-resizable-panels": "^2.1.7",
+    "react-test-renderer": "19.1.4",
     "recharts": "^2.15.2",
     "sonner": "^2.0.7",
     "tailwind-merge": "catalog:",
