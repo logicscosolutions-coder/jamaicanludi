@@ -4,3 +4,4 @@
 # No need to store the pnpm store twice.
 .local
 /generated-artifacts/
+.local/recovery/ludi-testflight-startup-20261202-compat/
