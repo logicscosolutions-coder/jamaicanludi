@@ -25,6 +25,14 @@ Web and native online tables briefly acknowledge milestones earned by the signed
 
 Dispatch is **at most once per account and award**, committed with the move. A private action-response receipt contains the confirmed milestone ID, award timestamp and title; it is not stored in room snapshots or query caches. The account's award row records consumption, including a silent baseline for historical awards. Joining, polling, resuming, reloading and another device never fetch a pending notification queue. A lost response may therefore omit an acknowledgement; the earned badge and points remain available in Accomplishments. This deliberately prioritizes no historical replays over guaranteed notification delivery. Hiding/backgrounding the client or changing accounts clears the transient notice. Display and dismissal never mutate progress or points.
 
+## Stop sharing at every table
+
+Web and native Accomplishments screens offer **Stop sharing at every table** in the comparison section. The user must confirm, can cancel before submitting, and sees pending, retryable error, or success feedback. This removes only their existing table consents, not private progress or anyone else's sharing choices. It does not create a global preference: sharing again still requires an explicit choice at each table.
+
+`DELETE /api/me/accomplishment-sharing` uses the authenticated account and the existing app-origin check. Success is an idempotent `204`, sent only after the transaction commits. Revoke-all and individual consent writes serialize per account under the account-deletion barrier, so an already-running consent write finishes before revoke-all. A later explicit per-table grant remains allowed. Every new comparison read excludes the revoked account immediately; already-open active comparisons refresh within a few seconds. The initiating client cancels and removes cached comparisons and closes the selected detail after success.
+
+`pnpm --filter @workspace/api-server test:comparison` covers all-room revocation, unaffected friends, preserved progress/game state, repeated requests, explicit re-sharing, origin/auth checks, in-flight consent writes, and deletion concurrency. No new database schema is needed for revoke-all.
+
 Apply the additive development migration with:
 
 ```sh

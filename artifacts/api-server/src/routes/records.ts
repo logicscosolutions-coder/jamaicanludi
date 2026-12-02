@@ -7,7 +7,7 @@ import {
   GetRoomAccomplishmentsParams, GetRoomAccomplishmentsResponse,
   SetRoomAccomplishmentSharingBody, SetRoomAccomplishmentSharingResponse,
 } from "@workspace/api-zod";
-import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing } from "../lib/accomplishment-sharing";
+import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing, revokeAllSharing } from "../lib/accomplishment-sharing";
 import { isAppRequest } from "../lib/mobile-guest";
 
 const router: IRouter = Router();
@@ -16,6 +16,14 @@ router.use((req, res, next) => {
   res.vary("Cookie");
   res.vary("Authorization");
   next();
+});
+router.delete("/me/accomplishment-sharing", async (req, res): Promise<void> => {
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in to stop sharing your accomplishments." }); return; }
+  if (!isAppRequest(req)) { res.status(403).json({ error: "Change accomplishment sharing from this app." }); return; }
+  // Identity always comes from authentication, never a body or query parameter.
+  await revokeAllSharing(account);
+  res.sendStatus(204);
 });
 router.get("/me/accomplishment-rooms", async (req, res): Promise<void> => {
   const account = getAuth(req).userId;

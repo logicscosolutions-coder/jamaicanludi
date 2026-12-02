@@ -29,6 +29,13 @@ export const UpdateMySettingsResponse = zod.object({
 
 
 /**
+ * No global opt-in is created. Sharing again requires explicit consent at each table.
+ * @summary Revoke this account's existing table consents without changing private accomplishments
+ */
+export const RevokeAllAccomplishmentSharingResponse = zod.void()
+
+
+/**
  * @summary Tables where this account currently has a linked seat
  */
 export const GetMyAccomplishmentRoomsResponse = zod.object({

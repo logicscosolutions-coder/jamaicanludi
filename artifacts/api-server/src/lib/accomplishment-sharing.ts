@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db, roomsTable, seatAccountsTable as seats, accomplishmentSharingTable as sharing } from "@workspace/db";
 import { GameError, type Game } from "@workspace/ludi-engine";
 import type { SharedAccomplishmentPlayer } from "@workspace/api-zod";
@@ -34,6 +34,7 @@ export async function myAccomplishmentRooms(account: string) {
 
 export async function setRoomSharing(code: string, account: string, enabled: boolean) {
   return db.transaction(async tx => {
+    await sharingWriteGuard(tx, account);
     const { own } = await linkedRoom(tx, code, account, true);
     if (enabled) {
       await tx.insert(sharing).values({ roomCode: code, userId: account, playerId: own.playerId }).onConflictDoNothing();
@@ -41,6 +42,22 @@ export async function setRoomSharing(code: string, account: string, enabled: boo
       await tx.delete(sharing).where(and(eq(sharing.roomCode, code), eq(sharing.userId, account)));
     }
     return { enabled };
+  });
+}
+
+/** Barrier -> account consent lock -> room lock, never the reverse.
+ * Separate from progress locks, which room mutations acquire AFTER the room lock.
+ */
+async function sharingWriteGuard(tx: RecordTx, account: string) {
+  await roomWriteGuard(tx, account);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${account}, 74321869))`);
+}
+
+export async function revokeAllSharing(account: string) {
+  await db.transaction(async tx => {
+    await sharingWriteGuard(tx, account);
+    // Includes every existing consent, not just tables currently listed in the UI.
+    await tx.delete(sharing).where(eq(sharing.userId, account));
   });
 }
 

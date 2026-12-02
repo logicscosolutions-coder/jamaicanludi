@@ -16,6 +16,7 @@ import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
 import { myAccomplishments } from "../src/lib/accomplishments";
 import { GetRoomAccomplishmentsResponse } from "@workspace/api-zod";
+import { revokeAllSharing, setRoomSharing } from "../src/lib/accomplishment-sharing";
 
 // Real router/database; only Clerk's account resolver is replaced by the test build.
 const app = express();
@@ -40,6 +41,19 @@ const api = (path: string, account?: string, body?: unknown, extra: Record<strin
   });
 const comparison = (code: string, account?: string) => api(`/rooms/${code}/accomplishments`, account);
 const consent = (code: string, account: string, enabled: boolean) => api(`/rooms/${code}/accomplishment-sharing`, account, { enabled });
+const revokeAll = (account?: string, extra: Record<string, string> = {}) => fetch(`${base}/me/accomplishment-sharing`, {
+  method: "DELETE",
+  headers: { ...(account ? { "x-fixture-account": account } : {}), Origin: new URL(base).origin, ...extra },
+});
+
+async function waitForBlockedBy(pid: number) {
+  for (let i = 0; i < 300; i++) {
+    const { rows } = await pool.query("select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))", [pid]);
+    if (rows.length) return rows[0].pid as number;
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.fail("Expected a transaction to wait on the coordinated privacy lock");
+}
 
 async function fixture(cpu = false) {
   const code = `COMPARE-${randomUUID()}`.toUpperCase();
@@ -167,6 +181,106 @@ test("account deletion removes consent and already-issued account identity canno
   assert.deepEqual((await (await comparison(f.code, f.b)).json()).players, []);
   assert.equal((await consent(f.code, f.a, true)).status, 410);
   assert.equal((await comparison(f.code, f.a)).status, 410);
+  assert.equal((await revokeAll(f.a)).status, 410);
   assert.equal((await db.select().from(accomplishmentSharingTable).where(eq(accomplishmentSharingTable.userId, f.a))).length, 0);
   assert.equal((await db.select().from(seatAccountsTable).where(eq(seatAccountsTable.userId, f.a))).length, 0);
+});
+
+test("revoke-all immediately hides this account in every room, preserves friends and progress, and stays opt-in", async () => {
+  const f = await fixture(), other = await fixture(), untouched = await fixture();
+  await db.update(seatAccountsTable).set({ userId: f.a })
+    .where(and(eq(seatAccountsTable.roomCode, other.code), eq(seatAccountsTable.userId, other.a)));
+  for (const [code, account] of [[f.code, f.a], [f.code, f.b], [other.code, f.a], [other.code, other.b], [untouched.code, untouched.a]]) {
+    assert.equal((await consent(code, account, true)).status, 200);
+  }
+  const before = await myAccomplishments(f.a);
+  const games = await db.select().from(roomsTable).where(inArray(roomsTable.code, [f.code, other.code]));
+  const response = await revokeAll(f.a);
+  assert.equal(response.status, 204);
+  assert.equal(await response.text(), "");
+  assert.match(response.headers.get("cache-control")!, /no-store/);
+  assert.match(response.headers.get("vary")!, /Cookie/);
+  assert.match(response.headers.get("vary")!, /Authorization/);
+  for (const [code, friend] of [[f.code, f.b], [other.code, other.b]]) {
+    for (const viewer of [f.a, friend]) {
+      const view = await (await comparison(code, viewer)).json();
+      assert.equal(view.sharingEnabled, viewer === friend);
+      assert.deepEqual(view.players.map((p: { displayName: string }) => p.displayName), ["Second friend"]);
+    }
+  }
+  assert.equal((await (await comparison(untouched.code, untouched.a)).json()).sharingEnabled, true);
+  assert.deepEqual(await myAccomplishments(f.a), before);
+  assert.deepEqual(await db.select().from(roomsTable).where(inArray(roomsTable.code, [f.code, other.code])), games);
+  assert.equal((await revokeAll(f.a)).status, 204, "repeated revoke-all is safe");
+  assert.equal((await consent(f.code, f.a, true)).status, 200, "an explicit per-table choice can share again");
+  assert.equal((await (await comparison(f.code, f.a)).json()).sharingEnabled, true);
+  assert.equal((await (await comparison(other.code, f.a)).json()).sharingEnabled, false, "no global opt-in");
+});
+
+test("revoke-all requires the signed-in account and app origin, never guest or foreign authority", async () => {
+  const f = await fixture();
+  await consent(f.code, f.a, true);
+  assert.equal((await revokeAll()).status, 401);
+  assert.equal((await revokeAll(undefined, { Cookie: `loodie_guest=${f.ga}` })).status, 401);
+  assert.equal((await revokeAll(f.a, { Origin: "https://foreign.example" })).status, 403);
+  assert.equal((await revokeAll(f.a, { "Sec-Fetch-Site": "cross-site" })).status, 403);
+  assert.equal((await (await comparison(f.code, f.a)).json()).sharingEnabled, true);
+  // Supplying a different account in request input cannot target that account.
+  const r = await fetch(`${base}/me/accomplishment-sharing?userId=${encodeURIComponent(f.a)}`, {
+    method: "DELETE", headers: { "x-fixture-account": f.b, Origin: new URL(base).origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ userId: f.a }),
+  });
+  assert.equal(r.status, 204);
+  assert.equal((await (await comparison(f.code, f.a)).json()).sharingEnabled, true);
+});
+
+test("revoke-all drains an in-flight consent write before returning success", async () => {
+  const f = await fixture();
+  const blocker = await pool.connect();
+  let write: Promise<unknown> | undefined, revoke: Promise<unknown> | undefined;
+  try {
+    await blocker.query("begin");
+    const { rows: [{ pid }] } = await blocker.query("select pg_backend_pid() as pid");
+    await blocker.query("select code from loodie_rooms where code = $1 for update", [f.code]);
+    write = setRoomSharing(f.code, f.a, true);
+    const writerPid = await waitForBlockedBy(pid);
+    revoke = revokeAllSharing(f.a);
+    await waitForBlockedBy(writerPid);
+    await blocker.query("commit");
+    await Promise.all([write, revoke]);
+  } finally {
+    await blocker.query("rollback");
+    blocker.release();
+    await Promise.allSettled([write, revoke].filter(Boolean));
+  }
+  assert.deepEqual((await (await comparison(f.code, f.b)).json()).players, []);
+  assert.equal((await (await comparison(f.code, f.a)).json()).sharingEnabled, false);
+});
+
+test("revoke-all and deletion serialize without recreating consent or blocking other accounts", async () => {
+  const f = await fixture();
+  await consent(f.code, f.a, true);
+  await consent(f.code, f.b, true);
+  const blocker = await pool.connect();
+  let revoke: Promise<unknown> | undefined, deletion: Promise<unknown> | undefined;
+  try {
+    await blocker.query("begin");
+    const { rows: [{ pid }] } = await blocker.query("select pg_backend_pid() as pid");
+    await blocker.query("select * from loodie_accomplishment_sharing where user_id = $1 for update", [f.a]);
+    revoke = revokeAllSharing(f.a);
+    const revokerPid = await waitForBlockedBy(pid);
+    deletion = deleteAccountData(f.a);
+    await waitForBlockedBy(revokerPid);
+    await blocker.query("commit");
+    await Promise.all([revoke, deletion]);
+  } finally {
+    await blocker.query("rollback");
+    blocker.release();
+    await Promise.allSettled([revoke, deletion].filter(Boolean));
+  }
+  assert.equal((await revokeAll(f.a)).status, 410);
+  assert.equal((await consent(f.code, f.a, true)).status, 410);
+  const view = await (await comparison(f.code, f.b)).json();
+  assert.equal(view.sharingEnabled, true);
+  assert.deepEqual(view.players.map((p: { displayName: string }) => p.displayName), ["Second friend"]);
 });

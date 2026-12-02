@@ -50,6 +50,16 @@ paths:
           description: Use this app
         "410":
           description: Account deleted
+  /me/accomplishment-sharing:
+    delete:
+      operationId: revokeAllAccomplishmentSharing
+      summary: Revoke this account's existing table consents without changing private accomplishments
+      description: No global opt-in is created. Sharing again requires explicit consent at each table.
+      responses:
+        "204": { description: All existing consents for the signed-in account were removed }
+        "401": { description: Sign in required }
+        "403": { description: Use this app to change sharing }
+        "410": { description: Account deleted }
   /me/accomplishment-rooms:
     get:
       operationId: getMyAccomplishmentRooms

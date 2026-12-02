@@ -65,6 +65,9 @@
 .ax-cmp { margin-top: 20px; }
 .ax-cmp h3 { display: flex; align-items: center; gap: 8px; }
 .ax-cmp-msg { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: hsl(var(--muted-foreground)); margin: 8px 0; }
+.ax-cmp-privacy { display: grid; justify-items: start; gap: 10px; padding: 14px; margin: 14px 0; border: 1px solid hsl(var(--border)); border-radius: 14px; font-size: 14px; }
+.ax-cmp-privacy p { margin: 0; }
+.ax-cmp-privacy [role="group"] { display: grid; gap: 12px; }
 .ax-cmp-room { border-top: 1px dashed hsl(var(--border)); padding-top: 14px; display: grid; gap: 10px; }
 .ax-cmp-share { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; background: hsl(var(--background)); }
 .ax-cmp-share strong { display: block; font-size: 14px; }

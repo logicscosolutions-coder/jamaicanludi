@@ -265,6 +265,81 @@ export const useUpdateMySettings = <TError = ErrorType<void>,
       return useMutation(getUpdateMySettingsMutationOptions(options), queryClient);
     }
 
+export const getRevokeAllAccomplishmentSharingUrl = () => {
+
+
+
+
+  return `/api/me/accomplishment-sharing`
+}
+
+/**
+ * No global opt-in is created. Sharing again requires explicit consent at each table.
+ * @summary Revoke this account's existing table consents without changing private accomplishments
+ */
+export const revokeAllAccomplishmentSharing = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRevokeAllAccomplishmentSharingUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeAllAccomplishmentSharingMutationKey = () => ['revokeAllAccomplishmentSharing'] as const;
+
+export const getRevokeAllAccomplishmentSharingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>, TError,void, TContext> => {
+
+const mutationKey = getRevokeAllAccomplishmentSharingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>, void> = () => {
+
+
+          return  revokeAllAccomplishmentSharing(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeAllAccomplishmentSharingMutationResult = NonNullable<Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>>
+
+    export type RevokeAllAccomplishmentSharingMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Revoke this account's existing table consents without changing private accomplishments
+ */
+export const useRevokeAllAccomplishmentSharing = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof revokeAllAccomplishmentSharing>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRevokeAllAccomplishmentSharingMutationOptions(options), queryClient);
+    }
+
 export const getGetMyAccomplishmentRoomsUrl = () => {
 
 
