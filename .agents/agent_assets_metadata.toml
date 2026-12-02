@@ -210,3 +210,17 @@ mtime_ms = 1796249042936
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/3906efd5-6f3d-44b4-a768-e8ff1292eefb/b00827db-2d67-4e1c-bff9-12657339e7aa"
 storage_version_token = "1796249065490797"
 content_type = "image/svg+xml"
+
+[[outputs]]
+id = "AlviKppcLlcvPnhWuQcVh"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-approved-store-artwork.zip"
+type = "unspecified"
+title = "Updated Jamaican Ludi artwork pack"
+description = "Approved logo, app icon, editable vector and all three promotional designs with matching branding. Promotional images remain drafts pending native iPhone screenshots."
+logical_id = "0071d540-7108-44b9-8c86-ed06a6337a76"
+content_hash = "sha256:558b9c82a9e7ee771377645b61077d73923bf0c2df0cdfd80b550036b631e55d"
+size = 3762133
+mtime_ms = 1796249241471
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/0071d540-7108-44b9-8c86-ed06a6337a76/03ceec39-ba87-45f0-8b91-446391926c24"
+storage_version_token = "1796249273079225"
+content_type = "application/octet-stream"

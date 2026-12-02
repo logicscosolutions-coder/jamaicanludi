@@ -70,7 +70,7 @@ def render(filename, body):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    run(OUT / "icon-source.png", "-resize", "1024x1024^", "-gravity", "center",
+    run(ROOT / "artifacts/ludi-mobile/assets/images/icon.png", "-resize", "1024x1024^", "-gravity", "center",
         "-extent", "1024x1024", "-alpha", "off", "-colorspace", "sRGB",
         "-depth", "8", f"PNG24:{OUT / 'icon-1024.png'}")
     home = OUT / "captures/native-home-reference.jpg"
@@ -122,7 +122,7 @@ def main():
     run(*thumbs, "+append", OUT / "preview-gallery.png")
     (OUT / "README.txt").write_text(
         "JAMAICAN LUDI — STORE ARTWORK REVIEW PACK\n\n"
-        "icon-1024.png: opaque RGB 1024×1024 PNG icon proposal, no pre-rounded outer corners.\n"
+        "icon-1024.png: approved opaque RGB 1024×1024 PNG icon, no pre-rounded outer corners.\n"
         "01/02/03 DRAFT images: opaque RGB 1179×2556 PNG promotional layout concepts.\n"
         "preview-gallery.png: quick side-by-side review sheet.\n\n"
         "IMPORTANT: These are design drafts, NOT native iPhone screenshots. They use actual "
@@ -131,8 +131,10 @@ def main():
         "the reference imagery with screenshots from the final native iPhone build, check "
         "that all features and appearance match that build, and remove draft labels only "
         "after verification. Do not upload this draft set as final screenshots.\n\n"
-        "The new icon has NOT replaced the existing installed app icon. No app submission "
-        "or publication was performed. No ratings, store badges or availability claims are used.\n\n"
+        "The approved icon is applied to the mobile app source, website branding and these "
+        "promotional headers. Existing installed native apps need a new native build before "
+        "their launcher icon changes. No app submission or publication was performed. "
+        "No ratings, store badges or availability claims are used.\n\n"
         "Apple screenshot dimensions source:\n"
         "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications\n"
     )

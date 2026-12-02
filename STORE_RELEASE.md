@@ -13,6 +13,12 @@ Initial native configuration:
 - Initial version: 1.0.0, build/version code 1
 - Icon and splash source: `artifacts/ludi-mobile/assets/images/icon.png`
 
+The user approved the authentic-board logo with two dice and custom arched cream-and-gold
+lettering. It is applied to the native icon/splash source and website branding.
+The editable vector master is `artifacts/loodie/public/logo.svg`; the native icon is an
+opaque 1024 × 1024 PNG. Existing installed native launcher icons require a new native
+build; replacing the source asset does not update an installed binary or store listing.
+
 These are initial configuration choices, not evidence that the identifiers are registered or available. Confirm them in the guided setup before registration. Do not change registered identifiers later without explicit approval.
 
 ## Supported next publishing action

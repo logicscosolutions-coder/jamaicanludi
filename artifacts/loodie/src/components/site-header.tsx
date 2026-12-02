@@ -16,7 +16,7 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
     <header className={compact ? 'jm-nav' : 'jm-nav jm-site-nav relative z-10'}>
         <Link href="/" className="jm-brand" data-testid="link-home">
           <span className="jm-mark shrink-0" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h16M12 4v16" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /><circle cx="12" cy="12" r="7.6" stroke="currentColor" strokeWidth="1.5" /><circle cx="12" cy="12" r="2.1" fill="#e9bb58" /></svg>
+            <img src={`${import.meta.env.BASE_URL}logo.svg`} width={38} height={38} alt="" />
           </span>
           <Wordmark small />
         </Link>

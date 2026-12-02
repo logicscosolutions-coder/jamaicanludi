@@ -71,7 +71,7 @@ Create a private room, choose capacity, invite friends, start with at least two 
 - The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.
 - The user likes the store promotional photos. The logo should be a still illustration of an actual Jamaican Ludi board based on the supplied references, include the words "Jamaican Ludi", and avoid chess-like pieces.
-- Logo direction: clean modern, with an authentic-looking board rather than an abstract board symbol.
+- The approved logo has an authentic painted board, two dice at the upper right, and custom arched cream-and-gold "Jamaican Ludi" lettering over the lower board. Retain this design rather than the rejected chess-like or abstract concepts.
 - Players sometimes name their corners after countries or whatever comes to mind; the user wants that personal naming tradition supported online.
 - The user wants direct board interaction without reading or scrolling between pieces and a move list. Keep dice controls beside the board and show tappable destinations for the selected piece.
 - The user wants a real-game feel but found the on-board 3D dice too big: keep dice in the small control bar above the board, not over the playing surface.
