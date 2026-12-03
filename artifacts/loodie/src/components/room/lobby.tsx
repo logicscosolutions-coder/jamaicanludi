@@ -7,6 +7,8 @@ import { CornerEditor, CornerTag } from '@/components/corner-name';
 import { ShareInvite } from '@/components/room/share-invite';
 import { ColorPicker } from '@/components/room/color-picker';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
+import { PlayerSymbol } from '@/components/player-symbol';
+import { usePlayerSymbols } from '@/hooks/use-player-symbols';
 
 interface Props {
   room: Room;
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export function Lobby({ room, act, busy, error, onLeave }: Props) {
+  const { enabled: symbols } = usePlayerSymbols();
   const isHost = room.meId === room.hostId;
   const overLimit = room.players.length > MAX_PLAYERS;
   const canStart = room.players.length >= 2 && !overLimit;
@@ -71,7 +74,7 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
               return (
                 <li key={p.id} className="flex items-center gap-3 rounded-xl border-2 border-foreground px-3 py-2.5 bg-[#fffaf0]" data-testid={`row-player-${p.id}`}>
                   <span className="w-8 h-8 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold" style={{ background: c.fill, color: c.ink }}>
-                    {p.name.slice(0, 1).toUpperCase()}
+                    {symbols ? <PlayerSymbol color={p.color} /> : p.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="font-bold block truncate">{p.name}</span><CornerTag player={p} />

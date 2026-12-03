@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/site-header';
 import { PaintButton } from '@/components/paint';
 import { JoinForm } from '@/components/room/join-form';
 import { Lobby } from '@/components/room/lobby';
+import { PlayerSymbolsControl } from '@/components/player-symbol';
 import { GameView } from '@/components/room/game-view';
 import { errorMessage, errorStatus } from '@/lib/game';
 import { useCpuTurns } from '@/hooks/use-cpu-turns';
@@ -203,7 +204,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh]">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">{children}</main>
+      <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16"><PlayerSymbolsControl />{children}</main>
     </div>
   );
 }

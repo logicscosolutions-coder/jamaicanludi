@@ -23,6 +23,13 @@ successful changes and conflict recovery, an actual remote poll, starting and ho
 and phone label containment, full accessible names, high-contrast board label ink and touch sizes.
 Failure screenshots and traces go under ignored `generated-artifacts/loodie-browser`.
 
+`identifiers.spec.ts` checks the optional player-symbol setting at 2/3/4/5/6 players and
+read-only legacy 8/10-player snapshots. Independent expectations cover all ten colour-symbol
+pairs across the picker, player rows, four numbered pieces, corner, birth square, all five
+lane cells and Heaven. It verifies unchanged geometry and owner fills, accessible symbol
+names, keyboard toggling, phone layout, local/remote colour changes, legacy aliases,
+reload/start/rematch persistence and blocked-storage behaviour. The six-player phone board
+is also captured as `six-player-symbols.png` in its ignored test output directory.
 ## Browser-local corner preference
 
 Run only the preference controls and persistence regressions with:

@@ -3,6 +3,9 @@ import { colorIdentity, cornerColors } from '@workspace/ludi-engine';
 import { colorOf } from '@/lib/game';
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
+import { usePlayerSymbols } from '@/hooks/use-player-symbols';
+import { PlayerSymbol } from '@/components/player-symbol';
+import { playerIdentifier } from '@/lib/player-identifiers';
 
 export function ColorPicker({ room, act, busy }: {
   room: Room;
@@ -10,6 +13,7 @@ export function ColorPicker({ room, act, busy }: {
   busy: boolean;
 }) {
   const preference = useColorPreference();
+  const { enabled: symbols } = usePlayerSymbols();
   const me = room.players.find(p => p.id === room.meId);
   if (!me || me.isCpu || room.status !== 'lobby') return null;
   return <fieldset disabled={busy} data-testid="panel-corner-color">
@@ -24,10 +28,11 @@ export function ColorPicker({ room, act, busy }: {
         return <button key={color} type="button"
           className={`min-h-11 rounded-xl border-2 px-3 py-2 text-sm font-bold flex flex-wrap items-center gap-2 disabled:opacity-50 ${selected ? 'border-foreground bg-[#f6e9c9]' : 'border-foreground/25 bg-[#fffaf0]'}`}
           disabled={busy || !!owner || selected} aria-pressed={selected}
-          aria-label={`${c.label}${selected ? ', selected' : owner ? `, taken by ${owner.name}` : ', available'}`}
+          aria-label={`${c.label}${symbols ? `, ${playerIdentifier(color)?.name} symbol` : ''}${selected ? ', selected' : owner ? `, taken by ${owner.name}` : ', available'}`}
           data-testid={`button-color-${c.label.toLowerCase()}`}
           onClick={() => void act({ type: 'color', color })}>
           <span aria-hidden="true" className="h-5 w-5 shrink-0 rounded-full border border-foreground/30" style={{ background: c.fill }} />
+          {symbols && <PlayerSymbol color={color} />}
           {c.label}
           <span className="text-xs font-normal">{selected ? 'Selected' : owner ? 'Taken' : ''}</span>
         </button>;

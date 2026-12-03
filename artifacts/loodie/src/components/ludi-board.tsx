@@ -3,6 +3,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { getLayout, heavenRadius, heavenTriangle, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
 import { cornerLabel, shorten } from '@/components/corner-name';
+import { PlayerSymbol } from '@/components/player-symbol';
+import { usePlayerSymbols } from '@/hooks/use-player-symbols';
+import { playerIdentifier } from '@/lib/player-identifiers';
 
 export interface BoardPlayer {
   id: string;
@@ -34,6 +37,7 @@ const GOLD = '#e8b952';
 const CENTER_STRIPE = '#17724f';
 
 export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, homeGuideSeat, className }: Props) {
+  const { enabled: symbols } = usePlayerSymbols();
   const svgId = useId().replace(/:/g, '');
   const prefersReducedMotion = useReducedMotion();
   const count = Math.max(2, players.length);
@@ -87,6 +91,19 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     </g>;
   };
   const active = (sector: number) => sectorOwner.get(sector) === currentSeat;
+  const symbolAt = (seat: number, point: Pt, surface: string, size = layout.cell * .65) => {
+    const player = players[seat];
+    const identifier = playerIdentifier(player.color);
+    if (!symbols || !identifier) return null;
+    const surfaceName = surface === 'birth' ? 'birth square'
+      : surface.startsWith('lane-') ? `home lane square ${Number(surface.slice(5)) + 1}`
+      : surface.startsWith('piece-') ? `piece ${Number(surface.slice(6)) + 1}` : surface;
+    return <g key={`symbol-${surface}-${seat}`} transform={`translate(${point.x - size / 2} ${point.y - size / 2})`}
+      pointerEvents="none" role="img" aria-label={`${player.name}'s ${surfaceName}, ${identifier.name} symbol`}
+      data-testid={`symbol-${surface}-${seat}`} data-owner-id={player.id} data-player-symbol={identifier.name}>
+      <PlayerSymbol color={player.color} size={size} />
+    </g>;
+  };
   const heaven = (board: BoardLayout) => Array.from({ length: board.sectors }, (_, sector) => {
     const triangle = heavenTriangle(board, sector);
     const owner = sectorOwner.get(sector);
@@ -200,6 +217,22 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       </radialGradient>
     </defs>
     {layout.kind === 'classic' ? classicSurface(layout) : expandedSurface(layout)}
+    {symbols && players.map((player, seat) => {
+      const sector = seatSector(seat, count);
+      const triangle = heavenTriangle(layout, sector);
+      // Overlay only: never move the painted owner surfaces or saved piece coordinates.
+      const heavenPoint = {
+        x: triangle.points.reduce((sum, p) => sum + p.x, 0) / 3,
+        y: triangle.points.reduce((sum, p) => sum + p.y, 0) / 3,
+      };
+      const birth = layout.track.find((_, index) => Math.floor(index / 13) === sector && isBirthSquare(index))!;
+      return <g key={`symbols-${player.id}`}>
+        {symbolAt(seat, layout.baseCenters[sector], 'corner', layout.cell * .85)}
+        {symbolAt(seat, birth, 'birth')}
+        {layout.lanes[sector].map((point, index) => symbolAt(seat, point, `lane-${index}`))}
+        {symbolAt(seat, heavenPoint, 'Heaven')}
+      </g>;
+    })}
     {players.map((player, seat) => {
       const sector = seatSector(seat, count);
       const full = cornerLabel(player);
@@ -249,9 +282,9 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 190, damping: 20 }}
         style={{ cursor: isClickable ? 'pointer' : 'default' }}
         onClick={isClickable && onPieceClick ? () => onPieceClick(token.seat, token.piece) : undefined}
-        role={isClickable ? 'button' : undefined}
+        role={isClickable ? 'button' : 'img'}
         tabIndex={isClickable ? 0 : undefined}
-        aria-label={`${players[token.seat].name}, piece ${token.piece + 1}${isClickable ? ', select a move' : ''}`}
+        aria-label={`${players[token.seat].name}${symbols && playerIdentifier(players[token.seat].color) ? `, ${playerIdentifier(players[token.seat].color)!.name} symbol` : ''}, piece ${token.piece + 1}${isClickable ? ', select a move' : ''}`}
         onKeyDown={isClickable && onPieceClick ? event => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
@@ -265,6 +298,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         <circle className="jm-piece-ring" r={radius * .7} />
         <circle r={radius} fill={`url(#${svgId}-piece-gloss)`} />
         <text className="jm-piece-label" y={radius * .04} fill={color.ink}>{token.piece + 1}</text>
+        {symbolAt(token.seat, { x: radius * .78, y: -radius * .78 }, `piece-${token.piece}`, radius * 1.25)}
         {isClickable && <circle r={radius * 1.5} fill="transparent" />}
       </motion.g>;
     })}
