@@ -12,53 +12,78 @@ import { useMilestoneAnnouncements } from "@/hooks/use-milestone-announcements";
 import { useDevice, errorText } from "@/lib/device";
 import { QuickRoomPanel } from "@/components/quick";
 import { useAccountKey } from "@/lib/quick";
+import { useRoomVisit } from "@/hooks/use-room-visit";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 export default function RoomScreen() {
   const params=useLocalSearchParams<{code:string}>(),code=(params.code??"").toUpperCase();
   const d=useDevice(),router=useRouter(),qc=useQueryClient(),{userId,isSignedIn}=useAuth();
   const focused=useIsFocused();
-  const key=[...getGetRoomQueryKey(code),userId??"guest"],owner=useRef(userId);owner.current=userId;
+  const key=[...getGetRoomQueryKey(code),userId??"guest"];
+  const {capture,error,setError}=useRoomVisit(code);
   // Private codes are six characters; Quick Match codes are server-assigned Q + 16 hex. Seat authorization stays server-side.
   const quickCode=/^Q[0-9A-F]{16}$/.test(code),validCode=quickCode||/^[A-Z0-9]{6}$/.test(code);
   const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&validCode,refetchInterval:d.active?1000:false,
     retry:1,structuralSharing:(a,b)=>newer(a as Room|undefined,b as Room)}});
   const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
-  const [error,setError]=useState<string|null>(null),[name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
-  const lock=useRef(false),room=query.data,joined=!!room?.meId;
+  const [name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
+  const lock=useRef<(()=>boolean)|null>(null),room=query.data,joined=!!room?.meId;
   const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
     retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
   const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true,focused);
   const act=useCallback(async(data:ActionInput)=>{
-    if(lock.current)return null;lock.current=true;setError(null);const atStart=owner.current;
-    try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current){
+    const isCurrent=capture();
+    if(!isCurrent()||lock.current?.())return null;lock.current=isCurrent;setError(null);
+    try{const next=await mutation.mutateAsync({code,data});
       if(data.type==="move")milestones.receive(next.milestoneAnnouncements);
+      if(!isCurrent())return null;
       qc.setQueryData<Room>(key,old=>newer(old,{...next,milestoneAnnouncements:undefined}));
-    }return next;}
-    catch(err){setError(errorText(err));return null;}finally{lock.current=false;}
-  },[code,qc,JSON.stringify(key),mutation.mutateAsync,milestones.receive]);
+      return next;}
+    catch(err){setError(errorText(err),isCurrent);return null;}
+    finally{if(lock.current===isCurrent)lock.current=null;}
+  },[code,qc,JSON.stringify(key),mutation.mutateAsync,milestones.receive,capture,setError]);
   useEffect(()=>{if(joined&&!quickCode&&room?.mode!=="quick")void d.remember(code).catch(()=>{});},[joined,code,quickCode,room?.mode]);
   const accountKey=useAccountKey(),quick=room?.mode==="quick";
   useEffect(()=>{if(quick&&room?.status==="lobby")router.replace("/quick-match");},[quick,room?.status]);
   useEffect(()=>{
     if(!joined||!d.active||room?.status!=="playing"||room.paused)return;
-    const timer=setInterval(()=>{if(!lock.current)void act({type:"game_tick"});},900);
+    const timer=setInterval(()=>{if(!lock.current?.())void act({type:"game_tick"});},900);
     return()=>clearInterval(timer);
   },[joined,d.active,room?.status,room?.paused,act]);
   const join=async()=>{
     if(joining.isPending||!name.trim())return;
+    const isCurrent=capture();
     try{setError(null);const next=await joining.mutateAsync({code,data:{name:name.trim(),cornerName:corner?.trim()||undefined}});
-      qc.setQueryData(key,next);if(!quickCode&&next.mode!=="quick")void d.remember(code).catch(()=>{});
-    }catch(err){setError(errorText(err));}
+      if(!isCurrent())return;
+      qc.setQueryData<Room>(key,old=>newer(old,{...next,milestoneAnnouncements:undefined}));
+      if(!quickCode&&next.mode!=="quick")void d.remember(code).catch(()=>{});
+    }catch(err){setError(errorText(err),isCurrent);}
+  };
+  const link=async()=>{
+    const isCurrent=capture();setError(null);
+    try{const next=await linking.mutateAsync({code,data:{confirm:true}});
+      if(isCurrent())qc.setQueryData<Room>(key,old=>newer(old,{...next,milestoneAnnouncements:undefined}));
+    }catch(err){setError(errorText(err),isCurrent);}
   };
   const share=async()=>{
+    const isCurrent=capture();
     try{const base=release.data?.downloadUrl?new URL(release.data.downloadUrl).origin:null;
       await Share.share({message:`Join my Jamaican Ludi table. Room code: ${code}${base?` — ${base}/room/${code}`:""}`});}
-    catch{setError("The share sheet could not open. You can still send your friend the room code.");}
+    catch{setError("The share sheet could not open. You can still send your friend the room code.",isCurrent);}
   };
   const saveReturn=async()=>{
-    try{await d.remember(code);router.replace("/");}
-    catch(err){setError(errorText(err));}
+    const isCurrent=capture();
+    try{await d.remember(code);if(isCurrent())router.replace("/");}
+    catch(err){setError(errorText(err),isCurrent);}
+  };
+  const leave=async()=>{
+    const isCurrent=capture(),next=await act({type:"leave"});
+    if(next&&isCurrent()){void d.forget(code).catch(()=>{});router.replace("/");}
+  };
+  const openDownload=async()=>{
+    const isCurrent=capture();
+    try{await Linking.openURL(release.data!.downloadUrl!);}
+    catch{setError("Could not open the public page.",isCurrent);}
   };
   if(!room)return <Page title={quickCode?"Quick Match table":`Room ${code}`} back><Notice>{d.onlineReady?query.isLoading?"Finding your table…":query.isError?errorText(query.error):quickCode?"This Quick Match table could not be opened.":"Enter a valid six-character room code.":"Restoring your secure device connection…"}</Notice>
     <Button title="Retry" secondary onPress={()=>{d.retry();void query.refetch();}}/></Page>;
@@ -71,9 +96,7 @@ export default function RoomScreen() {
       {room.status==="lobby"?<Notice>Taking you to your Quick Match seat…</Notice>:<GameTable room={publicView} act={act} busy={mutation.isPending} error={error} stale={query.isError}
         milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
       {accountKey&&<QuickRoomPanel key={`${accountKey}:${code}`} room={room} accountKey={accountKey} active={d.active}/>}
-      {joined&&<LeaveControl onLeave={async()=>{
-        const next=await act({type:"leave"});if(next){void d.forget(code).catch(()=>{});router.replace("/");}
-      }} busy={mutation.isPending}/>}
+      {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending}/>}
     </Page>;
   }
   const host=room.hostId===room.meId,me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError;
@@ -109,15 +132,12 @@ export default function RoomScreen() {
       <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
     </Card>}
     {joined&&<Notice>{room.recordingStatus==="recording"?"This round is recording eligible results for your account.":room.recordingStatus==="linked"?"Your seat is linked. Your next round can count toward records.":"Only eligible account-linked online rounds count. Practice never changes your record."}</Notice>}
-    {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void linking.mutateAsync({code,data:{confirm:true}})
-      .then(next=>qc.setQueryData(key,next)).catch(err=>setError(errorText(err)))}/>}
+    {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void link()}/>}
     {host&&room.status==="finished"&&<Button title="Arrange rematch" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
     {room.status==="lobby"&&error&&<Notice error>{error}</Notice>}
-    {joined&&<LeaveControl onLeave={async()=>{
-      const next=await act({type:"leave"});if(next){void d.forget(code).catch(()=>{});router.replace("/");}
-    }} busy={mutation.isPending}/>}
+    {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending}/>}
     <Button secondary title="Private feedback" onPress={()=>router.push("/feedback")}/>
-    {!!release.data?.downloadUrl&&<Button secondary title="Public download page" onPress={()=>void Linking.openURL(release.data!.downloadUrl!).catch(()=>setError("Could not open the public page."))}/>}
+    {!!release.data?.downloadUrl&&<Button secondary title="Public download page" onPress={()=>void openDownload()}/>}
   </Page>;
 }
 function LeaveControl({onLeave,busy}:{onLeave:()=>Promise<void>;busy:boolean}) {

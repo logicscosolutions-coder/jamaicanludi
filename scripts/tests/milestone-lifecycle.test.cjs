@@ -7,6 +7,8 @@ const ts = require("typescript");
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.document = undefined;
+globalThis.window = undefined;
+globalThis.localStorage = undefined;
 const root = resolve(__dirname, "../..");
 const award = (id = "first-move", earnedAt = "2026-12-02T12:00:00Z") => ({
   id, earnedAt, title: id,
@@ -203,8 +205,8 @@ for (const platform of ["web", "mobile"]) {
     }
   }
 
-  async function mountRoom(t) {
-    const env = { user: "alice", code: "ROOMAA", active: true, enabled: true, focused: true };
+  async function mountRoom(t, options = {}) {
+    const env = { user: "alice", code: "ROOMAA", active: true, enabled: true, focused: true, ...options };
     let renderer;
     const pending = [];
     const listeners = new Set();
@@ -214,13 +216,16 @@ for (const platform of ["web", "mobile"]) {
       removeEventListener: (event, callback) => listeners.delete(callback),
     };
     t.mock.property(globalThis, "document", document);
+    if (platform === "web") t.mock.property(globalThis, "window", { confirm: () => true });
     const room = {
-      code: env.code, status: "playing", players: [{ id: "me", name: "Player", color: "red" }],
-      meId: "me", hostId: "friend", revision: 1, paused: true, finishOrder: [],
+      code: env.code, status: env.surface ? "lobby" : "playing", players: [{ id: "me", name: "Player", color: "red" }],
+      meId: env.surface === "join" ? null : "me", hostId: "friend", revision: 1, paused: true, finishOrder: [],
+      capacity: 4, recordingStatus: "guest", mode: env.quick ? "quick" : "private",
       milestoneAnnouncements: [award("poll-history")],
     };
     const writes = [];
-    const qc = { setQueryData: (...args) => writes.push(args), removeQueries() {} };
+    const navigations = [], forgotten = [], remembered = [], completions = [], removals = [];
+    const qc = { setQueryData: (...args) => writes.push(args), removeQueries: args => removals.push(args) };
     const mutateAsync = args => {
       const request = deferred();
       pending.push({ ...request, args });
@@ -230,10 +235,14 @@ for (const platform of ["web", "mobile"]) {
       getGetMySettingsQueryKey: () => ["settings"],
       useGetMySettings: () => ({ data: { milestoneMessagesEnabled: env.enabled } }),
       getGetRoomQueryKey: code => ["room", code],
-      useGetRoom: () => ({ data: room }),
+      useGetRoom: () => ({ data: { ...room, code: env.code } }),
       useRoomAction: () => ({ mutateAsync, isPending: false }),
-      useJoinRoom: () => ({}), useLinkRoomAccount: () => ({}),
-      useGetRelease: () => ({ data: null }),
+      useJoinRoom: () => ({ mutateAsync, isPending: false }),
+      useLinkRoomAccount: () => ({
+        mutateAsync, isPending: false,
+        mutate(args, callbacks) { mutateAsync(args).then(callbacks.onSuccess, callbacks.onError); },
+      }),
+      useGetRelease: () => ({ data: env.release ? { downloadUrl: "https://example.test/download" } : null }),
     };
     const deps = {
       "@workspace/api-client-react": api,
@@ -241,16 +250,30 @@ for (const platform of ["web", "mobile"]) {
       "@/hooks/use-milestone-announcements": { useMilestoneAnnouncements },
       "@/lib/quick": { useAccountKey: () => env.user ? `u:${env.user}` : "guest" },
     };
+    const accountDeps = {
+      useAccount: () => env.user ? { kind: "signed-in", userId: env.user } : { kind: "signed-out" },
+    };
+    const focusEffect = callback => React.useEffect(() => {
+      if (env.focused) return callback();
+    }, [callback, env.focused]);
+    const authDeps = { useAuth: () => ({ userId: env.user, isSignedIn: !!env.user }) };
+    const { useRoomVisit } = load(`${dir}/${platform === "web" ? "src/" : ""}hooks/use-room-visit.ts`, {
+      "@/hooks/use-account": accountDeps, "@clerk/expo": authDeps,
+      "expo-router": { useFocusEffect: focusEffect },
+    }, localRequire);
+    deps["@/hooks/use-room-visit"] = { useRoomVisit };
     const ui = names => Object.fromEntries(names.map(name => [name, name]));
     if (platform === "web") Object.assign(deps, {
-      wouter: { useParams: () => ({ code: env.code }), useLocation: () => [null, () => {}], Link: "Link" },
+      wouter: { useParams: () => ({ code: env.code }), useLocation: () => [null, path => navigations.push(path)], Link: "Link" },
       "lucide-react": ui(["Home", "RefreshCw"]),
-      "@/hooks/use-account": { useAccount: () => env.user ? { kind: "signed-in", userId: env.user } : { kind: "signed-out" } },
+      "@/hooks/use-account": accountDeps,
       "@/hooks/use-cpu-turns": { useCpuTurns: () => null },
       "@/lib/game": { errorMessage: e => e.message, errorStatus: () => 500 },
       "@/lib/room-time": { newestRoom: (old, next) => next },
-      "@/lib/saved-games": { rememberRoom() {}, forgetRoom() {} },
-      "@/lib/analytics": { reportCompletions() {} },
+      "@/lib/saved-games": {
+        rememberRoom: code => remembered.push(code), forgetRoom: code => forgotten.push(code), playerName: () => "Player",
+      },
+      "@/lib/analytics": { reportCompletions: value => completions.push(value) },
       "@/components/site-header": ui(["SiteHeader"]),
       "@/components/paint": ui(["PaintButton"]),
       "@/components/room/join-form": ui(["JoinForm"]),
@@ -267,19 +290,41 @@ for (const platform of ["web", "mobile"]) {
       "@/quick.css": {},
     });
     else Object.assign(deps, {
-      "react-native": { Share: {}, Linking: {} },
-      "expo-router": { useLocalSearchParams: () => ({ code: env.code }), useRouter: () => ({}), useIsFocused: () => env.focused },
-      "@clerk/expo": { useAuth: () => ({ userId: env.user, isSignedIn: !!env.user }) },
+      "react-native": { Share: { share: mutateAsync }, Linking: { openURL: mutateAsync } },
+      "expo-router": { useLocalSearchParams: () => ({ code: env.code }), useRouter: () => ({ replace: path => navigations.push(path) }), useIsFocused: () => env.focused },
+      "@clerk/expo": authDeps,
       "@workspace/ludi-engine": { COLORS: [] },
       "@/components/ui": ui(["Button", "Card", "Copy", "Field", "Notice", "Page", "Row"]),
       "@/components/game-table": ui(["GameTable"]),
       "@/components/milestone-notice": ui(["MilestoneNotice"]),
       "@/components/quick": ui(["QuickRoomPanel"]),
       "@/lib/device": {
-        useDevice: () => ({ active: env.active, onlineReady: true, prefs: { name: "" }, remember: async () => {} }),
+        useDevice: () => ({ active: env.active, onlineReady: true, prefs: { name: "Player" },
+          remember: async code => { remembered.push(code); if (env.deferStorage) await mutateAsync({ kind: "storage" }); },
+          forget: async code => { forgotten.push(code); } }),
         errorText: e => e.message,
       },
     });
+    if (platform === "web" && env.surface) {
+      if (env.surface === "join") {
+        t.mock.property(globalThis, "localStorage", { setItem() {} });
+        deps["@/components/room/join-form"] = load(`${dir}/src/components/room/join-form.tsx`, {
+          ...deps,
+          "lucide-react": ui(["ArrowRight", "Loader2"]),
+          "@workspace/ludi-engine": { COLORS: [] },
+          "@/components/ludi-board": ui(["LudiBoard"]),
+          "@/components/paint": ui(["ErrorNote", "Label", "PaintButton", "PaintInput"]),
+          "@/lib/game": { colorOf: () => ({ fill: "red" }), errorMessage: e => e.message },
+          "@/components/color-preference": ui(["ColorPreference"]),
+          "@/hooks/use-color-preference": { useColorPreference: () => ({ color: "red" }) },
+        }, localRequire);
+      } else {
+        deps["@/components/room/recording-status"] = load(`${dir}/src/components/room/recording-status.tsx`, {
+          ...deps, "lucide-react": ui(["Link2", "Loader2"]),
+          "@/components/auth/clerk-config": { signInHref: () => "/sign-in" },
+        }, localRequire);
+      }
+    }
     const { default: Screen } = load(`${dir}/${platform === "web" ? "src/pages/room.tsx" : "app/room/[code].tsx"}`, deps, localRequire);
     const render = async () => {
       await act(() => {
@@ -294,7 +339,11 @@ for (const platform of ["web", "mobile"]) {
     });
     const game = () => renderer.root.findByType(platform === "web" ? "GameView" : "GameTable");
     return {
-      env, pending, writes,
+      env, pending, writes, navigations, forgotten, remembered, completions, removals,
+      room, renderer: () => renderer,
+      failureVisible: () => renderer.toJSON() !== null && renderer.root.findAll(node =>
+        node.props.error === "Delayed failure" || node.children.includes("Delayed failure")).length > 0,
+      async unmount() { await act(() => renderer.unmount()); },
       awards: () => game().props.milestoneNotice.props.awards,
       dismiss: async () => { await act(() => game().props.milestoneNotice.props.dismiss()); },
       render,
@@ -302,6 +351,38 @@ for (const platform of ["web", "mobile"]) {
         let promise;
         act(() => { promise = game().props.act({ type, piece: 0, dice: [0] }); });
         return promise;
+      },
+      async interact(operation) {
+        let promise;
+        await act(() => {
+          if (operation === "leave") {
+            if (platform === "web") {
+              promise = game().props.onLeave();
+            } else {
+              renderer.root.findAllByType("Button").find(n => n.props.title === "Permanently leave table")?.props.onPress();
+            }
+          } else if (platform === "web") {
+            if (operation === "join") promise = renderer.root.findByType("form").props.onSubmit({ preventDefault() {} });
+            else renderer.root.findByProps({ "data-testid": "button-link-seat" }).props.onClick();
+          } else {
+            const title = {
+              join: "Join table", link: "Link my own seat to my account", share: "Invite friends",
+              save: "Save & return", download: "Public download page",
+            }[operation];
+            renderer.root.findAllByType("Button").find(n => n.props.title === title).props.onPress();
+          }
+        });
+        if (operation === "leave" && platform === "mobile") await act(() => {
+          renderer.root.findAllByType("Button").find(n => n.props.title === "Forfeit and leave").props.onPress();
+        });
+        return { promise };
+      },
+      async settle({ promise }, fail = false, index = pending.length - 1) {
+        await act(async () => {
+          if (fail) pending[index].reject(new Error("Delayed failure"));
+          else pending[index].resolve({ ...room, completionEvents: [{ id: "completion" }] });
+          await promise;
+        });
       },
       async finish(promise, awards = [award()], index = pending.length - 1) {
         await act(async () => {
@@ -316,6 +397,137 @@ for (const platform of ["web", "mobile"]) {
         await render();
       },
     };
+  }
+
+  const visitBoundaries = ["account", "account-return", "sign-out", "room", "room-return", "unmount",
+    ...(platform === "mobile" ? ["blur", "blur-return"] : [])];
+  async function leaveVisit(h, boundary) {
+    if (boundary === "unmount") { await h.unmount(); return; }
+    if (boundary.startsWith("account")) h.env.user = "bob";
+    if (boundary === "sign-out") h.env.user = null;
+    if (boundary.startsWith("room")) h.env.code = "ROOMBB";
+    if (boundary.startsWith("blur")) h.env.focused = false;
+    await h.render();
+    if (boundary.endsWith("return")) {
+      h.env.user = "alice"; h.env.code = "ROOMAA"; h.env.focused = true;
+      await h.render();
+    }
+  }
+  for (const operation of ["move", "leave", "join", "link"]) {
+    for (const boundary of visitBoundaries) {
+      for (const fail of [false, true]) {
+        test(`${platform} ${operation}: delayed ${fail ? "failure" : "success"} after ${boundary} has no visit side effects`, async t => {
+          const h = await mountRoom(t, { surface: ["join", "link"].includes(operation) ? operation : undefined });
+          const request = operation === "move" ? { promise: h.start() } : await h.interact(operation);
+          assert.equal(h.pending.length, 1, "the real handler starts a request");
+          await leaveVisit(h, boundary);
+          const before = {
+            writes: h.writes.length, removals: h.removals.length,
+            navigations: h.navigations.length, forgotten: h.forgotten.length, remembered: h.remembered.length,
+          };
+          await h.settle(request, fail);
+          for (const [name, count] of Object.entries(before)) assert.equal(h[name].length, count, name);
+          assert.ok(!h.failureVisible(), "old errors are not displayed");
+          if (operation === "move") assert.equal(await request.promise, null, "stale actions cannot signal success to callers");
+          if (platform === "web" && !fail && ["move", "leave"].includes(operation)) {
+            assert.deepEqual(h.completions.at(-1), [{ id: "completion" }], "completion receipts are still reported");
+          }
+        });
+      }
+    }
+    test(`${platform} ${operation}: current success and failure still reach the initiating visit`, async t => {
+      const h = await mountRoom(t, { surface: ["join", "link"].includes(operation) ? operation : undefined });
+      const start = () => operation === "move" ? { promise: h.start() } : h.interact(operation);
+      await h.settle(await start(), true);
+      assert.ok(h.failureVisible(), "current error is visible");
+      await h.settle(await start());
+      assert.equal(h.writes.length, 1, "current response updates the cache");
+      if (operation === "leave") {
+        assert.deepEqual(h.navigations, ["/"]);
+        assert.deepEqual(h.forgotten, ["ROOMAA"]);
+      }
+    });
+  }
+
+  if (platform === "mobile") test("mobile: old action completion cannot unlock a newer visit's action", async t => {
+    const h = await mountRoom(t);
+    const old = h.start();
+    await leaveVisit(h, "account-return");
+    const current = h.start();
+    assert.equal(h.pending.length, 2, "the old lock does not block a new visit");
+    await h.finish(old, [], 0);
+    const blocked = h.start();
+    assert.equal(await blocked, null);
+    assert.equal(h.pending.length, 2, "old finally does not release the new lock");
+    await h.finish(current, [], 1);
+    await h.finish(h.start(), []);
+    assert.equal(h.pending.length, 3);
+  });
+
+  if (platform === "mobile") for (const operation of ["share", "save", "download"]) {
+    for (const boundary of ["account-return", "room-return", "blur-return", "unmount"]) {
+      for (const fail of [false, true]) {
+        test(`mobile ${operation}: delayed ${fail ? "failure" : "success"} after ${boundary} stays with the old visit`, async t => {
+          const h = await mountRoom(t, { release: true });
+          h.env.deferStorage = true;
+          const request = await h.interact(operation);
+          h.env.deferStorage = false;
+          assert.equal(h.pending.length, 1);
+          await leaveVisit(h, boundary);
+          await h.settle(request, fail);
+          assert.deepEqual(h.navigations, [], "old save completion cannot navigate");
+          if (boundary !== "unmount") assert.equal(h.renderer().root.findAll(node =>
+            typeof node.children[0] === "string" &&
+            /Delayed failure|share sheet could not open|Could not open the public page/.test(node.children[0])).length, 0);
+        });
+      }
+    }
+  }
+
+  if (platform === "web") for (const boundary of ["account-return", "room-return", "unmount", "current"]) {
+    for (const fail of [false, true]) {
+      test(`web clocks: delayed ${fail ? "failure" : "success"} after ${boundary} preserves receipt reporting and visit safety`, async t => {
+        t.mock.timers.enable({ apis: ["setTimeout"] });
+        const env = { user: "alice", code: "ROOMAA" }, pending = [], writes = [], completions = [];
+        const accountDeps = { useAccount: () => ({ kind: "signed-in", userId: env.user }) };
+        const visitDeps = load(`${dir}/src/hooks/use-room-visit.ts`, { "@/hooks/use-account": accountDeps }, localRequire);
+        const mutateAsync = () => { const request = deferred(); pending.push(request); return request.promise; };
+        const qc = { setQueryData: (...args) => writes.push(args) };
+        const { useCpuTurns } = load(`${dir}/src/hooks/use-cpu-turns.ts`, {
+          "@tanstack/react-query": { useQueryClient: () => qc },
+          "@workspace/api-client-react": { useRoomAction: () => ({ mutateAsync }), getGetRoomQueryKey: code => ["room", code] },
+          "@/hooks/use-room-visit": visitDeps,
+          "@/lib/game": { errorMessage: e => e.message },
+          "@/lib/room-time": { newestRoom: (old, next) => next },
+          "@/lib/analytics": { reportCompletions: events => completions.push(events) },
+        }, localRequire);
+        const room = { meId: "me", players: [{ id: "me", isCpu: false }], status: "playing", turnSeconds: 60, turnIndex: 0 };
+        let renderer, error;
+        function Probe() { error = useCpuTurns(env.code, room); return null; }
+        const render = () => act(() => {
+          if (renderer) renderer.update(React.createElement(Probe));
+          else renderer = create(React.createElement(Probe));
+        });
+        await render();
+        t.after(() => act(() => renderer.unmount()));
+        await act(() => t.mock.timers.tick(450));
+        assert.equal(pending.length, 1);
+        if (boundary === "unmount") await act(() => renderer.unmount());
+        else if (boundary !== "current") {
+          env.user = boundary.startsWith("account") ? "bob" : "alice";
+          env.code = boundary.startsWith("room") ? "ROOMBB" : "ROOMAA";
+          await render();
+          env.user = "alice"; env.code = "ROOMAA"; await render();
+        }
+        await act(async () => {
+          if (fail) pending[0].reject(new Error("Delayed failure"));
+          else pending[0].resolve({ ...room, completionEvents: [{ id: "receipt" }] });
+        });
+        assert.equal(writes.length, boundary === "current" && !fail ? 1 : 0);
+        assert.equal(error?.includes("Delayed failure") ?? false, boundary === "current" && fail);
+        assert.equal(completions.length, fail ? 0 : 1, "receipts are independent of visit lifetime");
+      });
+    }
   }
 
   for (const boundary of ["account", "sign-out", "room", "background", "muting", ...(platform === "mobile" ? ["blur"] : [])]) {

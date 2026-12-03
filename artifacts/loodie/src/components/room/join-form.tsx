@@ -9,6 +9,7 @@ import { playerName } from '@/lib/saved-games';
 import { COLORS } from '@workspace/ludi-engine';
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
+import { useRoomVisit } from '@/hooks/use-room-visit';
 
 export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
@@ -16,12 +17,13 @@ export function JoinForm({ room }: { room: Room }) {
   const preference = useColorPreference();
   const [name, setName] = useState(playerName);
   const [corner, setCorner] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const { capture, error, setError } = useRoomVisit(room.code);
   const full = room.players.length >= room.capacity;
   const host = room.players.find((p) => p.id === room.hostId);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const isCurrent = capture();
     setError(null);
     const n = name.trim();
     if (!n) return setError('Type a name so the table knows who you are.');
@@ -29,9 +31,9 @@ export function JoinForm({ room }: { room: Room }) {
     try {
       const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined,
         preferredColor: COLORS.find(color => color === preference.color) } });
-      qc.setQueryData(getGetRoomQueryKey(room.code), r);
+      if (isCurrent()) qc.setQueryData(getGetRoomQueryKey(room.code), r);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err), isCurrent);
     }
   }
 

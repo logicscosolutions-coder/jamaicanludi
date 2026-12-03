@@ -18,3 +18,9 @@ Pending client notices belong to the uninterrupted account/room/foreground/scree
 **Why:** Switching away and back can restore the same names before an old response arrives. Expo Router can retain a mounted table beneath another screen while the device stays foregrounded. Backgrounded or covered-screen deliveries must remain consumed rather than become replayable history.
 
 **How to apply:** Preserve this boundary when changing mutation callbacks or lifecycle handling on either client; returning to the same table does not make an earlier request's notice current again.
+
+Invalidate local room-response effects without discarding completion receipts owned by the completed request.
+
+**Why:** A request can commit a real result before the player switches accounts or rooms. Its receipt still needs reporting, while its cached room, error, shortcut removal and navigation no longer belong to the visible visit. Treating both as one stale-response decision would silently change result counting.
+
+**How to apply:** Keep request-owned receipt reporting independent of visit checks; apply visit checks before local state changes and before returning success to navigation callers.

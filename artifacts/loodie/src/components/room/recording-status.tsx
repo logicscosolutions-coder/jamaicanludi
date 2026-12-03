@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, Loader2 } from 'lucide-react';
@@ -7,20 +6,22 @@ import { signInHref } from '@/components/auth/clerk-config';
 import { errorMessage } from '@/lib/game';
 import { newestRoom } from '@/lib/room-time';
 import { useAccount } from '@/hooks/use-account';
+import { useRoomVisit } from '@/hooks/use-room-visit';
 
 export function RecordingStatus({ room, joined }: { room: Room; joined: boolean }) {
   const qc = useQueryClient();
   const link = useLinkRoomAccount();
   const account = useAccount();
-  const [error, setError] = useState<string | null>(null);
+  const { capture, error, setError } = useRoomVisit(room.code);
   const status = room.recordingStatus;
   if (!status || (!joined && status !== 'different_account')) return null;
 
   const doLink = () => {
+    const isCurrent = capture();
     setError(null);
     link.mutate({ code: room.code, data: { confirm: true } }, {
-      onSuccess: (next) => { qc.setQueryData<Room>(getGetRoomQueryKey(room.code), prev => newestRoom(prev, next)); },
-      onError: (err) => setError(errorMessage(err)),
+      onSuccess: (next) => { if (isCurrent()) qc.setQueryData<Room>(getGetRoomQueryKey(room.code), prev => newestRoom(prev, next)); },
+      onError: (err) => setError(errorMessage(err), isCurrent),
     });
   };
 

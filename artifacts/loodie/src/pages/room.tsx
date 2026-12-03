@@ -18,6 +18,7 @@ import { FixedGameColorPreference } from '@/components/color-preference';
 import { RecordingStatus } from '@/components/room/recording-status';
 import { OpenMobileRoom } from '@/components/open-mobile-room';
 import { useAccount } from '@/hooks/use-account';
+import { useRoomVisit } from '@/hooks/use-room-visit';
 import { MilestoneNotice } from '@/components/room/milestone-notice';
 import { useMilestoneAnnouncements } from '@/hooks/use-milestone-announcements';
 import { QuickTable } from '@/components/quick/quick-table';
@@ -49,7 +50,7 @@ export default function RoomPage() {
     structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
   } });
   const action = useRoomAction();
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { capture, error: actionError, setError: setActionError } = useRoomVisit(code);
   const [storageError, setStorageError] = useState<string | null>(null);
   const cpuError = useCpuTurns(code, roomQ.data);
   const mutateRef = action.mutateAsync;
@@ -70,27 +71,31 @@ export default function RoomPage() {
 
   const act = useCallback(
     async (data: ActionInput) => {
+      const isCurrent = capture();
+      if (!isCurrent()) return null;
       setActionError(null);
       try {
         const room = await mutateRef({ code, data });
         if (data.type === 'move') milestones.receive(room.milestoneAnnouncements);
+        // This request owns its completion receipt even after leaving the visit.
         reportCompletions(room.completionEvents);
+        if (!isCurrent()) return null;
         qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, { ...room, milestoneAnnouncements: undefined }));
         return room;
       } catch (err) {
-        setActionError(errorMessage(err));
+        setActionError(errorMessage(err), isCurrent);
         return null;
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code, qc, milestones.receive],
+    [code, qc, milestones.receive, mutateRef, capture, setActionError],
   );
 
   const leave = async () => {
+    const isCurrent = capture();
     const placed = room?.finishOrder?.includes(room.meId ?? '') || room?.status === 'finished';
     if (!window.confirm(`Permanently leave this table? ${placed ? 'Your recorded result stays, but you give up your seat for the next game.' : 'You forfeit this seat and your pieces.'} During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.`)) return;
     const r = await act({ type: 'leave' });
-    if (r) {
+    if (r && isCurrent()) {
       if (room?.mode !== 'quick') try { forgetRoom(code); }
       catch { setStorageError('You permanently left, but this browser could not remove the shortcut. It no longer grants access; remove it from Home when storage is available.'); return; }
       qc.removeQueries({ queryKey: getGetRoomQueryKey(code) });
