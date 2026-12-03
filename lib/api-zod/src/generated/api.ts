@@ -863,6 +863,7 @@ export const LinkRoomAccountResponse = zod.object({
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
+  "preferenceSeatPreserved": zod.boolean().optional().describe('Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses.'),
   "players": zod.array(zod.object({
   "avatarId": zod.string().optional(),
   "id": zod.string(),
@@ -963,6 +964,7 @@ export const CreateRoomResponse = zod.object({
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
+  "preferenceSeatPreserved": zod.boolean().optional().describe('Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses.'),
   "players": zod.array(zod.object({
   "avatarId": zod.string().optional(),
   "id": zod.string(),
@@ -1051,6 +1053,7 @@ export const GetRoomResponse = zod.object({
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
+  "preferenceSeatPreserved": zod.boolean().optional().describe('Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses.'),
   "players": zod.array(zod.object({
   "avatarId": zod.string().optional(),
   "id": zod.string(),
@@ -1151,6 +1154,7 @@ export const JoinRoomResponse = zod.object({
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
+  "preferenceSeatPreserved": zod.boolean().optional().describe('Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses.'),
   "players": zod.array(zod.object({
   "avatarId": zod.string().optional(),
   "id": zod.string(),
@@ -1260,6 +1264,7 @@ export const RoomActionResponse = zod.object({
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
+  "preferenceSeatPreserved": zod.boolean().optional().describe('Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses.'),
   "players": zod.array(zod.object({
   "avatarId": zod.string().optional(),
   "id": zod.string(),

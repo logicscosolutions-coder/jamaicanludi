@@ -13,6 +13,7 @@ import { playerName as rememberedName } from '@/lib/saved-games';
 import { COLORS as seatColors, MIN_PLAYERS, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
+import { reportColorPreferenceEntry } from '@/lib/color-preference';
 
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 
@@ -47,11 +48,13 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
     if (mode === 'join' && !code) { setError('Enter the room code your friend sent.'); return; }
     const cornerName = corner.trim();
     const preferredColor = seatColors.find(color => color === preference.color);
+    const entryPoint = mode === 'create' ? 'create' : 'home_join';
     try { localStorage.setItem('loodie:name', playerName); } catch { /* Optional nickname; not game progress. */ }
     try {
       const room = mode === 'create'
         ? await createRoom.mutateAsync({ data: { name: playerName, capacity: seats, cornerName: cornerName || undefined, preferredColor } })
         : await joinRoom.mutateAsync({ code, data: { name: playerName, cornerName: cornerName || undefined, preferredColor } });
+      reportColorPreferenceEntry(preferredColor, room, entryPoint);
       queryClient.setQueryData(getGetRoomQueryKey(room.code), room);
       navigate(`/room/${room.code}`);
     } catch (err) {

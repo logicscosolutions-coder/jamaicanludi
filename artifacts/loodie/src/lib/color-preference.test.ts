@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createGame, publicGame, COLORS } from '@workspace/ludi-engine';
-import { COLOR_PREFERENCE_KEY, readColorPreference, writeColorPreference, colorPreferenceMessage } from './color-preference.ts';
+import { createGame, publicGame, join, COLORS } from '@workspace/ludi-engine';
+import { COLOR_PREFERENCE_KEY, readColorPreference, writeColorPreference, colorPreferenceMessage, reportColorPreferenceChange, reportColorPreferenceEntry } from './color-preference.ts';
+import type { Room } from '@workspace/api-client-react';
 
 function store() {
   const data = new Map<string, string>([['loodie:name', 'Keep'], ['loodie:practice', 'practice'], ['loodie:rooms', 'rooms']]);
@@ -46,4 +47,57 @@ test('messages distinguish palette limits, taken colours, available preferences 
   room.status = 'finished';
   assert.match(colorPreferenceMessage(COLORS[1], 4, room), /fixed for this game/);
   assert.match(colorPreferenceMessage(COLORS[4]), /still free/);
+});
+
+test('entry analytics use confirmed assignments and an explicit privacy allowlist', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const calls: { name: string; data?: Record<string, string | number | boolean> }[] = [];
+  try {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: {
+      umami: { track: (name: string, data?: Record<string, string | number | boolean>) => { calls.push({ name, data }); } },
+    } });
+    const g = createGame('PRIVATE-CODE', 'Private host', 4, 'private-guest', 'Private corner', COLORS[0]);
+    const host = publicGame(g, 'private-guest') as Room;
+    reportColorPreferenceChange(COLORS[0]);
+    reportColorPreferenceChange('');
+    reportColorPreferenceChange('invalid');
+    assert.deepEqual(calls.splice(0), [
+      { name: 'ludi_color_preference_changed', data: { action: 'saved' } },
+      { name: 'ludi_color_preference_changed', data: { action: 'cleared' } },
+    ]);
+    reportColorPreferenceEntry(COLORS[0], host, 'create');
+    reportColorPreferenceEntry(COLORS[4], host, 'create');
+    join(g, 'Private joiner', 'joiner', 'Private second corner', COLORS[0]);
+    const joined = { ...publicGame(g, 'joiner'), preferenceSeatPreserved: false } as Room;
+    reportColorPreferenceEntry(COLORS[0], joined, 'home_join');
+    reportColorPreferenceEntry(COLORS[1], joined, 'invite_join');
+    reportColorPreferenceEntry(COLORS[0], { ...joined, preferenceSeatPreserved: true }, 'home_join');
+    reportColorPreferenceEntry(COLORS[1], { ...joined, preferenceSeatPreserved: true }, 'invite_join');
+    assert.deepEqual(calls.splice(0), [
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'create', capacity: 4, outcome: 'preference_matched', preference_matched: true } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'create', capacity: 4, outcome: 'palette_unavailable', preference_matched: false } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'home_join', capacity: 4, outcome: 'colour_taken', preference_matched: false } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'invite_join', capacity: 4, outcome: 'preference_matched', preference_matched: true } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'home_join', capacity: 4, outcome: 'existing_seat_preserved', preference_matched: false } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'invite_join', capacity: 4, outcome: 'existing_seat_preserved', preference_matched: true } },
+    ]);
+    for (const preference of ['', undefined, 'Private free text']) reportColorPreferenceEntry(preference, joined, 'home_join');
+    reportColorPreferenceEntry(COLORS[0], { ...joined, meId: null }, 'home_join');
+    reportColorPreferenceEntry(COLORS[0], host, 'home_join'); // no receipt: old server / GET
+    reportColorPreferenceEntry(COLORS[0], { ...joined, mode: 'quick' }, 'home_join');
+    assert.deepEqual(calls, []);
+    delete window.umami;
+    reportColorPreferenceEntry(COLORS[0], host, 'create');
+    reportColorPreferenceChange('');
+    window.umami = { track: () => { throw Error('tracker failure'); } };
+    reportColorPreferenceEntry(COLORS[0], host, 'create');
+    reportColorPreferenceChange(COLORS[0]);
+    window.umami.track = () => Promise.reject(Error('network failure'));
+    reportColorPreferenceEntry(COLORS[0], host, 'create');
+    reportColorPreferenceChange('');
+    await new Promise(resolve => setImmediate(resolve));
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'window', original);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
 });

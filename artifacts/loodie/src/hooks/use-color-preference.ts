@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { COLOR_PREFERENCE_KEY, readColorPreference, writeColorPreference } from '@/lib/color-preference';
+import { COLOR_PREFERENCE_KEY, readColorPreference, writeColorPreference, reportColorPreferenceChange } from '@/lib/color-preference';
 
 const changedEvent = 'loodie:color-preference-changed';
 
@@ -20,6 +20,7 @@ export function useColorPreference() {
   const choose = (color: string) => {
     try {
       writeColorPreference(color);
+      reportColorPreferenceChange(color);
       setPreference({ color, error: '' });
       window.dispatchEvent(new Event(changedEvent));
     } catch {

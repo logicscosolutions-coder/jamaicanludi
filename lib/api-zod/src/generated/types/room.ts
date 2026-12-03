@@ -25,6 +25,8 @@ export interface Room {
   hostId: string;
   /** @nullable */
   meId: string | null;
+  /** Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses. */
+  preferenceSeatPreserved?: boolean;
   players: Player[];
   turnIndex: number;
   dice: number[];

@@ -1,6 +1,39 @@
 import { COLORS, colorIdentity, cornerColors } from '@workspace/ludi-engine';
 import type { Room } from '@workspace/api-client-react';
 import { colorOf } from './game.ts';
+import { trackEvent } from './analytics.ts';
+
+export function reportColorPreferenceChange(color: string): void {
+  if (color && !COLORS.some(c => c === color)) return;
+  trackEvent('ludi_color_preference_changed', { action: color ? 'saved' : 'cleared' });
+}
+
+type EntryPoint = 'create' | 'home_join' | 'invite_join';
+
+// Call only with the completed entry response and the preference captured at
+// submission. Never infer fulfilment from the requested/optimistic colour.
+export function reportColorPreferenceEntry(preferred: string | undefined, room: Room, entryPoint: EntryPoint): void {
+  try {
+    if (!COLORS.some(c => c === preferred) || !['create', 'home_join', 'invite_join'].includes(entryPoint)
+      || room.mode === 'quick' || !Number.isInteger(room.capacity) || room.capacity < 2 || room.capacity > 10) return;
+    const me = room.players.find(p => p.id === room.meId);
+    if (!me) return;
+    // Older servers cannot prove whether a join reused a seat. Omit rather
+    // than guessing; the receipt is computed under the server's room lock.
+    if (entryPoint !== 'create' && typeof room.preferenceSeatPreserved !== 'boolean') return;
+    const matched = colorIdentity(me.color) === preferred;
+    const outcome = room.preferenceSeatPreserved ? 'existing_seat_preserved'
+      : matched ? 'preference_matched'
+      : !cornerColors(room.capacity).some(c => c === preferred) ? 'palette_unavailable'
+      : room.players.some(p => p.id !== me.id && colorIdentity(p.color) === preferred) ? 'colour_taken'
+      : undefined;
+    if (!outcome) return;
+    // Explicit allowlist: no colour strings, identity, room codes or free text.
+    trackEvent('ludi_color_preference_entry', {
+      entry_point: entryPoint, capacity: room.capacity, outcome, preference_matched: matched,
+    });
+  } catch { /* Optional analytics must never prevent room entry. */ }
+}
 
 // Deliberately separate from guest identity, room shortcuts and practice saves.
 export const COLOR_PREFERENCE_KEY = 'loodie:preferred-corner-color:v1';

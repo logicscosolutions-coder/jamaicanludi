@@ -8,3 +8,9 @@ Keep preferred corner colour optional and browser-local, separate from online id
 **Why:** The requested product scope explicitly separates this convenience from identity and saved progress, and prioritises keeping assigned seats and other players unchanged.
 
 **How to apply:** Do not turn this into an account-synced setting or automatically reapply it to an existing table when extending room entry, account records, or rematches.
+
+Colour-preference analytics measure preference fulfilment, not invitation completion or whole-game completion. Exclude player names, corner names, room codes, guest identity and practice data.
+
+**Why:** The user explicitly limited this measurement to privacy-safe preference saving and confirmed room-entry outcomes.
+
+**How to apply:** Keep this metric separate from invitation and completion funnels when extending instrumentation or interpreting reports.

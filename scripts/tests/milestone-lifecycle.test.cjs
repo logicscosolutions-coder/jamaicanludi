@@ -319,6 +319,7 @@ for (const platform of ["web", "mobile"]) {
           "@/lib/game": { colorOf: () => ({ fill: "red" }), errorMessage: e => e.message },
           "@/components/color-preference": ui(["ColorPreference"]),
           "@/hooks/use-color-preference": { useColorPreference: () => ({ color: "red" }) },
+          "@/lib/color-preference": { reportColorPreferenceEntry() {} },
         }, localRequire);
       } else {
         deps["@/components/room/recording-status"] = load(`${dir}/src/components/room/recording-status.tsx`, {

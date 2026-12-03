@@ -11,6 +11,7 @@ import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
 import { useRoomVisit } from '@/hooks/use-room-visit';
 import { joinFailureOutcome, reportInvitationEvent } from '@/lib/invitation-analytics';
+import { reportColorPreferenceEntry } from '@/lib/color-preference';
 
 export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
@@ -29,9 +30,11 @@ export function JoinForm({ room }: { room: Room }) {
     const n = name.trim();
     if (!n) return setError('Type a name so the table knows who you are.');
     try { localStorage.setItem('loodie:name', n); } catch { /* A nickname is optional local preference. */ }
+    const preferredColor = COLORS.find(color => color === preference.color);
     try {
       const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined,
-        preferredColor: COLORS.find(color => color === preference.color) } });
+        preferredColor } });
+      reportColorPreferenceEntry(preferredColor, r, 'invite_join');
       if (isCurrent()) qc.setQueryData(getGetRoomQueryKey(room.code), r);
       reportInvitationEvent('ludi_invite_join', r.meId && r.players.some(p => p.id === r.meId) ? 'success' : 'unverified');
     } catch (err) {

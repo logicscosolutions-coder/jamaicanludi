@@ -7,6 +7,7 @@ await build({
   entryPoints: {
     receipts: fileURLToPath(new URL("../tests/completion-receipts.test.ts", import.meta.url)),
     unit: fileURLToPath(new URL("../../loodie/src/lib/analytics.test.ts", import.meta.url)),
+    color: fileURLToPath(new URL("../../loodie/src/lib/color-preference.test.ts", import.meta.url)),
   },
   outdir: outputDir, outExtension: { ".js": ".cjs" },
   bundle: true, platform: "node", format: "cjs", external: ["pg-native"],
@@ -22,4 +23,4 @@ await build({
     },
   }],
 });
-execFileSync(process.execPath, ["--test", `${outputDir}/unit.cjs`, `${outputDir}/receipts.cjs`], { stdio: "inherit" });
+execFileSync(process.execPath, ["--test", `${outputDir}/unit.cjs`, `${outputDir}/color.cjs`, `${outputDir}/receipts.cjs`], { stdio: "inherit" });

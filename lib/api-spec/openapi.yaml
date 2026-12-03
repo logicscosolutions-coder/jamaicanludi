@@ -952,6 +952,9 @@ components:
         status: { type: string, enum: [lobby, playing, finished] }
         hostId: { type: string }
         meId: { type: ["string", "null"] }
+        preferenceSeatPreserved:
+          type: boolean
+          description: "Response-only join receipt: the server preserved an existing seat rather than assigning a new one. Never persisted or included in GET responses."
         players: { type: array, items: { $ref: "#/components/schemas/Player" } }
         turnIndex: { type: integer }
         dice: { type: array, items: { type: integer } }

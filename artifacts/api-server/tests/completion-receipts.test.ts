@@ -6,7 +6,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import { eq, inArray } from "drizzle-orm";
 import { db, pool, roomsTable, analyticsPresenceTable } from "@workspace/db";
-import { applyAction, createGame, GameError, join, type Game } from "@workspace/ludi-engine";
+import { applyAction, createGame, GameError, join, COLORS, type Game } from "@workspace/ludi-engine";
 import roomsRouter from "../src/routes/rooms";
 
 const app = express();
@@ -26,6 +26,40 @@ const codes: string[] = [];
 before(async () => {
   if (!server.listening) await new Promise<void>(resolve => server.once("listening", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+test("join receipts distinguish a new assignment from a preserved seat and never persist", { timeout: 30000 }, async () => {
+  const hostCookie = randomBytes(32).toString("hex");
+  const joinCookie = randomBytes(32).toString("hex");
+  const headers = (cookie: string) => ({ Origin: base, Cookie: `loodie_guest=${cookie}`, "Content-Type": "application/json" });
+  const created = await fetch(`${base}/api/rooms`, {
+    method: "POST", headers: headers(hostCookie),
+    body: JSON.stringify({ name: "Preference fixture", capacity: 4, preferredColor: COLORS[0] }),
+  });
+  assert.equal(created.status, 201);
+  const host = await created.json();
+  codes.push(host.code);
+  const url = `${base}/api/rooms/${host.code}`;
+  const enter = async (preferredColor: string) => {
+    const response = await fetch(`${url}/join`, {
+      method: "POST", headers: headers(joinCookie),
+      body: JSON.stringify({ name: "Private fixture", preferredColor }),
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const first = await enter(COLORS[0]);
+  assert.equal(first.preferenceSeatPreserved, false);
+  const me = first.players.find((p: { id: string }) => p.id === first.meId);
+  assert.equal(me.color, COLORS[1]);
+  const again = await enter(COLORS[2]);
+  assert.equal(again.preferenceSeatPreserved, true);
+  assert.equal(again.players.find((p: { id: string }) => p.id === again.meId).color, me.color);
+  const poll = await fetch(url, { headers: headers(joinCookie) });
+  assert.equal(poll.status, 200);
+  assert.equal(Object.hasOwn(await poll.json(), "preferenceSeatPreserved"), false);
+  const [stored] = await db.select().from(roomsTable).where(eq(roomsTable.code, host.code));
+  assert.equal(Object.hasOwn(stored.state as object, "preferenceSeatPreserved"), false);
 });
 after(async () => {
   await new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve()));

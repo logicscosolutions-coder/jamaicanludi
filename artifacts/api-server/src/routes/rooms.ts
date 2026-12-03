@@ -7,7 +7,7 @@ import {
   CreateRoomBody, JoinRoomBody, RoomActionBody, GetRoomResponse,
   GetRoomParams, LinkRoomAccountBody,
 } from "@workspace/api-zod";
-import { applyAction, createGame, GameError, join, type Game } from "../lib/game";
+import { applyAction, createGame, GameError, join, playerFor, type Game } from "../lib/game";
 import { linkSeat, roomView } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
 import { guestIdentity as guest } from "../lib/seat-identity";
@@ -73,13 +73,15 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
+  let preferenceSeatPreserved = false;
   const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
     if (state.mode === "quick") throw new GameError("Public seats are assigned only through Quick Match.", 403);
+    preferenceSeatPreserved = !!playerFor(state, identity);
     join(state, body.data.name.trim(), identity, body.data.cornerName, body.data.preferredColor);
     if (account && state.status === "lobby") await linkSeat(tx, state, identity, account);
     return state;
   });
-  res.json(await roomView(game, identity, account, roundId));
+  res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), preferenceSeatPreserved }));
 });
 router.post("/rooms/:code/account", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
