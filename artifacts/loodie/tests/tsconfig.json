@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["rendered/**/*.ts", "comparison/**/*.ts", "../playwright.config.ts", "../playwright.comparison.config.ts"],
+  "include": ["rendered/**/*.ts", "comparison/**/*.ts", "milestones/**/*.ts", "../playwright.config.ts", "../playwright.comparison.config.ts", "../playwright.milestones.config.ts"],
   "exclude": [],
   "compilerOptions": { "jsx": "react-jsx" }
 }

@@ -29,3 +29,15 @@ regressions in account-scoped query cleanup.
 
 **How to apply:** Keep real session revocation; suppress only the default
 navigation in the test and fail the regression if the document is replaced.
+
+React Native Web's Switch attaches its test ID to a wrapper rather than the
+checkbox input. Assert and click the accessible switch role and label, not the
+test-ID wrapper, when sharing UI checks between web and Expo.
+
+**Why:** Playwright's checked-state assertions reject the role-less wrapper even
+when the rendered switch is correct. This is a renderer difference, not a
+preference-persistence failure.
+
+**How to apply:** Use role/name selectors for native controls and put short,
+explicit timeouts on network waits so a wrong request predicate reports its own
+failure rather than exhausting the entire multi-session journey.

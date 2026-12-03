@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:milestones:ui": "playwright test --config playwright.milestones.config.ts",
     "test:comparison:ui": "playwright test --config playwright.comparison.config.ts",
     "test:milestones": "node --test ../../scripts/tests/milestone-lifecycle.test.cjs",
     "test:rendered": "playwright test",
