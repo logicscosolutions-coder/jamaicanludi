@@ -13,8 +13,8 @@ The account's milestone-message preference defaults on and controls acknowledgem
 
 **Why:** The user explicitly requested optional account-backed suppression while retaining all badges, points and Accomplishments history.
 
-Pending client notices belong to the uninterrupted account/room/foreground visit that started the request, not merely to matching account and room names.
+Pending client notices belong to the uninterrupted account/room/foreground/screen-focus visit that started the request, not merely to matching account and room names.
 
-**Why:** Switching away and back can restore the same names before an old response arrives. Backgrounded deliveries must also remain consumed rather than become replayable history.
+**Why:** Switching away and back can restore the same names before an old response arrives. Expo Router can retain a mounted table beneath another screen while the device stays foregrounded. Backgrounded or covered-screen deliveries must remain consumed rather than become replayable history.
 
 **How to apply:** Preserve this boundary when changing mutation callbacks or lifecycle handling on either client; returning to the same table does not make an earlier request's notice current again.

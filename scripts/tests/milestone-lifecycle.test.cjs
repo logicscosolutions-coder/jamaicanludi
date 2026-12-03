@@ -42,18 +42,18 @@ for (const platform of ["web", "mobile"]) {
   const hookPath = `${dir}/${platform === "web" ? "src/" : ""}hooks/use-milestone-announcements.ts`;
   const { useMilestoneAnnouncements } = load(hookPath, {}, localRequire);
 
-  async function mountHook(t, scope = "alice:ROOMAA", active = true, enabled = true) {
+  async function mountHook(t, scope = "alice:ROOMAA", active = true, enabled = true, focused = true) {
     let result, renderer;
     function Probe(props) {
-      result = useMilestoneAnnouncements(props.scope, props.active, props.enabled);
+      result = useMilestoneAnnouncements(props.scope, props.active, props.enabled, props.focused);
       return null;
     }
-    await act(() => { renderer = create(React.createElement(Probe, { scope, active, enabled })); });
+    await act(() => { renderer = create(React.createElement(Probe, { scope, active, enabled, focused })); });
     t.after(async () => { await act(() => renderer.unmount()); });
     return {
       get result() { return result; },
-      async render(scope, active = true, enabled = true) {
-        await act(() => renderer.update(React.createElement(Probe, { scope, active, enabled })));
+      async render(scope, active = true, enabled = true, focused = true) {
+        await act(() => renderer.update(React.createElement(Probe, { scope, active, enabled, focused })));
       },
       async receive(awards) { await act(() => result.receive(awards)); },
       async dismiss() { await act(() => result.dismiss()); },
@@ -181,8 +181,30 @@ for (const platform of ["web", "mobile"]) {
     assert.deepEqual(next.result.awards, []);
   });
 
+  if (platform === "mobile") {
+    for (const returnBeforeResponse of [false, true]) {
+      test(`mobile hook: blur discards notices and pending callbacks${returnBeforeResponse ? " after return" : " while covered"}`, async t => {
+        const h = await mountHook(t);
+        await h.receive([award("visible")]);
+        const pending = h.result.receive;
+        await h.render("alice:ROOMAA", true, true, false);
+        assert.deepEqual(h.result.awards, [], "blur clears the visible notice while device stays active");
+        const covered = h.result.receive;
+        if (returnBeforeResponse) await h.render("alice:ROOMAA");
+        await act(() => pending([award("late")]));
+        await act(() => covered([award("covered")]));
+        assert.deepEqual(h.result.awards, []);
+        await h.render("alice:ROOMAA");
+        await h.receive([award("visible"), award("late"), award("covered")]);
+        assert.deepEqual(h.result.awards, [], "return cannot replay any discarded notice");
+        await h.receive([award("fresh")]);
+        assert.deepEqual(h.result.awards.map(a => a.id), ["fresh"]);
+      });
+    }
+  }
+
   async function mountRoom(t) {
-    const env = { user: "alice", code: "ROOMAA", active: true, enabled: true };
+    const env = { user: "alice", code: "ROOMAA", active: true, enabled: true, focused: true };
     let renderer;
     const pending = [];
     const listeners = new Set();
@@ -246,7 +268,7 @@ for (const platform of ["web", "mobile"]) {
     });
     else Object.assign(deps, {
       "react-native": { Share: {}, Linking: {} },
-      "expo-router": { useLocalSearchParams: () => ({ code: env.code }), useRouter: () => ({}) },
+      "expo-router": { useLocalSearchParams: () => ({ code: env.code }), useRouter: () => ({}), useIsFocused: () => env.focused },
       "@clerk/expo": { useAuth: () => ({ userId: env.user, isSignedIn: !!env.user }) },
       "@workspace/ludi-engine": { COLORS: [] },
       "@/components/ui": ui(["Button", "Card", "Copy", "Field", "Notice", "Page", "Row"]),
@@ -296,7 +318,7 @@ for (const platform of ["web", "mobile"]) {
     };
   }
 
-  for (const boundary of ["account", "sign-out", "room", "background", "muting"]) {
+  for (const boundary of ["account", "sign-out", "room", "background", "muting", ...(platform === "mobile" ? ["blur"] : [])]) {
     for (const returnBeforeResponse of [false, true]) {
       test(`${platform} room: delayed move after ${boundary}${returnBeforeResponse ? " and return" : ""} is suppressed`, async t => {
         const h = await mountRoom(t);
@@ -307,19 +329,22 @@ for (const platform of ["web", "mobile"]) {
         if (boundary === "room") h.env.code = "ROOMBB";
         if (boundary === "background") await h.active(false);
         if (boundary === "muting") h.env.enabled = false;
+        if (boundary === "blur") h.env.focused = false;
         await h.render();
         if (returnBeforeResponse) {
           h.env.user = "alice"; h.env.code = "ROOMAA";
           h.env.enabled = true;
+          h.env.focused = true;
           await h.active(true);
         }
         await h.finish(promise);
         assert.deepEqual(h.awards(), []);
         h.env.user = "alice"; h.env.code = "ROOMAA";
         h.env.enabled = true;
+        h.env.focused = true;
         await h.active(true);
         assert.deepEqual(h.awards(), [], "foreground does not replay a delayed delivery");
-        if (boundary === "background") {
+        if (boundary === "background" || boundary === "blur") {
           await h.finish(h.start());
           assert.deepEqual(h.awards(), [], "a suppressed response stays consumed on duplicate delivery");
         }
@@ -328,6 +353,25 @@ for (const platform of ["web", "mobile"]) {
         assert.deepEqual(h.awards().map(a => a.id), ["fresh"], "new moves still announce");
       });
     }
+  }
+
+  if (platform === "mobile") {
+    test("mobile room: covering a retained table clears its visible notice without backgrounding", async t => {
+      const h = await mountRoom(t);
+      await h.finish(h.start(), [award("visible")]);
+      assert.equal(h.awards().length, 1);
+      h.env.focused = false;
+      await h.render();
+      assert.equal(h.env.active, true);
+      assert.deepEqual(h.awards(), []);
+      h.env.focused = true;
+      await h.render();
+      assert.deepEqual(h.awards(), []);
+      await h.finish(h.start(), [award("visible")]);
+      assert.deepEqual(h.awards(), [], "old visible notice remains consumed");
+      await h.finish(h.start(), [award("new-move")]);
+      assert.deepEqual(h.awards().map(a => a.id), ["new-move"]);
+    });
   }
 
   test(`${platform} room: move-only delivery, stripped cache, dismissal and expiry`, async t => {

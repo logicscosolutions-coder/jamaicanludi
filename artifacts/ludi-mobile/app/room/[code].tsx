@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Share, Linking } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelease, getGetRoomQueryKey, useGetMySettings, getGetMySettingsQueryKey, type Room, type ActionInput } from "@workspace/api-client-react";
@@ -17,6 +17,7 @@ const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 export default function RoomScreen() {
   const params=useLocalSearchParams<{code:string}>(),code=(params.code??"").toUpperCase();
   const d=useDevice(),router=useRouter(),qc=useQueryClient(),{userId,isSignedIn}=useAuth();
+  const focused=useIsFocused();
   const key=[...getGetRoomQueryKey(code),userId??"guest"],owner=useRef(userId);owner.current=userId;
   // Private codes are six characters; Quick Match codes are server-assigned Q + 16 hex. Seat authorization stays server-side.
   const quickCode=/^Q[0-9A-F]{16}$/.test(code),validCode=quickCode||/^[A-Z0-9]{6}$/.test(code);
@@ -27,7 +28,7 @@ export default function RoomScreen() {
   const lock=useRef(false),room=query.data,joined=!!room?.meId;
   const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
     retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
-  const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true);
+  const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true,focused);
   const act=useCallback(async(data:ActionInput)=>{
     if(lock.current)return null;lock.current=true;setError(null);const atStart=owner.current;
     try{const next=await mutation.mutateAsync({code,data});if(atStart===owner.current){
