@@ -18,7 +18,8 @@
     "test:store-imports": "node ./scripts/test-store-imports.mjs",
     "test:comparison": "node ./scripts/test-comparison.mjs",
     "test:leaderboards": "node ./scripts/test-leaderboards.mjs",
-    "test:quick-match": "node ./scripts/test-quick-match.mjs"
+    "test:quick-match": "node ./scripts/test-quick-match.mjs",
+    "test:cpu-concurrency": "node ./scripts/test-cpu-concurrency.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",

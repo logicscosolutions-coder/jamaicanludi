@@ -10,6 +10,7 @@ Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite lin
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/ludi-engine test` — check shared game rules and corner-name permissions
+- `pnpm --filter @workspace/api-server test:cpu-concurrency` — exercise competing guest CPU ticks through HTTP and real PostgreSQL row locks; requires the development database and existing schema
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
 - Optional accounts use Replit-managed `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY` and `VITE_CLERK_PUBLISHABLE_KEY`, provisioned through the Clerk integration. Web requests use same-origin cookies, not bearer-token injection.
