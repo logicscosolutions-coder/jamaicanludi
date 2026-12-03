@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:completion": "playwright test --config playwright.completion.config.ts",
+    "test:guide:ui": "playwright test --config playwright.guide.config.ts",
     "test:milestones:ui": "playwright test --config playwright.milestones.config.ts",
     "test:settings": "node --test ../../scripts/tests/account-settings.test.cjs",
     "test:comparison:ui": "playwright test --config playwright.comparison.config.ts",
