@@ -50,3 +50,29 @@ practice/shortcut/nickname bytes are checked after every test. The practice byte
 opaque sentinels: these tests do not load, restore, play or rewrite a practice game. No login,
 database or real room membership is required. This suite does not retest board geometry or server
 seat-claim locking.
+## Phone move-list regressions
+
+Run just the phone interaction checks:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v chromium)" pnpm --filter @workspace/loodie test:rendered phone-moves --workers=2
+```
+
+`phone-moves.spec.ts` uses the real online room page and move submission code,
+with intercepted PAINT responses backed by the shared rules engine. It never
+changes a real player's table or database records.
+
+At both 360 × 844 and 390 × 844, the checks cover all 16 legal list buttons,
+selected-piece Step 3 guidance, collapsed/reopened lists, sticky dice controls,
+inner-list and page scrolling, exact Heaven entry in both dice orders, a
+last-piece winning move, and direct gold board destinations. Fixed-coordinate
+touch taps and hit tests prevent Playwright's automatic scrolling from hiding
+an overlap. A held action response checks that repeated taps submit exactly one
+move while the controls are disabled.
+
+Investigation outcome: the reported overlap was not reproduced in these
+Chromium touch layouts. The sticky controls scroll away before covering the
+optional list; its buttons and the Players section remain separated. No
+production layout, stacking, board, CPU timing, guest identity, or effect code
+was changed without a confirmed fault. These are browser client regressions,
+not an assertion about physical iPhone/Safari behavior or server concurrency.

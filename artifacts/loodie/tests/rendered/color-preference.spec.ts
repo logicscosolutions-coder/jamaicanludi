@@ -71,23 +71,25 @@ async function stored(page: Page) {
 }
 
 test('home saves immediately, survives reload and mode changes, and No preference removes only its key', async ({ page }) => {
-  await page.goto('/');
+  // The preference UI is local; unrelated SDK/assets must not hold navigation
+  // open across these repeated reloads. The assertions wait for the real UI.
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expectPreference(page, '', 'No colour preference');
   await select(page).selectOption({ label: 'Green' });
   await expectPreference(page, green, 'request Green');
   expect(await stored(page)).toBe(green);
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expectPreference(page, green, 'request Green');
   await page.getByTestId('tab-join').click();
   await expectPreference(page, green, 'request Green');
   await select(page).selectOption({ label: 'Gold' });
   expect(await stored(page)).toBe(gold);
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expectPreference(page, gold, 'request Gold');
   await select(page).selectOption({ label: 'No preference' });
   await expectPreference(page, '', 'No colour preference');
   expect(await stored(page)).toBeNull();
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expectPreference(page, '', 'No colour preference');
   await expect(warning(page)).toHaveCount(0);
 });
@@ -100,18 +102,18 @@ test('a fresh direct invite uses the saved preference before joining and persist
       localStorage.setItem('invite-preference-seeded', 'yes');
     }
   }, { key: preferenceKey, color: red });
-  await page.goto('/room/PREFER');
+  await page.goto('/room/PREFER', { waitUntil: 'domcontentloaded' });
   await expect(page.getByTestId('form-join')).toBeVisible();
   await expectPreference(page, red, 'taken by Invite host');
   await expect(page.getByTestId('list-seated')).toContainText('1 of 4 seated');
   await select(page).selectOption({ label: 'Green' });
   await expectPreference(page, green, 'request Green');
   expect(await stored(page)).toBe(green);
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expectPreference(page, green, 'request Green');
   await select(page).selectOption({ label: 'No preference' });
   expect(await stored(page)).toBeNull();
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await expectPreference(page, '', 'No colour preference');
   await expect(page.getByTestId('button-join')).toBeEnabled();
   await expect(page.getByTestId('list-seated')).toContainText('1 of 4 seated');
