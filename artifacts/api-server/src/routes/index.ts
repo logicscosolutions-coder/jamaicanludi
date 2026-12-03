@@ -6,6 +6,8 @@ import feedbackRouter from "./feedback";
 import releaseRouter from "./release";
 import accountRouter from "./account";
 import settingsRouter from "./settings";
+import playerProfilesRouter from "./player-profiles";
+import adminAnalyticsRouter from "./admin-analytics";
 import { getAuth } from "@clerk/express";
 import { isDeletedAccount } from "../lib/account-guard";
 
@@ -23,6 +25,8 @@ router.use(async (req, res, next) => {
 });
 router.use(roomsRouter);
 router.use(settingsRouter);
+router.use(playerProfilesRouter);
+router.use(adminAnalyticsRouter);
 router.use(recordsRouter);
 router.use(feedbackRouter);
 

@@ -5,6 +5,200 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type PlayerProfileInputAgeBand = typeof PlayerProfileInputAgeBand[keyof typeof PlayerProfileInputAgeBand];
+
+
+export const PlayerProfileInputAgeBand = {
+  '18_24': '18_24',
+  '25_34': '25_34',
+  '35_44': '35_44',
+  '45_54': '45_54',
+  '55_64': '55_64',
+  '65_plus': '65_plus',
+} as const;
+
+/**
+ * @nullable
+ */
+export type PlayerProfileInputGender = typeof PlayerProfileInputGender[keyof typeof PlayerProfileInputGender] | null;
+
+
+export const PlayerProfileInputGender = {
+  woman: 'woman',
+  man: 'man',
+  non_binary: 'non_binary',
+  another_identity: 'another_identity',
+  prefer_not_to_say: 'prefer_not_to_say',
+} as const;
+
+export interface PlayerProfileInput {
+  ageBand: PlayerProfileInputAgeBand;
+  /**
+     * @nullable
+     * @pattern ^[A-Z]{2}$
+     */
+  country: string | null;
+  /** @nullable */
+  gender: PlayerProfileInputGender;
+  profileConsent: true;
+  usageConsent: boolean;
+}
+
+export interface PlayerProfile {
+  /** @nullable */
+  ageBand: string | null;
+  /** @nullable */
+  country: string | null;
+  /** @nullable */
+  gender: string | null;
+  profileConsent: boolean;
+  usageConsent: boolean;
+  /** @nullable */
+  updatedAt: string | null;
+}
+
+export interface AnalyticsCount {
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsDay {
+  date: string;
+  gameStarts: number;
+  gameFinishes: number;
+  adultPlayers: number;
+}
+
+export type StoreDownloadSourcePlatform = typeof StoreDownloadSourcePlatform[keyof typeof StoreDownloadSourcePlatform];
+
+
+export const StoreDownloadSourcePlatform = {
+  apple: 'apple',
+  google: 'google',
+} as const;
+
+export type StoreDownloadSourceStatus = typeof StoreDownloadSourceStatus[keyof typeof StoreDownloadSourceStatus];
+
+
+export const StoreDownloadSourceStatus = {
+  not_connected: 'not_connected',
+  imported: 'imported',
+} as const;
+
+export interface StoreDownloadSource {
+  platform: StoreDownloadSourcePlatform;
+  status: StoreDownloadSourceStatus;
+  /** @nullable */
+  firstTimeDownloads: number | null;
+  /** @nullable */
+  redownloads: number | null;
+  /** @nullable */
+  lastImportedAt: string | null;
+  /** @nullable */
+  coveredFrom: string | null;
+  /** @nullable */
+  coveredTo: string | null;
+}
+
+export interface AdminAnalytics {
+  generatedAt: string;
+  trackingSince: string;
+  days: number;
+  onlineHumans: number;
+  playingHumans: number;
+  activeTables: number;
+  /** @nullable */
+  accountsTotal: number | null;
+  dailyAdults: number;
+  weeklyAdults: number;
+  monthlyAdults: number;
+  returningAdults: number;
+  gamesStarted: number;
+  gamesFinished: number;
+  /** @nullable */
+  completionRate: number | null;
+  inactiveGames: number;
+  /** @nullable */
+  averageGameMinutes: number | null;
+  trend: AnalyticsDay[];
+  ageGroups: AnalyticsCount[];
+  countries: AnalyticsCount[];
+  genders: AnalyticsCount[];
+  downloads: StoreDownloadSource[];
+}
+
+export interface AdminPlayer {
+  id: string;
+  displayName: string;
+  registeredAt: string;
+  /** @nullable */
+  lastPlayedAt: string | null;
+  trackedMoves: number;
+  trackedDays: number;
+  usageConsent: boolean;
+  /** @nullable */
+  ageBand: string | null;
+  /** @nullable */
+  country: string | null;
+  /** @nullable */
+  gender: string | null;
+}
+
+export interface AdminPlayerDirectory {
+  players: AdminPlayer[];
+  total: number;
+  offset: number;
+  limit: number;
+  frequentPlayers: AdminPlayer[];
+}
+
+export interface StoreDownloadRow {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  firstTimeDownloads: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  redownloads: number;
+}
+
+export type StoreDownloadImportPlatform = typeof StoreDownloadImportPlatform[keyof typeof StoreDownloadImportPlatform];
+
+
+export const StoreDownloadImportPlatform = {
+  apple: 'apple',
+  google: 'google',
+} as const;
+
+export interface StoreDownloadImport {
+  platform: StoreDownloadImportPlatform;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  sourceLabel: string;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  reportTimeZone: string;
+  confirmOfficialReport: true;
+  /**
+     * @minItems 1
+     * @maxItems 90
+     */
+  rows: StoreDownloadRow[];
+}
+
+export interface StoreDownloadImportReceipt {
+  importedDays: number;
+}
+
 export interface AccountSettings {
   /** Only controls at-table messages. Badges, points and history are always retained. */
   milestoneMessagesEnabled: boolean;
@@ -554,6 +748,27 @@ export interface Room {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetAdminAnalyticsParams = {
+days?: GetAdminAnalyticsDays;
+};
+
+export type GetAdminAnalyticsDays = typeof GetAdminAnalyticsDays[keyof typeof GetAdminAnalyticsDays];
+
+
+export const GetAdminAnalyticsDays = {
+  NUMBER_7: 7,
+  NUMBER_30: 30,
+  NUMBER_90: 90,
+} as const;
+
+export type ListAdminPlayersParams = {
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
 
 export type GetFeedbackInboxParams = {
 before?: string;

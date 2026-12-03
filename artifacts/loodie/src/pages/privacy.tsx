@@ -17,17 +17,20 @@ export default function PrivacyPage() {
           <li><strong>Room details.</strong> The nickname, corner name and colour you choose, visible to others at your table, plus game moves and table messages.</li>
           <li><strong>Optional account.</strong> If you sign in, our authentication provider handles your email address and sign-in details. Games you link to the account build your private record, move totals, daily activity, streaks and earned milestones. Daily play uses Jamaica calendar days.</li>
           <li><strong>Private feedback.</strong> Ratings and comments you choose to send. Feedback is kept separate from accounts. Hashed counters are used to limit abuse.</li>
-          <li><strong>Usage summaries.</strong> Summary events such as a game being completed, with player count and mode, used to understand how the game is played.</li>
+          <li><strong>Usage summaries.</strong> Summary events such as a game being completed, with player count and mode, help improve the game. A private administrator dashboard shows aggregate game activity, account registrations and short-lived estimates of human devices active at tables. It does not expose an individual guest browsing history.</li>
+          <li><strong>Optional adult profiles.</strong> Adults may explicitly choose to share an age range, country/region and gender with the game administrator. No exact birth date or GPS location is requested. Sharing is optional and not required to play. A separate optional choice enables individual online move counts, play frequency and last-played dates after consent; practice, guests and computers are excluded from that individual reporting.</li>
+          <li><strong>Profile controls.</strong> You can edit or remove optional answers on the Profile page. Removing the profile, or disabling optional usage collection, removes the associated optional usage history. Ordinary game records are a separate feature.</li>
           <li><strong>Local practice.</strong> Practice games are saved in that browser or mobile app’s local storage only and are not sent to the game server.</li>
         </ul>
       </section>
       <section className="rl-card">
         <h2>Who helps run it</h2>
-        <p>Clerk manages sign-in for optional accounts. Replit hosts the game services and database. Apple or Google handles any public app-store review you choose to leave; those reviews are not our private feedback inbox.</p>
+        <p>Clerk manages sign-in for optional accounts. Replit hosts the game services and database. Apple or Google handles any public app-store review you choose to leave; those reviews are not our private feedback inbox. Store download totals, when available, are separate aggregate figures imported by the administrator from store reports, not estimates based on individual players.</p>
+        <p><strong>Younger players.</strong> Guest play remains available to all ages. The new account-creation screens ask an adult/under-18 self-declaration before showing signup details. New accounts and optional demographic profiles are offered only to adults for now; a verified parental-consent flow is not yet available. The declaration is not age verification or a guarantee of legal compliance. Provider-side signup and children’s privacy requirements still need release review.</p>
       </section>
       <section className="rl-card">
         <h2>Deleting your account</h2>
-        <p>Deleting your account removes your sign-in identity with the authentication provider, deletes your milestone progress and daily activity, and unlinks or anonymises your personal game records. Some information may remain: hashed security values used to revoke access, and anonymous results that keep other players' games accurate.</p>
+        <p>Deleting your account removes your sign-in identity with the authentication provider, deletes your milestone progress, daily activity, optional profile and optional individual usage history, and unlinks or anonymises your personal game records. Some information may remain: hashed security values used to revoke access, and anonymous results that keep other players' games accurate.</p>
         <p>Deletion forfeits account-linked seats and clears earlier activity messages at affected tables to remove personal nicknames. Start from the <Link href="/delete-account" className="rl-link">account deletion page</Link>, or Your corner in the mobile app. Local practice remains until you reset it or clear that browser/app’s local data.</p>
       </section>
       <section className="rl-card">

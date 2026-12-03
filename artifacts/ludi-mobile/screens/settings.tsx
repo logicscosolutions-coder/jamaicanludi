@@ -48,6 +48,9 @@ export default function SettingsScreen() {
         <Button title="Sign in / Create account" icon="person-outline" onPress={()=>router.push("/auth")}/>}
     </Card>
     {isSignedIn && userId && <AccountSettings key={userId} userId={userId} />}
+    {isSignedIn && <Card><Copy large>Optional player profile</Copy>
+      <Copy>Adults can choose to share country/region, age range and gender privately with the administrator, or remove those answers. No profile is needed to play.</Copy>
+      <Button secondary title="Manage optional profile" onPress={()=>router.push("/profile")}/></Card>}
     <Card><Copy large>Rate Jamaican Ludi</Copy><Copy>Optional public app-store review. Everyone is welcome to share an honest opinion. No rewards or automatic prompts.</Copy>
       {listing?<><Button title="Rate Jamaican Ludi" icon="star-outline" onPress={()=>void review()}/>
         <Button title="Open store to write a review" secondary onPress={()=>{const url=new URL(listing);if(Platform.OS==="ios")url.searchParams.set("action","write-review");void open(url.href);}}/>
@@ -58,7 +61,7 @@ export default function SettingsScreen() {
     </Card>
     <Card><Copy large>Private feedback</Copy><Copy>Different from a public store review: only the creator sees your note.</Copy>
       <Button secondary title="Send private feedback" icon="chatbubble-outline" onPress={()=>router.push("/feedback")}/></Card>
-    <Card><Copy large>Support & privacy</Copy><Copy>Practice stays on this device. Online rooms store nicknames and game state. Optional accounts use Clerk authentication and can link your online results. Private feedback is separate from accounts. Hosting and authentication providers process service data.</Copy>
+    <Card><Copy large>Support & privacy</Copy><Copy>Practice stays on this device. Online rooms store nicknames and game state. Optional accounts use Clerk authentication and can link your online results. Adult profile answers are optional and private to the administrator, with a separate choice for individual play-frequency statistics. Short-lived table presence supports aggregate online counts. Private feedback is separate from accounts. Hosting and authentication providers process service data.</Copy>
       <Copy muted>The release privacy notice is a preparation draft. Security revocation hashes and anonymous results can remain after account deletion. Don’t put sensitive information in private feedback.</Copy>
       {release.data?.supportEmail?<Button secondary title={`Email ${release.data.supportEmail}`} icon="mail-outline" onPress={()=>void open(`mailto:${release.data!.supportEmail}`)}/>:<Copy muted>Loading public support information…</Copy>}
       {!!release.data?.downloadUrl&&<Row><Button secondary title="Privacy notice" onPress={()=>void open(`${new URL(release.data!.downloadUrl!).origin}/privacy`)}/>

@@ -11,3 +11,4 @@
 - [Milestone announcement delivery](milestone-announcement-delivery.md) — prefer at-most-once acknowledgements over notification replay; lost responses keep the earned badge.
 - [Authenticated response tests](authenticated-response-tests.md) — replay with a real session token; distinguish fresh requests from old responses and keep Expo fetches on its origin.
 - [Admin analytics privacy](admin-analytics-privacy.md) — the player analytics dashboard is private to administrators, not a public player directory.
+- [Quick Match scope](quick-match-scope.md) — four-human auto-start tables, all ages with safeguards, preset-only chat, and avatar/profile-photo identity.

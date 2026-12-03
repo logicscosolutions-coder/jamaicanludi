@@ -8,6 +8,179 @@
 import * as zod from 'zod';
 
 
+export const GetMyProfileResponse = zod.object({
+  "ageBand": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "profileConsent": zod.boolean(),
+  "usageConsent": zod.boolean(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const updateMyProfileBodyCountryRegExp = new RegExp('^[A-Z]{2}$');
+
+
+export const UpdateMyProfileBody = zod.object({
+  "ageBand": zod.enum(['18_24', '25_34', '35_44', '45_54', '55_64', '65_plus']),
+  "country": zod.string().regex(updateMyProfileBodyCountryRegExp).nullable(),
+  "gender": zod.union([zod.literal('woman'),zod.literal('man'),zod.literal('non_binary'),zod.literal('another_identity'),zod.literal('prefer_not_to_say'),zod.literal(null)]).nullable(),
+  "profileConsent": zod.literal(true),
+  "usageConsent": zod.boolean()
+})
+
+export const UpdateMyProfileResponse = zod.object({
+  "ageBand": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "profileConsent": zod.boolean(),
+  "usageConsent": zod.boolean(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const DeleteMyProfileResponse = zod.object({
+  "ageBand": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "profileConsent": zod.boolean(),
+  "usageConsent": zod.boolean(),
+  "updatedAt": zod.string().nullable()
+})
+
+
+export const GetAdminAnalyticsAccessResponse = zod.object({
+  "canRead": zod.boolean(),
+  "configured": zod.boolean()
+})
+
+
+export const getAdminAnalyticsQueryDaysDefault = 30;
+
+export const GetAdminAnalyticsQueryParams = zod.object({
+  "days": zod.union([zod.literal(7),zod.literal(30),zod.literal(90)]).default(getAdminAnalyticsQueryDaysDefault)
+})
+
+export const GetAdminAnalyticsResponse = zod.object({
+  "generatedAt": zod.string(),
+  "trackingSince": zod.string(),
+  "days": zod.int(),
+  "onlineHumans": zod.int(),
+  "playingHumans": zod.int(),
+  "activeTables": zod.int(),
+  "accountsTotal": zod.int().nullable(),
+  "dailyAdults": zod.int(),
+  "weeklyAdults": zod.int(),
+  "monthlyAdults": zod.int(),
+  "returningAdults": zod.int(),
+  "gamesStarted": zod.int(),
+  "gamesFinished": zod.int(),
+  "completionRate": zod.number().nullable(),
+  "inactiveGames": zod.int(),
+  "averageGameMinutes": zod.number().nullable(),
+  "trend": zod.array(zod.object({
+  "date": zod.string(),
+  "gameStarts": zod.int(),
+  "gameFinishes": zod.int(),
+  "adultPlayers": zod.int()
+})),
+  "ageGroups": zod.array(zod.object({
+  "label": zod.string(),
+  "count": zod.int()
+})),
+  "countries": zod.array(zod.object({
+  "label": zod.string(),
+  "count": zod.int()
+})),
+  "genders": zod.array(zod.object({
+  "label": zod.string(),
+  "count": zod.int()
+})),
+  "downloads": zod.array(zod.object({
+  "platform": zod.enum(['apple', 'google']),
+  "status": zod.enum(['not_connected', 'imported']),
+  "firstTimeDownloads": zod.int().nullable(),
+  "redownloads": zod.int().nullable(),
+  "lastImportedAt": zod.string().nullable(),
+  "coveredFrom": zod.string().nullable(),
+  "coveredTo": zod.string().nullable()
+}))
+})
+
+
+export const listAdminPlayersQueryOffsetDefault = 0;
+export const listAdminPlayersQueryOffsetMin = 0;
+export const listAdminPlayersQueryOffsetMax = 100000;
+
+
+
+export const ListAdminPlayersQueryParams = zod.object({
+  "offset": zod.coerce.number().int().min(listAdminPlayersQueryOffsetMin).max(listAdminPlayersQueryOffsetMax).default(listAdminPlayersQueryOffsetDefault)
+})
+
+export const ListAdminPlayersResponse = zod.object({
+  "players": zod.array(zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "registeredAt": zod.string(),
+  "lastPlayedAt": zod.string().nullable(),
+  "trackedMoves": zod.int(),
+  "trackedDays": zod.int(),
+  "usageConsent": zod.boolean(),
+  "ageBand": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "gender": zod.string().nullable()
+})),
+  "total": zod.int(),
+  "offset": zod.int(),
+  "limit": zod.int(),
+  "frequentPlayers": zod.array(zod.object({
+  "id": zod.string(),
+  "displayName": zod.string(),
+  "registeredAt": zod.string(),
+  "lastPlayedAt": zod.string().nullable(),
+  "trackedMoves": zod.int(),
+  "trackedDays": zod.int(),
+  "usageConsent": zod.boolean(),
+  "ageBand": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "gender": zod.string().nullable()
+}))
+})
+
+
+export const importStoreDownloadsBodySourceLabelMax = 100;
+
+export const importStoreDownloadsBodyReportTimeZoneMax = 60;
+
+export const importStoreDownloadsBodyRowsItemDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const importStoreDownloadsBodyRowsItemFirstTimeDownloadsMin = 0;
+export const importStoreDownloadsBodyRowsItemFirstTimeDownloadsMax = 100000000;
+
+export const importStoreDownloadsBodyRowsItemRedownloadsMin = 0;
+export const importStoreDownloadsBodyRowsItemRedownloadsMax = 100000000;
+
+export const importStoreDownloadsBodyRowsMax = 90;
+
+
+
+export const ImportStoreDownloadsBody = zod.object({
+  "platform": zod.enum(['apple', 'google']),
+  "sourceLabel": zod.string().min(1).max(importStoreDownloadsBodySourceLabelMax),
+  "reportTimeZone": zod.string().min(1).max(importStoreDownloadsBodyReportTimeZoneMax),
+  "confirmOfficialReport": zod.literal(true),
+  "rows": zod.array(zod.object({
+  "date": zod.string().regex(importStoreDownloadsBodyRowsItemDateRegExp),
+  "firstTimeDownloads": zod.int().min(importStoreDownloadsBodyRowsItemFirstTimeDownloadsMin).max(importStoreDownloadsBodyRowsItemFirstTimeDownloadsMax),
+  "redownloads": zod.int().min(importStoreDownloadsBodyRowsItemRedownloadsMin).max(importStoreDownloadsBodyRowsItemRedownloadsMax)
+})).min(1).max(importStoreDownloadsBodyRowsMax)
+})
+
+export const ImportStoreDownloadsResponse = zod.object({
+  "importedDays": zod.int()
+})
+
+
 /**
  * @summary Private account preferences, with milestone messages enabled by default
  */

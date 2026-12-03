@@ -17,6 +17,8 @@ import DownloadPage from '@/pages/download';
 import PrivacyPage from '@/pages/privacy';
 import SupportPage from '@/pages/support';
 import DeleteAccountPage from '@/pages/delete-account';
+import ProfilePage from '@/pages/profile';
+import AdminAnalyticsPage from '@/pages/admin-analytics';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
@@ -26,6 +28,7 @@ import { Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wo
 import '@/account.css';
 import '@/feedback.css';
 import '@/release.css';
+import '@/admin.css';
 
 const queryClient = new QueryClient();
 
@@ -69,6 +72,8 @@ function Router() {
         <Route path="/privacy" component={PrivacyPage} />
         <Route path="/support" component={SupportPage} />
         <Route path="/delete-account" component={DeleteAccountPage} />
+        <Route path="/profile" component={ProfilePage} />
+        <Route path="/admin/analytics" component={AdminAnalyticsPage} />
         <Route component={NotFound} />
       </Switch>
       <FeedbackSlot />

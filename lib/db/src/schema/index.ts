@@ -26,3 +26,8 @@ export * from "./deleted-accounts";
 export * from "./accomplishments";
 export * from "./accomplishment-sharing";
 export * from "./account-settings";
+export * from "./player-profiles";
+export * from "./analytics-presence";
+export * from "./analytics-player-days";
+export * from "./store-download-days";
+export * from "./analytics-metadata";

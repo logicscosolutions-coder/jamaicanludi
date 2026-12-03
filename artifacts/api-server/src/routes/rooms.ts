@@ -12,6 +12,7 @@ import { linkSeat, roomView } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
 import { nativeIdentity } from "../lib/mobile-guest";
 import { roomWriteGuard } from "../lib/account-guard";
+import { recordTablePresence } from "../lib/player-activity";
 
 const router: IRouter = Router();
 function guest(req: Request, res: Response) {
@@ -70,7 +71,9 @@ router.get("/rooms/:code", async (req, res): Promise<void> => {
   const identity = guest(req, res);
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, params.code.toUpperCase()));
   if (!record) { res.status(404).json({ error: "Room not found. Check your invite code." }); return; }
-  res.json(await roomView(record.state as Game, identity, getAuth(req).userId, record.recordRoundId));
+  const view = await roomView(record.state as Game, identity, getAuth(req).userId, record.recordRoundId);
+  if (view.meId) await recordTablePresence(record.state as Game, identity, () => req.log.warn("Optional table-presence update unavailable"));
+  res.json(view);
 });
 router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
@@ -106,7 +109,8 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
-  const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data));
+  const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data), false, body.data.type === "move",
+    () => req.log.warn("Optional adult activity update unavailable; game move retained"));
   res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,
     milestoneAnnouncements: body.data.type === "move" ? milestoneAnnouncements : [] }));
 });

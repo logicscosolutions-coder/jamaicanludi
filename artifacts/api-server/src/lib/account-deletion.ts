@@ -5,6 +5,8 @@ import { applyAction, playerFor, type Game } from "@workspace/ludi-engine";
 import { accountHash } from "./account-guard";
 import { commitRound, cleanSeatLinks } from "./records";
 import { milestoneAwardsTable, milestoneDaysTable, milestoneMovesTable, accountSettingsTable } from "@workspace/db";
+import { playerProfilesTable, analyticsPlayerDaysTable, analyticsPresenceTable } from "@workspace/db";
+import { presenceToken } from "./analytics-model";
 
 /** No external provider calls while database locks are held. Idempotent on retry. */
 export async function deleteAccountData(account: string) {
@@ -30,6 +32,7 @@ export async function deleteAccountData(account: string) {
         player.name = "Deleted player";
         player.cornerName = "";
         const identity = game.members[id];
+        if (identity) await tx.delete(analyticsPresenceTable).where(eq(analyticsPresenceTable.token, presenceToken(identity)));
         if (identity && playerFor(game, identity)) applyAction(game, identity, { type: "leave" });
         delete game.members[id];
       }
@@ -46,5 +49,7 @@ export async function deleteAccountData(account: string) {
     await tx.delete(milestoneDaysTable).where(eq(milestoneDaysTable.userId, account));
     await tx.delete(milestoneAwardsTable).where(eq(milestoneAwardsTable.userId, account));
     await tx.delete(accountSettingsTable).where(eq(accountSettingsTable.userId, account));
+    await tx.delete(analyticsPlayerDaysTable).where(eq(analyticsPlayerDaysTable.userId, account));
+    await tx.delete(playerProfilesTable).where(eq(playerProfilesTable.userId, account));
   });
 }

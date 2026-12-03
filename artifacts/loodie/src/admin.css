@@ -1,0 +1,58 @@
+.jl-modern .ad-wrap { max-width: 1240px; margin: 0 auto; padding: 18px 18px 64px; }
+.jl-modern .ad-head { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: end; border-bottom: 3px solid #1f1a14; padding-bottom: 14px; margin-bottom: 18px; }
+.jl-modern .ad-kicker { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #156a4b; }
+.jl-modern .ad-title { font-family: 'Bowlby One', serif; font-size: clamp(28px, 4vw, 42px); line-height: 1; margin-top: 6px; }
+.jl-modern .ad-sub { color: #5d5a4c; font-size: 14px; margin-top: 6px; max-width: 60ch; }
+.jl-modern .ad-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.jl-modern .ad-seg { display: inline-flex; border: 2px solid #1f1a14; border-radius: 99px; overflow: hidden; }
+.jl-modern .ad-seg button { min-height: 40px; padding: 0 14px; font-weight: 800; font-size: 14px; background: #fffaf0; }
+.jl-modern .ad-seg button[aria-pressed='true'] { background: #1f1a14; color: #f6c218; }
+.jl-modern .ad-btn { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 2px solid #c9bfa2; background: #fffaf0; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.jl-modern .ad-btn.solid { background: #156a4b; color: #fffdf5; border-color: #156a4b; }
+.jl-modern .ad-btn.danger { color: #a8281f; border-color: #e2b1a8; }
+.jl-modern .ad-btn:disabled { opacity: .5; cursor: not-allowed; }
+.jl-modern .ad-btn:focus-visible, .jl-modern .ad-seg button:focus-visible { outline: 3px solid #f2bd54; outline-offset: 2px; }
+.jl-modern .ad-sel { min-height: 40px; border: 2px solid #c9bfa2; border-radius: 10px; background: #fffaf0; padding: 0 10px; font-size: 14px; }
+.jl-modern .ad-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border: 2px solid #1f1a14; border-radius: 14px; overflow: hidden; background: #fffaf0; }
+.jl-modern .ad-kpi { padding: 14px 16px; border-right: 1px dashed #c9bfa2; border-bottom: 1px dashed #c9bfa2; }
+.jl-modern .ad-kpi b { display: block; font-family: 'Space Mono', monospace; font-size: 28px; line-height: 1.1; color: #156a4b; }
+.jl-modern .ad-kpi span { font-size: 13px; color: #5d5a4c; font-weight: 600; }
+.jl-modern .ad-kpi small { display: block; font-size: 11.5px; color: #857f69; margin-top: 2px; }
+.jl-modern .ad-kpi.live b { color: #a8281f; }
+.jl-modern .ad-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 16px; }
+@media (min-width: 900px) { .jl-modern .ad-grid.two { grid-template-columns: 1.4fr 1fr; } .jl-modern .ad-grid.three { grid-template-columns: repeat(3, 1fr); } }
+.jl-modern .ad-card { border: 2px solid #d8cdb0; border-radius: 14px; background: #fffaf0; padding: 16px; min-width: 0; }
+.jl-modern .ad-card h2 { font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 10px; }
+.jl-modern .ad-card h2 small { font-weight: 500; font-size: 12px; color: #857f69; font-family: 'Space Mono', monospace; }
+.jl-modern .ad-note { font-size: 12.5px; color: #6d6754; margin-top: 8px; }
+.jl-modern .ad-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.jl-modern .ad-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #6d6754; border-bottom: 2px solid #1f1a14; padding: 6px 8px; white-space: nowrap; }
+.jl-modern .ad-table td { padding: 7px 8px; border-bottom: 1px solid #ece2c8; vertical-align: top; }
+.jl-modern .ad-table td.num, .jl-modern .ad-table th.num { text-align: right; font-family: 'Space Mono', monospace; }
+.jl-modern .ad-muted { color: #9a937b; font-style: italic; }
+.jl-modern .ad-scroll { overflow-x: auto; }
+.jl-modern .ad-bar { height: 8px; border-radius: 99px; background: #f6c218; transform-origin: left; }
+.jl-modern .ad-trend { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 2px solid #1f1a14; padding-top: 6px; }
+.jl-modern .ad-trend div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 1px; min-width: 2px; height: 100%; }
+.jl-modern .ad-trend i { display: block; background: #156a4b; border-radius: 2px 2px 0 0; }
+.jl-modern .ad-trend i.f { background: #f6c218; }
+.jl-modern .ad-legend { display: flex; gap: 14px; font-size: 12px; margin-top: 6px; color: #5d5a4c; }
+.jl-modern .ad-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+.jl-modern .ad-pill { display: inline-block; font-size: 11.5px; font-weight: 800; border-radius: 99px; padding: 2px 8px; background: #e6efe5; color: #156a4b; }
+.jl-modern .ad-pill.off { background: #f1e8cf; color: #7a6b3a; }
+.jl-modern .ad-skel { height: 88px; border-radius: 14px; background: linear-gradient(90deg, #f0e6cb, #f8f1de, #f0e6cb); background-size: 200% 100%; animation: adsk 1.3s infinite; }
+@keyframes adsk { to { background-position: -200% 0; } }
+.jl-modern .ad-err { border: 2px solid #e2b1a8; background: #fdf0ec; color: #7d2119; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.jl-modern .ad-err ul { list-style: disc; padding-left: 18px; max-height: 160px; overflow: auto; }
+.jl-modern .ad-ok { border: 2px solid #a9cdb5; background: #edf6ef; color: #145238; border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.jl-modern .ad-field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.jl-modern .ad-field input[type='text'], .jl-modern .ad-field select, .jl-modern .ad-field textarea { min-height: 40px; border: 2px solid #c9bfa2; border-radius: 10px; background: #fffdf7; padding: 6px 10px; font-weight: 500; font-size: 14px; }
+.jl-modern .ad-field textarea { font-family: 'Space Mono', monospace; font-size: 12.5px; min-height: 110px; }
+.jl-modern .ad-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; }
+.jl-modern .ad-check input { width: 20px; height: 20px; margin-top: 1px; accent-color: #156a4b; flex: none; }
+.jl-modern .pf-wrap { max-width: 720px; margin: 0 auto; padding: 18px 18px 64px; }
+.jl-modern .pf-flag { height: 8px; border-radius: 99px; background: linear-gradient(90deg, #156a4b 0 33%, #f6c218 33% 66%, #1f1a14 66%); margin-bottom: 14px; }
+.jl-modern .pf-gate { display: grid; gap: 8px; margin-top: 14px; }
+.jl-modern .pf-gate button { min-height: 52px; border: 2px solid #1f1a14; border-radius: 14px; background: #fffaf0; font-weight: 800; text-align: left; padding: 0 16px; }
+.jl-modern .pf-gate button:hover { background: #f6c21833; }
+.jl-modern .ac-age { max-width: 420px; width: 100%; border: 2px solid #d8cdb0; border-radius: 16px; background: #fffaf0; padding: 20px; }

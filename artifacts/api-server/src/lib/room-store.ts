@@ -1,12 +1,13 @@
 import { db, roomsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { committedCompletions, GameError, type Game } from "@workspace/ludi-engine";
+import { committedCompletions, GameError, playerFor, type Game } from "@workspace/ludi-engine";
 import { cleanSeatLinks, commitRound, requireSeatOwner, type RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
 import type { MilestoneDelivery } from "./accomplishments";
+import { recordAdultMove } from "./player-activity";
 
 /** The room snapshot and its official results commit or roll back together. */
-export async function mutateRoom(code: string, identity: string, account: string | null, update: (game: Game, tx: RecordTx) => Game | Promise<Game>, forceWrite = false) {
+export async function mutateRoom(code: string, identity: string, account: string | null, update: (game: Game, tx: RecordTx) => Game | Promise<Game>, forceWrite = false, trackMove = false, onAnalyticsError?: () => void) {
   return db.transaction(async tx => {
     const delivery: MilestoneDelivery = { account, announcements: [] };
     await roomWriteGuard(tx, account);
@@ -22,6 +23,14 @@ export async function mutateRoom(code: string, identity: string, account: string
     const roundId = await commitRound(tx, previous, game, record.recordRoundId, delivery);
     await cleanSeatLinks(tx, game);
     game.revision = previousRevision + 1;
+    const previousActor = trackMove ? playerFor(previous, identity) : undefined;
+    const movedActor = trackMove ? playerFor(game, identity) : undefined;
+    if (previous.status === "playing" && previousActor && movedActor
+        && JSON.stringify(previousActor.pieces) !== JSON.stringify(movedActor.pieces)) {
+      // Roll back only optional analytics on failure, not the player's move.
+      try { await tx.transaction(activityTx => recordAdultMove(activityTx, game, identity, account, roundId)); }
+      catch { onAnalyticsError?.(); }
+    }
     await tx.update(roomsTable).set({ state: game, recordRoundId: roundId, updatedAt: new Date() }).where(eq(roomsTable.code, code));
     return { game, completionEvents, milestoneAnnouncements: delivery.announcements, roundId };
   });

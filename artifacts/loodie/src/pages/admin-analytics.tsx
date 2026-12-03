@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Download, FileUp, Lock, RefreshCw } from 'lucide-react';
+import {
+  useGetAdminAnalyticsAccess, getGetAdminAnalyticsAccessQueryKey,
+  useGetAdminAnalytics, getGetAdminAnalyticsQueryKey,
+  useListAdminPlayers, getListAdminPlayersQueryKey,
+  useImportStoreDownloads,
+  type AdminAnalytics, type AdminPlayer, type AnalyticsCount, type GetAdminAnalyticsDays, type StoreDownloadImportPlatform,
+} from '@workspace/api-client-react';
+import { SiteHeader } from '@/components/site-header';
+import { useAccount } from '@/hooks/use-account';
+import { AGE_BANDS, GENDERS, countryName, labelFor } from '@/lib/profile-options';
+import { MAX_ROWS, STORE_CSV_TEMPLATE, csvCell, downloadText, isValidTimeZone, parseStoreCsv } from '@/lib/store-csv';
+
+const FIVE_MIN = 5 * 60 * 1000;
+const INTERVALS = [{ label: 'Auto-refresh off', ms: 0 }, { label: 'Every 5 min', ms: FIVE_MIN }, { label: 'Every 15 min', ms: 15 * 60 * 1000 }, { label: 'Every 1 hour', ms: 60 * 60 * 1000 }];
+const nf = new Intl.NumberFormat();
+const fmtDate = (s: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' }) : null);
+const fmtDateTime = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const status = (e: unknown) => (e as { status?: number } | null)?.status;
+
+function serverMsg(e: unknown): string | null {
+  const d = (e as { data?: unknown } | null)?.data;
+  if (d && typeof d === 'object') { const m = (d as { error?: unknown; message?: unknown }).error ?? (d as { message?: unknown }).message; if (typeof m === 'string') return m.slice(0, 200); }
+  return null;
+}
+
+function Locked({ title, children, id }: { title: string; children?: ReactNode; id: string }) {
+  return <div className="ib-panel" role="status" data-testid={`status-admin-${id}`}><Lock className="w-6 h-6 mx-auto text-[#156a4b]" aria-hidden="true" /><h2>{title}</h2>{children}</div>;
+}
+function NotCollected() { return <span className="ad-muted">Not collected</span>; }
+
+function Groups({ title, rows, label, id }: { title: string; rows: AnalyticsCount[]; label: (s: string) => string; id: string }) {
+  return (
+    <section className="ad-card" data-testid={`card-${id}`}>
+      <h2>{title} <small>groups under 5 hidden</small></h2>
+      {rows.length === 0 ? <p className="ad-note">No group reaches 5 consenting adults yet.</p> : (
+        <table className="ad-table"><tbody>{rows.map((r) => (
+          <tr key={r.label}><td>{label(r.label)}</td><td className="num">{nf.format(r.count)}</td></tr>
+        ))}</tbody></table>
+      )}
+    </section>
+  );
+}
+
+function Trend({ data }: { data: AdminAnalytics }) {
+  return (
+    <section className="ad-card" data-testid="card-trend">
+      <h2>Games per day <small>{data.days} days</small></h2>
+      {data.trend.length === 0 ? <p className="ad-note">No games in this range.</p> : (
+        <div className="ad-scroll" style={{ maxHeight: 320 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">Started</th><th className="num">Finished</th><th className="num">Opted-in adults</th></tr></thead>
+          <tbody>{data.trend.map((d) => <tr key={d.date} data-testid={`row-trend-${d.date}`}><td>{d.date}</td><td className="num">{d.gameStarts}</td><td className="num">{d.gameFinishes}</td><td className="num">{d.adultPlayers}</td></tr>)}</tbody></table></div>
+      )}
+      <p className="ad-note">Starts and finishes are counted independently per day; a finish may belong to a game started earlier.</p>
+    </section>
+  );
+}
+
+function exportCsv(d: AdminAnalytics) {
+  const L: string[] = ['section,label,value'];
+  const add = (s: string, l: string, v: string | number | null) => L.push([s, l, v].map(csvCell).join(','));
+  add('meta', 'generatedAt', d.generatedAt); add('meta', 'trackingSince', d.trackingSince); add('meta', 'days', d.days);
+  add('overview', 'onlineHumans', d.onlineHumans); add('overview', 'playingHumans', d.playingHumans); add('overview', 'activeTables', d.activeTables);
+  add('overview', 'accountsTotal', d.accountsTotal); add('overview', 'dailyOptedInAdults', d.dailyAdults); add('overview', 'weeklyOptedInAdults', d.weeklyAdults); add('overview', 'monthlyOptedInAdults', d.monthlyAdults);
+  add('overview', 'gamesStarted', d.gamesStarted); add('overview', 'gamesFinished', d.gamesFinished); add('overview', 'averageGameMinutes', d.averageGameMinutes);
+  add('overview', 'completionRatePercentCohort', d.completionRate); add('overview', 'returningOptedInAdults', d.returningAdults); add('overview', 'inactiveGamesNoUpdate24h', d.inactiveGames);
+  d.trend.forEach((t) => { add('trend.gameStarts', t.date, t.gameStarts); add('trend.gameFinishes', t.date, t.gameFinishes); add('trend.optedInAdults', t.date, t.adultPlayers); });
+  d.ageGroups.forEach((g) => add('ageGroup', g.label, g.count)); d.countries.forEach((g) => add('country', g.label, g.count)); d.genders.forEach((g) => add('gender', g.label, g.count));
+  d.downloads.forEach((s) => { add(`storeReport.${s.platform}`, 'status', s.status); add(`storeReport.${s.platform}`, 'firstTimeDownloads', s.firstTimeDownloads); add(`storeReport.${s.platform}`, 'redownloads', s.redownloads); add(`storeReport.${s.platform}`, 'coveredFrom', s.coveredFrom); add(`storeReport.${s.platform}`, 'coveredTo', s.coveredTo); });
+  downloadText(`ludi-aggregate-${d.days}d-${d.generatedAt.slice(0, 10)}.csv`, L.join('\n') + '\n');
+}
+
+function Importer({ onDone }: { onDone: () => void }) {
+  const mut = useImportStoreDownloads();
+  const [platform, setPlatform] = useState<StoreDownloadImportPlatform>('apple');
+  const [label, setLabel] = useState('');
+  const [tz, setTz] = useState('');
+  const [text, setText] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const parsed = useMemo(() => (text.trim() ? parseStoreCsv(text) : null), [text]);
+  const tzOk = isValidTimeZone(tz.trim());
+  const labelOk = label.trim().length >= 1 && label.trim().length <= 100;
+  const ready = !!parsed && parsed.errors.length === 0 && parsed.rows.length > 0 && tzOk && labelOk && confirm && !mut.isPending;
+
+  async function readFile(f: File | undefined) {
+    if (!f) return;
+    if (f.size > 64 * 1024) { setResult({ ok: false, text: 'File is too large for a 90-day daily summary.' }); return; }
+    setText(await f.text()); setResult(null);
+  }
+  async function submit() {
+    if (!parsed || !ready) return;
+    setResult(null);
+    try {
+      const r = await mut.mutateAsync({ data: { platform, sourceLabel: label.trim(), reportTimeZone: tz.trim(), confirmOfficialReport: true, rows: parsed.rows } });
+      setResult({ ok: true, text: `Imported ${r.importedDays} day${r.importedDays === 1 ? '' : 's'} for ${platform === 'apple' ? 'App Store' : 'Google Play'}. Existing days were replaced.` });
+      setText(''); setConfirm(false); onDone();
+    } catch (e) {
+      const s = status(e);
+      setResult({ ok: false, text: s === 403 || s === 401 ? 'Import refused: owner access is required.' : s === 400 || s === 422 ? `The server rejected this import${serverMsg(e) ? `: ${serverMsg(e)}` : '. Check dates and counts. Each store keeps the report time zone from its first import; a different time zone is refused.'}` : 'Import failed. Nothing was changed; try again.' });
+    }
+  }
+
+  return (
+    <section className="ad-card" data-testid="card-import">
+      <h2>Import store report totals <small>max {MAX_ROWS} days</small></h2>
+      <p className="ad-note" style={{ marginTop: 0 }}>Copy daily totals from an official App Store Connect or Google Play Console report into the template. Dates are the report's own calendar days; future dates (after today in UTC) are rejected. The time zone is stored as a label describing the report, not used to shift dates, and is fixed per store after its first import. Re-importing a day replaces it. The file stays in this browser; only the validated rows are sent.</p>
+      <div className="grid gap-3 mt-3 md:grid-cols-3">
+        <label className="ad-field">Store<select value={platform} onChange={(e) => setPlatform(e.target.value as StoreDownloadImportPlatform)} data-testid="select-import-platform"><option value="apple">Apple App Store</option><option value="google">Google Play</option></select></label>
+        <label className="ad-field">Source label<input type="text" maxLength={100} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="App Units report, March" data-testid="input-source-label" /></label>
+        <label className="ad-field">Report time zone (IANA)<input type="text" maxLength={60} value={tz} onChange={(e) => setTz(e.target.value)} placeholder="America/Jamaica" list="ad-tz" data-testid="input-report-tz" />
+          <datalist id="ad-tz"><option value="America/Jamaica" /><option value="America/Los_Angeles" /><option value="UTC" /><option value="Europe/London" /></datalist>
+          {tz && !tzOk && <span className="text-[#a8281f] font-medium">Not a recognised time zone</span>}</label>
+      </div>
+      <div className="flex flex-wrap gap-2 mt-3">
+        <label className="ad-btn cursor-pointer"><FileUp size={14} /> Choose CSV<input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} data-testid="input-import-file" /></label>
+        <button type="button" className="ad-btn" onClick={() => downloadText('store-downloads-template.csv', STORE_CSV_TEMPLATE)} data-testid="button-download-template"><Download size={14} /> Template</button>
+      </div>
+      <label className="ad-field mt-3">Or paste CSV<textarea value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} placeholder={STORE_CSV_TEMPLATE} data-testid="textarea-import-csv" /></label>
+      {parsed && parsed.errors.length > 0 && <div className="ad-err mt-3" role="alert" data-testid="status-import-errors"><b>{parsed.errors.length} problem{parsed.errors.length === 1 ? '' : 's'} to fix:</b><ul>{parsed.errors.map((e, i) => <li key={i}>{e}</li>)}</ul></div>}
+      {parsed && parsed.errors.length === 0 && parsed.rows.length > 0 && (
+        <div className="mt-3" data-testid="preview-import">
+          <p className="ad-note">Preview: {parsed.rows.length} days, {parsed.rows[0].date} to {parsed.rows[parsed.rows.length - 1].date}. Totals {nf.format(parsed.rows.reduce((a, r) => a + r.firstTimeDownloads, 0))} first-time, {nf.format(parsed.rows.reduce((a, r) => a + r.redownloads, 0))} redownloads.</p>
+          <div className="ad-scroll" style={{ maxHeight: 200 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">First-time</th><th className="num">Redownloads</th></tr></thead>
+            <tbody>{parsed.rows.map((r) => <tr key={r.date}><td>{r.date}</td><td className="num">{r.firstTimeDownloads}</td><td className="num">{r.redownloads}</td></tr>)}</tbody></table></div>
+        </div>
+      )}
+      <label className="ad-check mt-3"><input type="checkbox" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="checkbox-confirm-official" /><span>These totals were copied from an official store report for this app. They count store downloads, not installs or active players.</span></label>
+      <div className="mt-3"><button type="button" className="ad-btn solid" disabled={!ready} onClick={() => void submit()} data-testid="button-submit-import">{mut.isPending ? 'Importing' : 'Import rows'}</button></div>
+      {result && <div className={`${result.ok ? 'ad-ok' : 'ad-err'} mt-3`} role={result.ok ? 'status' : 'alert'} data-testid="status-import-result">{result.text}</div>}
+    </section>
+  );
+}
+
+function PlayerRow({ p, rank }: { p: AdminPlayer; rank?: number }) {
+  const consenting = p.usageConsent;
+  return (
+    <tr data-testid={`row-player-${p.id}`}>
+      {rank !== undefined && <td className="num">{rank}</td>}
+      <td>{p.displayName}</td>
+      <td>{fmtDate(p.registeredAt)}</td>
+      <td>{consenting && p.lastPlayedAt ? fmtDate(p.lastPlayedAt) : <NotCollected />}</td>
+      <td className="num">{consenting ? nf.format(p.trackedDays) : <NotCollected />}</td>
+      <td className="num">{consenting ? nf.format(p.trackedMoves) : <NotCollected />}</td>
+      <td>{p.ageBand ? labelFor(AGE_BANDS, p.ageBand) : <NotCollected />}</td>
+      <td>{p.country ? countryName(p.country) : <NotCollected />}</td>
+      <td>{p.gender ? labelFor(GENDERS, p.gender) : <NotCollected />}</td>
+      <td><span className={consenting ? 'ad-pill' : 'ad-pill off'}>{consenting ? 'Opted in' : 'Off'}</span></td>
+    </tr>
+  );
+}
+const HEAD = ['Player', 'Registered', 'Last played', 'Days', 'Moves', 'Age range', 'Country', 'Gender', 'Usage'];
+
+function Directory({ userId, interval, onAccessDenied }: { userId: string; interval: number; onAccessDenied: () => void }) {
+  const [offset, setOffset] = useState(0);
+  const params = { offset };
+  const q = useListAdminPlayers(params, { query: { queryKey: [...getListAdminPlayersQueryKey(params), userId], staleTime: FIVE_MIN, refetchOnWindowFocus: false, refetchInterval: interval || false, retry: false, placeholderData: (p) => p } });
+  useEffect(() => {
+    if (status(q.error) === 401 || status(q.error) === 403) onAccessDenied();
+  }, [q.error, onAccessDenied]);
+  if (q.isLoading) return <div className="ad-skel mt-4" style={{ height: 200 }} />;
+  if (q.isError) return <div className="ad-err mt-4" role="alert">Could not load the account directory. <button type="button" className="ad-btn ml-2" onClick={() => void q.refetch()} data-testid="button-retry-directory">Retry</button></div>;
+  const d = q.data!;
+  return (
+    <div className="ad-grid">
+      <section className="ad-card" data-testid="card-frequent">
+        <h2>Most frequent players <small>all time, opted-in adults only</small></h2>
+        {d.frequentPlayers.length === 0 ? <p className="ad-note">No adult has opted in to usage activity yet.</p> : (
+          <div className="ad-scroll"><table className="ad-table"><thead><tr><th className="num">#</th>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{d.frequentPlayers.map((p, i) => <PlayerRow key={p.id} p={p} rank={i + 1} />)}</tbody></table></div>)}
+      </section>
+      <section className="ad-card" data-testid="card-directory">
+        <h2>Account directory <small>{d.total === 0 ? '0' : `${d.offset + 1} to ${Math.min(d.offset + d.players.length, d.total)}`} of {nf.format(d.total)}</small></h2>
+        {d.players.length === 0 ? <p className="ad-note">No registered accounts yet.</p> : (
+          <div className="ad-scroll" style={{ opacity: q.isPlaceholderData ? 0.55 : 1 }}><table className="ad-table"><thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{d.players.map((p) => <PlayerRow key={p.id} p={p} />)}</tbody></table></div>)}
+        <div className="flex gap-2 mt-3">
+          <button type="button" className="ad-btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - d.limit))} data-testid="button-directory-prev">Previous</button>
+          <button type="button" className="ad-btn" disabled={d.offset + d.players.length >= d.total} onClick={() => setOffset(d.offset + d.limit)} data-testid="button-directory-next">Next</button>
+        </div>
+        <p className="ad-note">Profile fields come only from players' own answers; activity only from adults who opted in. Nothing is inferred.</p>
+      </section>
+    </div>
+  );
+}
+
+function Dashboard({ userId }: { userId: string }) {
+  const qc = useQueryClient();
+  const [revoked, setRevoked] = useState(false);
+  const [days, setDays] = useState<GetAdminAnalyticsDays>(30);
+  const [interval, setIntervalMs] = useState(0);
+  const access = useGetAdminAnalyticsAccess({ query: { queryKey: [...getGetAdminAnalyticsAccessQueryKey(), userId], gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: false } });
+  const allowed = access.isSuccess && !access.isFetching && access.data.canRead === true;
+  const params = { days };
+  const a = useGetAdminAnalytics(params, { query: { queryKey: [...getGetAdminAnalyticsQueryKey(params), userId], enabled: allowed, staleTime: FIVE_MIN, refetchOnWindowFocus: false, refetchInterval: interval || false, retry: false } });
+  if (revoked || status(a.error) === 401 || status(a.error) === 403) return <Locked id="revoked" title="Administrator access must be checked again">
+    <p>Private reports and exports are hidden because a request was refused.</p>
+    <button type="button" className="ad-btn" onClick={() => window.location.reload()}>Reload and check access</button>
+  </Locked>;
+
+  if (access.isLoading || (access.isFetching && !access.isSuccess)) return <div className="grid gap-3" role="status" data-testid="status-admin-checking"><div className="ad-skel" /><div className="ad-skel" style={{ height: 220 }} /></div>;
+  if (access.isError) return <Locked id="access-error" title="Could not check owner access"><button type="button" className="fb-btn mt-3" onClick={() => void access.refetch()} data-testid="button-retry-admin-access">Retry</button></Locked>;
+  if (!access.data?.configured) return <Locked id="unconfigured" title="Analytics not set up"><p>The owner account has not been configured on the server.</p></Locked>;
+  if (!allowed) return <Locked id="denied" title="This dashboard is private"><p>Only the owner's verified account can view analytics.</p></Locked>;
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: getGetAdminAnalyticsQueryKey() });
+    void qc.invalidateQueries({ queryKey: getListAdminPlayersQueryKey() });
+  };
+  const d = a.data;
+  const st = status(a.error);
+
+  return (
+    <>
+      <div className="ad-ctrl mb-4" data-testid="controls-admin">
+        <div className="ad-seg" role="group" aria-label="Date range">{([7, 30, 90] as const).map((n) => <button key={n} type="button" aria-pressed={days === n} onClick={() => setDays(n)} data-testid={`button-range-${n}`}>{n} days</button>)}</div>
+        <button type="button" className="ad-btn" onClick={refresh} disabled={a.isFetching} data-testid="button-refresh"><RefreshCw size={14} className={a.isFetching ? 'animate-spin' : ''} /> Refresh</button>
+        <select className="ad-sel" value={interval} onChange={(e) => setIntervalMs(Number(e.target.value))} aria-label="Auto-refresh" data-testid="select-auto-refresh">{INTERVALS.map((o) => <option key={o.ms} value={o.ms}>{o.label}</option>)}</select>
+        <button type="button" className="ad-btn" disabled={!d} onClick={() => d && exportCsv(d)} data-testid="button-export-csv"><Download size={14} /> Aggregate CSV</button>
+        {d && <span className="ad-note" style={{ marginTop: 0 }} data-testid="text-generated-at">Updated {fmtDateTime(d.generatedAt)}</span>}
+      </div>
+
+      {a.isLoading ? <div className="grid gap-3"><div className="ad-skel" /><div className="ad-skel" style={{ height: 220 }} /></div>
+        : a.isError ? <div className="ad-err" role="alert" data-testid="status-analytics-error">{st === 401 || st === 403 ? 'Owner access was refused for this request.' : 'Could not load metrics.'} <button type="button" className="ad-btn ml-2" onClick={() => void a.refetch()} data-testid="button-retry-analytics">Retry</button></div>
+        : d && (<>
+          <div className="ad-kpis" data-testid="kpis">
+            <div className="ad-kpi live"><b data-testid="kpi-online">{d.onlineHumans}</b><span>Online now</span><small>estimate: seated humans at tables, last 2 min</small></div>
+            <div className="ad-kpi live"><b data-testid="kpi-playing">{d.playingHumans}</b><span>Playing now</span><small>{d.activeTables} active table{d.activeTables === 1 ? '' : 's'}</small></div>
+            <div className="ad-kpi"><b data-testid="kpi-accounts">{d.accountsTotal === null ? '--' : nf.format(d.accountsTotal)}</b><span>Accounts</span><small>{d.accountsTotal === null ? 'provider unavailable' : 'registered total'}</small></div>
+            <div className="ad-kpi"><b>{nf.format(d.dailyAdults)}</b><span>Daily adults</span><small>opted-in, moved today</small></div>
+            <div className="ad-kpi"><b>{nf.format(d.weeklyAdults)}</b><span>Weekly adults</span><small>opted-in, 7 days</small></div>
+            <div className="ad-kpi"><b>{nf.format(d.monthlyAdults)}</b><span>Monthly adults</span><small>opted-in, 30 days</small></div>
+            <div className="ad-kpi"><b>{nf.format(d.gamesStarted)}</b><span>Games started</span><small>last {d.days} days</small></div>
+            <div className="ad-kpi"><b>{nf.format(d.gamesFinished)}</b><span>Games finished</span><small>last {d.days} days</small></div>
+            <div className="ad-kpi"><b data-testid="kpi-completion-rate">{d.completionRate === null ? '--' : `${d.completionRate.toFixed(1)}%`}</b><span>Completion rate</span><small>server cohort: started games that finished</small></div>
+            <div className="ad-kpi"><b data-testid="kpi-returning-adults">{nf.format(d.returningAdults)}</b><span>Returning adults</span><small>opted-in, active 2+ days in range</small></div>
+            <div className="ad-kpi"><b data-testid="kpi-inactive-games">{nf.format(d.inactiveGames)}</b><span>Inactive games</span><small>unfinished, no table update 24h; not confirmed abandoned</small></div>
+            <div className="ad-kpi"><b>{d.averageGameMinutes === null ? '--' : d.averageGameMinutes.toFixed(1)}</b><span>Avg minutes</span><small>finished games</small></div>
+          </div>
+          <p className="ad-note">Tracking since {fmtDate(d.trackingSince)}. All counts are estimates; a person on several devices may count more than once. Online means seated at a table, not every open app. Adult activity counts only adults who opted in; it is not total players. Starts and finishes are independent counts.</p>
+          <div className="ad-grid two">
+            <Trend data={d} />
+            <section className="ad-card" data-testid="card-store">
+              <h2>Store downloads <small>owner-imported reports</small></h2>
+              <table className="ad-table"><thead><tr><th>Store</th><th className="num">First-time</th><th className="num">Re-</th><th>Coverage</th></tr></thead>
+                <tbody>{d.downloads.map((s) => (
+                  <tr key={s.platform} data-testid={`row-store-${s.platform}`}><td>{s.platform === 'apple' ? 'App Store' : 'Google Play'}</td>
+                    {s.status === 'not_connected' ? <td colSpan={3}><span className="ad-pill off">No report imported</span></td> : <>
+                      <td className="num">{s.firstTimeDownloads === null ? '--' : nf.format(s.firstTimeDownloads)}</td><td className="num">{s.redownloads === null ? '--' : nf.format(s.redownloads)}</td>
+                      <td className="text-[12.5px]">{s.coveredFrom && s.coveredTo ? `${s.coveredFrom} to ${s.coveredTo}` : '--'}{s.lastImportedAt && <div className="ad-muted">imported {fmtDate(s.lastImportedAt)}</div>}</td></>}
+                  </tr>))}</tbody></table>
+              <p className="ad-note">Downloads, not installs or players. Days outside the coverage window are unknown, not zero.</p>
+            </section>
+          </div>
+          <div className="ad-grid three">
+            <Groups title="Age ranges" id="age" rows={d.ageGroups} label={(s) => labelFor(AGE_BANDS, s)} />
+            <Groups title="Countries" id="countries" rows={d.countries} label={(s) => countryName(s)} />
+            <Groups title="Gender" id="genders" rows={d.genders} label={(s) => labelFor(GENDERS, s)} />
+          </div>
+        </>)}
+      <div className="ad-grid"><Importer onDone={() => void qc.invalidateQueries({ queryKey: getGetAdminAnalyticsQueryKey() })} /></div>
+      <Directory userId={userId} interval={interval} onAccessDenied={() => setRevoked(true)} />
+    </>
+  );
+}
+
+export default function AdminAnalyticsPage() {
+  const account = useAccount();
+  return (
+    <div className="min-h-[100dvh]">
+      <SiteHeader />
+      <main className="ad-wrap" data-testid="page-admin-analytics">
+        <div className="ad-head"><div><p className="ad-kicker">Owner only</p><h1 className="ad-title">The Scorebook</h1>
+          <p className="ad-sub">How the family table is doing. Aggregates hide small groups; personal details appear only when players chose to share them.</p></div></div>
+        {account.kind === 'signed-in' ? <Dashboard key={account.userId} userId={account.userId} />
+          : account.kind === 'loading' ? <div className="ad-skel" role="status" aria-label="Checking account" />
+          : <Locked id={account.kind === 'signed-out' ? 'signed-out' : 'auth-unavailable'} title={account.kind === 'signed-out' ? 'Sign in as the owner' : 'Accounts are not reachable'}><p>This page is private.</p></Locked>}
+      </main>
+    </div>
+  );
+}

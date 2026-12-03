@@ -336,3 +336,17 @@ mtime_ms = 1796255334677
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ccd43d37-4d42-4989-b450-f072734ccdaf/bb2fb04c-2e01-4f39-a4f5-b50202fccd0a"
 storage_version_token = "1796255364556980"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Kijzi4-DKVzjTOMvbVIyf"
+uri = "file://generated-artifacts/jamaican-ludi-store/jamaican-ludi-app-icon-full-bleed-1024.png"
+type = "image"
+title = "Jamaican Ludi app icon — no white padding"
+description = "1024 × 1024 opaque RGB PNG. The approved board, two dice and lettering are preserved; artwork now fills the square."
+logical_id = "fa8cc692-29df-4a04-b5bc-a0eea9c52aa4"
+content_hash = "sha256:f7ec473d124dd7f18b760fc77c496f18caa5959a938b4ef67d2626fb354fb281"
+size = 111453
+mtime_ms = 1796261406176
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/fa8cc692-29df-4a04-b5bc-a0eea9c52aa4/1a7cf237-e375-4316-88cd-b107a62892ef"
+storage_version_token = "1796261455197345"
+content_type = "image/png"

@@ -13,6 +13,7 @@
     "test:release": "node ./scripts/test-release.mjs",
     "test:accomplishments": "node ./scripts/test-accomplishments.mjs",
     "test:settings": "node ./scripts/test-settings.mjs",
+    "test:analytics": "node ./scripts/test-analytics.mjs",
     "test:comparison": "node ./scripts/test-comparison.mjs"
   },
   "dependencies": {
