@@ -51,6 +51,9 @@ export default function SettingsScreen() {
     {isSignedIn && <Card><Copy large>Optional player profile</Copy>
       <Copy>Adults can choose to share country/region, age range and gender privately with the administrator, or remove those answers. No profile is needed to play.</Copy>
       <Button secondary title="Manage optional profile" onPress={()=>router.push("/profile")}/></Card>}
+    <Card><Copy large>Public leaderboard</Copy>
+      <Copy>View live all-time rankings. Adults can choose to appear with a picked alias, change it, or withdraw any time. Separate from your profile.</Copy>
+      <Button secondary title="Open leaderboard" icon="trophy-outline" testID="settings-leaderboard" onPress={()=>router.push("/leaderboard")}/></Card>
     <Card><Copy large>Rate Jamaican Ludi</Copy><Copy>Optional public app-store review. Everyone is welcome to share an honest opinion. No rewards or automatic prompts.</Copy>
       {listing?<><Button title="Rate Jamaican Ludi" icon="star-outline" onPress={()=>void review()}/>
         <Button title="Open store to write a review" secondary onPress={()=>{const url=new URL(listing);if(Platform.OS==="ios")url.searchParams.set("action","write-review");void open(url.href);}}/>

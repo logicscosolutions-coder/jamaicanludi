@@ -18,6 +18,7 @@ import PrivacyPage from '@/pages/privacy';
 import SupportPage from '@/pages/support';
 import DeleteAccountPage from '@/pages/delete-account';
 import ProfilePage from '@/pages/profile';
+import LeaderboardPage from '@/pages/leaderboard';
 import AdminAnalyticsPage from '@/pages/admin-analytics';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
@@ -66,6 +67,7 @@ function Router() {
         <Route path="/sign-up/*?" component={SignUpPage} />
         <Route path="/room/:code" component={RoomPage} />
         <Route path="/feedback-inbox" component={FeedbackInboxPage} />
+        <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/rules" component={RulesPage} />
         <Route path="/demo" component={DemoPage} />
         <Route path="/download" component={DownloadPage} />

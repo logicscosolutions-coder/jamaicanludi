@@ -8,4 +8,5 @@ node lib/db/scripts/migrate-accomplishments.mjs
 node lib/db/scripts/migrate-accomplishment-sharing.mjs
 node lib/db/scripts/migrate-account-settings.mjs
 node lib/db/scripts/migrate-admin-analytics.mjs
+node lib/db/scripts/migrate-leaderboards.mjs
 pnpm run typecheck:libs

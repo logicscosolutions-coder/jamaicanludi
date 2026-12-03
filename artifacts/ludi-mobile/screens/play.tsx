@@ -43,6 +43,7 @@ export default function PlayScreen() {
     {d.error&&<Notice error>{d.error}</Notice>}
     {d.error&&<Button secondary title="Retry connection & storage" onPress={d.retry}/>}
     <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
+    <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
     <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}><NativeBoard players={preview}/><Copy muted>{size}-player board preview · not a saved game</Copy></View>
     <Card>
       <Row><Button title="Create room" secondary={mode!=="create"} onPress={()=>setMode("create")}/>

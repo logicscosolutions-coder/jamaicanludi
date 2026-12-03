@@ -6,6 +6,7 @@ import { accountHash } from "./account-guard";
 import { commitRound, cleanSeatLinks } from "./records";
 import { milestoneAwardsTable, milestoneDaysTable, milestoneMovesTable, accountSettingsTable } from "@workspace/db";
 import { playerProfilesTable, analyticsPlayerDaysTable, analyticsPresenceTable } from "@workspace/db";
+import { leaderboardEnrollmentsTable } from "@workspace/db";
 import { presenceToken } from "./analytics-model";
 
 /** No external provider calls while database locks are held. Idempotent on retry. */
@@ -51,5 +52,6 @@ export async function deleteAccountData(account: string) {
     await tx.delete(accountSettingsTable).where(eq(accountSettingsTable.userId, account));
     await tx.delete(analyticsPlayerDaysTable).where(eq(analyticsPlayerDaysTable.userId, account));
     await tx.delete(playerProfilesTable).where(eq(playerProfilesTable.userId, account));
+    await tx.delete(leaderboardEnrollmentsTable).where(eq(leaderboardEnrollmentsTable.userId, account));
   });
 }

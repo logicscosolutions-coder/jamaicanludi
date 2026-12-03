@@ -5,6 +5,44 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface LeaderboardEntry {
+  alias: string;
+  /** @minimum 1 */
+  rank: number;
+  /** @minimum 0 */
+  wins: number;
+}
+
+export interface LeaderboardPage {
+  entries: LeaderboardEntry[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  offset: number;
+  /** @nullable */
+  nextOffset: number | null;
+}
+
+export interface LeaderboardEnrollment {
+  enrolled: boolean;
+  /** @nullable */
+  alias: string | null;
+  aliasChoices: string[];
+  /** @minimum 0 */
+  eligibleWins: number;
+  position: LeaderboardEntry | null;
+}
+
+export interface LeaderboardEnrollmentInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  alias: string;
+  adultConfirmed: true;
+  publicSharingConsent: true;
+}
+
 export type PlayerProfileInputAgeBand = typeof PlayerProfileInputAgeBand[keyof typeof PlayerProfileInputAgeBand];
 
 
@@ -748,6 +786,14 @@ export interface Room {
 export interface HealthStatus {
   status: string;
 }
+
+export type GetLeaderboardParams = {
+/**
+ * @minimum 0
+ * @maximum 10000
+ */
+offset?: number;
+};
 
 export type GetAdminAnalyticsParams = {
 days?: GetAdminAnalyticsDays;

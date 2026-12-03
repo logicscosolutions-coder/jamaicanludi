@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Medal } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AccountNav } from '@/components/auth/account-nav';
 
@@ -22,6 +22,15 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
         </Link>
         <div className="jm-nav-actions flex items-center gap-2">
           {right}
+          <Link
+            href="/leaderboard"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
+            aria-label="Leaderboard"
+            title="Leaderboard"
+            data-testid="link-leaderboard"
+          >
+            <Medal className="w-4 h-4" /><span className="hidden sm:inline">Leaders</span>
+          </Link>
           <Link
             href="/rules"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"

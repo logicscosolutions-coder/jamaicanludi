@@ -8,6 +8,102 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Public opted-in adult aliases and verified lifetime first-place wins only
+ */
+export const getLeaderboardQueryOffsetDefault = 0;
+export const getLeaderboardQueryOffsetMin = 0;
+export const getLeaderboardQueryOffsetMax = 10000;
+
+
+
+export const GetLeaderboardQueryParams = zod.object({
+  "offset": zod.coerce.number().int().min(getLeaderboardQueryOffsetMin).max(getLeaderboardQueryOffsetMax).default(getLeaderboardQueryOffsetDefault)
+})
+
+
+export const getLeaderboardResponseEntriesItemWinsMin = 0;
+
+export const getLeaderboardResponseTotalMin = 0;
+
+export const getLeaderboardResponseOffsetMin = 0;
+
+
+
+export const GetLeaderboardResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(getLeaderboardResponseEntriesItemWinsMin)
+})),
+  "total": zod.int().min(getLeaderboardResponseTotalMin),
+  "offset": zod.int().min(getLeaderboardResponseOffsetMin),
+  "nextOffset": zod.int().nullable()
+})
+
+
+/**
+ * @summary Private enrollment, publication preview and own position
+ */
+export const getMyLeaderboardResponseEligibleWinsMin = 0;
+
+
+export const getMyLeaderboardResponsePositionOneWinsMin = 0;
+
+
+
+export const GetMyLeaderboardResponse = zod.object({
+  "enrolled": zod.boolean(),
+  "alias": zod.string().nullable(),
+  "aliasChoices": zod.array(zod.string()),
+  "eligibleWins": zod.int().min(getMyLeaderboardResponseEligibleWinsMin),
+  "position": zod.union([zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(getMyLeaderboardResponsePositionOneWinsMin)
+}),zod.null()])
+})
+
+
+/**
+ * @summary Explicit adult self-declaration and separate public-sharing consent
+ */
+export const enrollLeaderboardBodyAliasMax = 40;
+
+
+
+export const EnrollLeaderboardBody = zod.object({
+  "alias": zod.string().min(1).max(enrollLeaderboardBodyAliasMax),
+  "adultConfirmed": zod.literal(true),
+  "publicSharingConsent": zod.literal(true)
+})
+
+export const enrollLeaderboardResponseEligibleWinsMin = 0;
+
+
+export const enrollLeaderboardResponsePositionOneWinsMin = 0;
+
+
+
+export const EnrollLeaderboardResponse = zod.object({
+  "enrolled": zod.boolean(),
+  "alias": zod.string().nullable(),
+  "aliasChoices": zod.array(zod.string()),
+  "eligibleWins": zod.int().min(enrollLeaderboardResponseEligibleWinsMin),
+  "position": zod.union([zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(enrollLeaderboardResponsePositionOneWinsMin)
+}),zod.null()])
+})
+
+
+/**
+ * @summary Remove public enrollment without removing private records or badges
+ */
+export const WithdrawLeaderboardResponse = zod.void()
+
+
 export const GetMyProfileResponse = zod.object({
   "ageBand": zod.string().nullable(),
   "country": zod.string().nullable(),

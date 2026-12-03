@@ -1,0 +1,114 @@
+{
+  "status": "PROPOSED_NOT_REGISTERED_OR_CONFIRMED",
+  "bundleIdentifier": "com.logicsco.jamaicanludi",
+  "leaderboard": {
+    "proposedId": "com.logicsco.jamaicanludi.lifetimewins",
+    "referenceName": "Lifetime first-place wins",
+    "englishDisplayName": "First-place wins",
+    "type": "classic",
+    "duration": "all-time",
+    "scoreFormat": "integer",
+    "sortOrder": "higher-is-better",
+    "scoreSuffixSingular": " win",
+    "scoreSuffixPlural": " wins",
+    "source": "Server-verified normal first-place account results, including online CPU tables."
+  },
+  "achievements": [
+    {
+      "milestoneId": "first-win",
+      "proposedId": "com.logicsco.jamaicanludi.firstwin",
+      "name": "First taste of victory",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "target": 1,
+      "preEarnedDescription": "Bring all four pieces to Heaven first in a verified online game.",
+      "earnedDescription": "You brought all four pieces to Heaven first and earned your first verified online win!",
+      "artwork": "first-win.png"
+    },
+    {
+      "milestoneId": "five-wins",
+      "proposedId": "com.logicsco.jamaicanludi.fivewins",
+      "name": "Five-time champion",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "target": 5,
+      "preEarnedDescription": "Earn five normal first-place finishes in verified online games.",
+      "earnedDescription": "Five verified first-place finishes. You are a five-time champion!",
+      "artwork": "five-wins.png"
+    },
+    {
+      "milestoneId": "twenty-wins",
+      "proposedId": "com.logicsco.jamaicanludi.twentywins",
+      "name": "Table champion",
+      "points": 50,
+      "hidden": false,
+      "repeatable": false,
+      "target": 20,
+      "preEarnedDescription": "Earn 20 normal first-place finishes in verified online games.",
+      "earnedDescription": "Twenty verified first-place finishes. You are a table champion!",
+      "artwork": "twenty-wins.png"
+    },
+    {
+      "milestoneId": "kills-1",
+      "proposedId": "com.logicsco.jamaicanludi.firstkill",
+      "name": "Back to base!",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "target": 1,
+      "preEarnedDescription": "Send an opponent's piece back to base in committed online play.",
+      "earnedDescription": "Your first verified kill sent an opponent's piece back to base!",
+      "artwork": "kills-1.png"
+    },
+    {
+      "milestoneId": "blocks-1",
+      "proposedId": "com.logicsco.jamaicanludi.firstblock",
+      "name": "Road closed",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "target": 1,
+      "preEarnedDescription": "Form your first block in committed online play.",
+      "earnedDescription": "You formed a verified block. Road closed!",
+      "artwork": "blocks-1.png"
+    },
+    {
+      "milestoneId": "heaven-1",
+      "proposedId": "com.logicsco.jamaicanludi.firstheaven",
+      "name": "Heaven bound",
+      "points": 10,
+      "hidden": false,
+      "repeatable": false,
+      "target": 1,
+      "preEarnedDescription": "Bring a piece to Heaven with an exact count in committed online play.",
+      "earnedDescription": "An exact count brought your first verified piece to Heaven!",
+      "artwork": "heaven-1.png"
+    },
+    {
+      "milestoneId": "win-streak-2",
+      "proposedId": "com.logicsco.jamaicanludi.backtoback",
+      "name": "Back to back",
+      "points": 20,
+      "hidden": false,
+      "repeatable": false,
+      "target": 2,
+      "preEarnedDescription": "Win two consecutive resolved online rounds with all four pieces home first.",
+      "earnedDescription": "Two verified normal wins in a row. Back to back!",
+      "artwork": "win-streak-2.png"
+    },
+    {
+      "milestoneId": "daily-streak-7",
+      "proposedId": "com.logicsco.jamaicanludi.weekstreak",
+      "name": "A week at the table",
+      "points": 25,
+      "hidden": false,
+      "repeatable": false,
+      "target": 7,
+      "preEarnedDescription": "Make a legal online piece move on seven consecutive Jamaica calendar days.",
+      "earnedDescription": "Seven consecutive Jamaica days with a verified online move. A week at the table!",
+      "artwork": "daily-streak-7.png"
+    }
+  ]
+}

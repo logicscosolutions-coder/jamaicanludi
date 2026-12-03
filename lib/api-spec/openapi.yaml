@@ -11,6 +11,60 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      summary: Public opted-in adult aliases and verified lifetime first-place wins only
+      parameters:
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Live ranking with competition ranks for ties and twenty entries per page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeaderboardPage" }
+        "400": { description: Invalid pagination }
+  /me/leaderboard:
+    get:
+      operationId: getMyLeaderboard
+      summary: Private enrollment, publication preview and own position
+      responses:
+        "200":
+          description: Enrollment defaults to off independently of all other consents
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeaderboardEnrollment" }
+        "401": { description: Sign in required }
+        "410": { description: Account deleted }
+    put:
+      operationId: enrollLeaderboard
+      summary: Explicit adult self-declaration and separate public-sharing consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeaderboardEnrollmentInput" }
+      responses:
+        "200":
+          description: Saved enrollment using a server-approved alias
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeaderboardEnrollment" }
+        "400": { description: Choose an approved alias and explicitly confirm both choices }
+        "401": { description: Sign in required }
+        "403": { description: Use this app to change sharing }
+        "409": { description: Alias unavailable; choose another }
+        "410": { description: Account deleted }
+    delete:
+      operationId: withdrawLeaderboard
+      summary: Remove public enrollment without removing private records or badges
+      responses:
+        "204": { description: Public enrollment removed }
+        "401": { description: Sign in required }
+        "403": { description: Use this app to change sharing }
+        "410": { description: Account deleted }
   /me/profile:
     get:
       operationId: getMyProfile
@@ -396,6 +450,46 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    LeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required: [alias, rank, wins]
+      properties:
+        alias: { type: string }
+        rank: { type: integer, minimum: 1 }
+        wins: { type: integer, minimum: 0 }
+    LeaderboardPage:
+      type: object
+      required: [entries, total, offset, nextOffset]
+      properties:
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/LeaderboardEntry" }
+        total: { type: integer, minimum: 0 }
+        offset: { type: integer, minimum: 0 }
+        nextOffset: { type: [integer, "null"] }
+    LeaderboardEnrollment:
+      type: object
+      required: [enrolled, alias, aliasChoices, eligibleWins, position]
+      properties:
+        enrolled: { type: boolean }
+        alias: { type: [string, "null"] }
+        aliasChoices:
+          type: array
+          items: { type: string }
+        eligibleWins: { type: integer, minimum: 0 }
+        position:
+          anyOf:
+            - { $ref: "#/components/schemas/LeaderboardEntry" }
+            - { type: "null" }
+    LeaderboardEnrollmentInput:
+      type: object
+      additionalProperties: false
+      required: [alias, adultConfirmed, publicSharingConsent]
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 40 }
+        adultConfirmed: { type: boolean, const: true }
+        publicSharingConsent: { type: boolean, const: true }
     PlayerProfileInput:
       type: object
       additionalProperties: false

@@ -31,3 +31,4 @@ export * from "./analytics-presence";
 export * from "./analytics-player-days";
 export * from "./store-download-days";
 export * from "./analytics-metadata";
+export * from "./leaderboard-enrollments";

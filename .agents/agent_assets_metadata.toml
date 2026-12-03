@@ -350,3 +350,31 @@ mtime_ms = 1796261406176
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/fa8cc692-29df-4a04-b5bc-a0eea9c52aa4/1a7cf237-e375-4316-88cd-b107a62892ef"
 storage_version_token = "1796261455197345"
 content_type = "image/png"
+
+[[outputs]]
+id = "ehyf7Whu5JYF0a5c4nnaN"
+uri = "file://generated-artifacts/game-center-achievements-preview.jpg"
+type = "image"
+title = "Proposed Jamaican Ludi achievements"
+description = "Preview of eight original achievement images. Apple IDs and points remain proposals; Game Center syncing is not enabled."
+logical_id = "820b5065-9541-42f6-8f68-d8de77c3e3c3"
+content_hash = "sha256:b9dacc34a08918f34a4723e3f018edea2c596dc8b4f631a14ed0d25c54d9dfb8"
+size = 224313
+mtime_ms = 1796301081544
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/820b5065-9541-42f6-8f68-d8de77c3e3c3/1296443b-f6fc-4e65-8fff-6056886034e3"
+storage_version_token = "1796301411607888"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "eWc0sTQ3ErQwUI6SfMIyo"
+uri = "file://generated-artifacts/jamaican-ludi-apple-achievement-assets.zip"
+type = "unspecified"
+title = "Apple achievement artwork and setup package"
+description = "Eight 1024×1024 opaque RGB PNGs above 72 ppi, editable SVG originals, proposed English metadata and setup/verification notes. No Apple entries have been registered."
+logical_id = "5606aa2a-9a63-4c83-a643-483109fdbaf2"
+content_hash = "sha256:ed67c5a3fb4384ef12ce0028b332d8df043644479ea7b1f6e3efcc923455d7e8"
+size = 813160
+mtime_ms = 1796301239040
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/5606aa2a-9a63-4c83-a643-483109fdbaf2/239ac57a-170e-4edc-989f-b678f67047f6"
+storage_version_token = "1796301412219003"
+content_type = "application/octet-stream"

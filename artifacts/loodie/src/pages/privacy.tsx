@@ -24,6 +24,10 @@ export default function PrivacyPage() {
         </ul>
       </section>
       <section className="rl-card">
+        <h2>Public leaderboard</h2>
+        <p>Viewing the leaderboard needs no account. Appearing on it is optional and separate from your profile answers, usage statistics and per-table sharing. Only signed-in players who state they are 18 or older (a self-declaration, not age verification) and separately consent are listed. We publish just the alias you pick from our suggested list and your lifetime count of verified first places in normal online games, including tables with computer players; practice, guest games and forfeit wins do not count. You can change your alias or withdraw at any time; withdrawing removes the public entry but keeps your records and badges.</p>
+      </section>
+      <section className="rl-card">
         <h2>Who helps run it</h2>
         <p>Clerk manages sign-in for optional accounts. Replit hosts the game services and database. Apple or Google handles any public app-store review you choose to leave; those reviews are not our private feedback inbox. Store download totals, when available, are separate aggregate figures imported by the administrator from store reports, not estimates based on individual players.</p>
         <p><strong>Younger players.</strong> Guest play remains available to all ages. The new account-creation screens ask an adult/under-18 self-declaration before showing signup details. New accounts and optional demographic profiles are offered only to adults for now; a verified parental-consent flow is not yet available. The declaration is not age verification or a guarantee of legal compliance. Provider-side signup and children’s privacy requirements still need release review.</p>
