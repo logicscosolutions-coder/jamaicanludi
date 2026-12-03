@@ -36,6 +36,10 @@ args = "private-feedback"
 task = "workflow.run"
 args = "milestone-lifecycle"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "completion-analytics"
+
 [[workflows.workflow]]
 name = "rendered-colours"
 author = "agent"
@@ -87,6 +91,17 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "pnpm run typecheck:libs && pnpm --filter @workspace/loodie typecheck && pnpm --filter @workspace/ludi-mobile typecheck && pnpm --filter @workspace/loodie test:milestones"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "completion-analytics"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/loodie test:rendered:types && pnpm --filter @workspace/api-server typecheck && PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=\"$(command -v chromium || true)\" pnpm --filter @workspace/loodie test:completion --workers=2 && pnpm --filter @workspace/api-server test:completion"
 
 [workflows.workflow.metadata]
 isValidation = true
