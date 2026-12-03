@@ -12,7 +12,7 @@ import { colorOf, piecesHome } from '@/lib/game';
 import { cn } from '@/lib/utils';
 import { groupBoardMoves } from '@/lib/board-moves';
 import { BoardDice3D } from '@/components/board-dice-3d';
-import { MomentBoardEffect, MomentNotice, MomentPreviewTools, momentAnnouncement } from '@/components/game-moments';
+import { MomentBoardEffect, MomentNotice, MomentPreviewTools, MomentFeedbackControls, momentAnnouncement } from '@/components/game-moments';
 import { useGameMoments } from '@/hooks/use-game-moments';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { TableClock } from '@/components/room/table-clock';
@@ -43,7 +43,7 @@ interface Props {
 }
 
 export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false, sidePanel }: Props & { sidePanel?: import('react').ReactNode }) {
-  const { moment, preview, dismiss } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
+  const { moment, preview, dismiss, feedback } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
   const L = room.trackLength;
@@ -201,6 +201,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
         </div>}
         {milestoneNotice}
+        <MomentFeedbackControls feedback={feedback} />
         {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(Math.min(n, MAX_PLAYERS))} />}
       </div>
 

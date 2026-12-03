@@ -3,6 +3,26 @@ import type { GameMoment, MomentKind } from '@/lib/game-moments';
 import { colorOf } from '@/lib/game';
 import { TrophyMark } from '@/components/room/result-header';
 import './game-moments.css';
+import type { useMomentFeedback } from '@/hooks/use-moment-feedback';
+
+export function MomentFeedbackControls({ feedback }: { feedback: ReturnType<typeof useMomentFeedback> }) {
+  return <details className="gm-preview-tools" data-testid="panel-moment-feedback">
+    <summary>Sound and vibration (optional)</summary>
+    <p>Both are off by default. Choices stay in this browser, separate from your game save.</p>
+    <div className="flex flex-wrap gap-4 py-2">
+      <label><input type="checkbox" checked={feedback.preferences.sound}
+        onChange={e => feedback.changePreference('sound', e.target.checked)} /> Game moment sounds</label>
+      <label><input type="checkbox" checked={feedback.preferences.vibration} disabled={!feedback.vibrationAvailable}
+        onChange={e => feedback.changePreference('vibration', e.target.checked)} /> Game moment vibration</label>
+      <label><input type="checkbox" checked={feedback.muted}
+        onChange={e => feedback.changeMute(e.target.checked)} /> Mute all feedback</label>
+    </div>
+    <p>Only new Kill, Block, Heaven and 1st place moments use feedback. Device volume and browser restrictions still apply.</p>
+    {!feedback.vibrationAvailable && <p>Vibration is unavailable in this browser.</p>}
+    {feedback.reducedMotion && <p role="status">Reduced motion is on: sound and vibration are paused.</p>}
+    {feedback.muted && <p role="status">All sound and vibration are muted.</p>}
+  </details>;
+}
 
 const TITLES: Record<MomentKind, string> = { kill: 'KILL!', block: 'BLOCK!', heaven: 'HEAVEN!', win: '1ST PLACE!' };
 
@@ -104,7 +124,7 @@ export function MomentPreviewTools({ onPreview, onResultsPreview }: { onPreview:
   return (
     <details className="gm-preview-tools" data-testid="panel-effect-preview">
       <summary data-testid="toggle-effect-preview">Effect previews (optional)</summary>
-      <p>Visual previews only. They do not change the game, the dice or any result.</p>
+      <p>Effect previews only, including sound and vibration if enabled and not muted. They never save results, earn achievements or report completions, and do not change the game or dice.</p>
       <div className="gm-preview-row">
         {(['kill', 'block', 'heaven'] as const).map(k => (
           <button key={k} type="button" onClick={() => onPreview(k)} data-testid={`button-preview-${k}`}>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Room } from '@workspace/api-client-react';
 import { advanceMomentHistory, createMomentHistory, previewMoment, queueMoments, type GameMoment, type MomentKind } from '@/lib/game-moments';
+import { useMomentFeedback } from './use-moment-feedback';
 
 export function useGameMoments(room: Room, initialPreview?: MomentKind) {
   const history = useRef(createMomentHistory(room));
@@ -10,6 +11,7 @@ export function useGameMoments(room: Room, initialPreview?: MomentKind) {
     return sample ? [sample] : [];
   });
   const moment = queue[0] ?? null;
+  const feedback = useMomentFeedback(moment);
 
   useEffect(() => {
     const next = advanceMomentHistory(room, history.current);
@@ -27,9 +29,12 @@ export function useGameMoments(room: Room, initialPreview?: MomentKind) {
 
   const preview = useCallback((kind: MomentKind) => {
     const sample = previewMoment(room, kind, `effect-preview-${++sequence.current}`);
-    if (sample) setQueue([sample]);
-  }, [room]);
+    if (sample) {
+      setQueue([sample]);
+      feedback.previewFeedback(kind);
+    }
+  }, [room, feedback.previewFeedback]);
   const dismiss = useCallback(() => setQueue([]), []);
 
-  return { moment, preview, dismiss };
+  return { moment, preview, dismiss, feedback };
 }

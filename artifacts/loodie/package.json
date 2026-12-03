@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:moments": "node --test ../../scripts/tests/moment-feedback.test.cjs",
     "test:completion": "playwright test --config playwright.completion.config.ts",
     "test:guide:ui": "playwright test --config playwright.guide.config.ts",
     "test:milestones:ui": "playwright test --config playwright.milestones.config.ts",
