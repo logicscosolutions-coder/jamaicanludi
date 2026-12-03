@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": { ".": "./src/index.ts", "./geometry": "./src/geometry.ts", "./practice": "./src/practice.ts" },
-  "scripts": { "test": "node --experimental-transform-types --test tests/*.test.ts" },
+  "scripts": {
+    "test": "node --experimental-transform-types --test tests/*.test.ts balance/*.test.mjs",
+    "test:balance": "node --experimental-transform-types --test balance/*.test.mjs",
+    "balance": "node --experimental-transform-types balance/cli.mjs"
+  },
   "dependencies": { "@workspace/api-zod": "workspace:*", "zod": "catalog:" }
 }

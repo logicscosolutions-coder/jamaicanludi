@@ -1,5 +1,5 @@
-export { QUICK_AVATARS, QUICK_PRESETS, QUICK_REPORT_REASONS } from "./quick-catalog";
-export { quickAvatarSvg } from "./quick-avatar-art";
+export { QUICK_AVATARS, QUICK_PRESETS, QUICK_REPORT_REASONS } from "./quick-catalog.ts";
+export { quickAvatarSvg } from "./quick-avatar-art.ts";
 import type { GetRoomResponse } from "@workspace/api-zod";
 import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
 import { COLORS, colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
