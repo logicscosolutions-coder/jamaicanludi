@@ -51,10 +51,15 @@ export default function AccomplishmentsPage() {
         {account.kind === 'loading' && <Skeleton />}
         {account.kind === 'unavailable' && <Panel testid="state-acc-auth-error" title="Accounts are not reachable right now." body="Your accomplishments are safe. Try again in a moment." retry={() => window.location.reload()} />}
         {account.kind === 'signed-out' && <Guest />}
-        {account.kind === 'signed-in' && <Body key={account.userId} userId={account.userId} />}
+        {account.kind === 'signed-in' && <SignedInBody key={account.userId} userId={account.userId} />}
       </main>
     </div>
   );
+}
+
+function SignedInBody({ userId }: { userId: string }) {
+  // Privacy controls must not depend on the separate private progress read.
+  return <><Body userId={userId} /><TableComparison userId={userId} /></>;
 }
 
 function Body({ userId }: { userId: string }) {
@@ -64,7 +69,7 @@ function Body({ userId }: { userId: string }) {
     if (errorStatus(q.error) === 401) return <Panel testid="state-acc-expired" title="Your session ended." body="Sign in again to open your trophy case." link={{ href: signInHref(), label: 'Sign in' }} />;
     return <Panel testid="state-acc-error" title="The trophy case would not open." body={errorMessage(q.error)} retry={() => q.refetch()} />;
   }
-  return <><View a={q.data} /><TableComparison userId={userId} /></>;
+  return <View a={q.data} />;
 }
 
 type Cat = 'all' | Milestone['category'];

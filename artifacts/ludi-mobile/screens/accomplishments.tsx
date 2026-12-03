@@ -76,9 +76,10 @@ export default function AccomplishmentsScreen() {
             <Bar v={m.earnedAt ? 1 : m.progress / (m.target || 1)} gold={!!m.earnedAt} />
             <Text style={{ fontFamily: F.m, fontSize: 12, color: c.mutedForeground }}>{m.earnedAt ? `Earned ${new Date(m.earnedAt).toLocaleDateString()}` : `${m.progress} / ${m.target}`} · {m.points} pts</Text></View>
         </View>)}
-      {userId && <TableComparison key={userId} userId={userId} />}
       <Copy muted>Your trophy case is private by default. Sharing is optional, per table, and limited to a small summary.</Copy>
       {rules}
     </>}
+    {/* Privacy controls are independent of the private progress request. */}
+    {isLoaded && isSignedIn && userId && <TableComparison key={userId} userId={userId} />}
   </Page>;
 }
