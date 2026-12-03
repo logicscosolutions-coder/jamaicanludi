@@ -8,6 +8,7 @@
     "test:completion": "playwright test --config playwright.completion.config.ts",
     "test:guide:ui": "playwright test --config playwright.guide.config.ts",
     "test:practice": "tsx --test src/lib/saved-games.test.ts",
+    "test:preferences:ui": "playwright test tests/rendered/color-preference.spec.ts",
     "test:milestones:ui": "playwright test --config playwright.milestones.config.ts",
     "test:settings": "node --test ../../scripts/tests/account-settings.test.cjs",
     "test:comparison:ui": "playwright test --config playwright.comparison.config.ts",

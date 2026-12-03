@@ -22,3 +22,24 @@ corner/birth/Heaven surfaces, swatches and player rows, unavailable/selected/pen
 successful changes and conflict recovery, an actual remote poll, starting and host rematching,
 and phone label containment, full accessible names, high-contrast board label ink and touch sizes.
 Failure screenshots and traces go under ignored `generated-artifacts/loodie-browser`.
+
+## Browser-local corner preference
+
+Run only the preference controls and persistence regressions with:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v chromium)" pnpm --filter @workspace/loodie test:preferences:ui --workers=2
+```
+
+`color-preference.spec.ts` is also included in `test:rendered`. It covers Home create/join modes,
+save/reload, **No preference** removal/reload, first entry through a direct invite, real two-page
+same-origin storage events in both directions (including removal), and visible read/write/remove
+failure warnings on both Home and the invite form. Storage failures affect only the preference key;
+write failures keep the visit's selection but reload restores the previous persisted value.
+
+Each test uses a new browser context. The invite is a read-only, unseated in-memory room; all API
+requests are intercepted and any non-GET request fails the test. Cookie identity and unrelated
+practice/shortcut/nickname bytes are checked after every test. The practice bytes are deliberately
+opaque sentinels: these tests do not load, restore, play or rewrite a practice game. No login,
+database or real room membership is required. This suite does not retest board geometry or server
+seat-claim locking.
