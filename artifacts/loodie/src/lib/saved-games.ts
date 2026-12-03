@@ -61,11 +61,12 @@ const snapshot = z.object({
     ctx.addIssue({ code: 'custom', message: 'Inconsistent practice save' });
   }
 });
-const envelope = z.object({ version: z.literal(1), savedAt: number, state: snapshot }).strict();
+const envelope = z.object({ version: z.literal(1), savedAt: number, writeId: z.string().optional(), state: snapshot }).strict();
 export type PracticeRead =
-  | { kind: 'none' }
-  | { kind: 'saved'; game: Game; savedAt: number }
-  | { kind: 'invalid' | 'error'; message: string };
+  | { kind: 'none'; raw: null }
+  | { kind: 'saved'; game: Game; savedAt: number; raw: string }
+  | { kind: 'invalid'; message: string; raw: string }
+  | { kind: 'error'; message: string; raw?: undefined };
 
 export function decodePractice(raw: string): { game: Game; savedAt: number } {
   if (raw.length > 100_000) throw new Error('Practice save is too large.');
@@ -81,9 +82,9 @@ export function readPractice(store?: Store): PracticeRead {
   let raw: string | null;
   try { raw = (store ?? window.localStorage).getItem(PRACTICE_KEY); }
   catch { return { kind: 'error', message: 'This browser is blocking saved-game storage. Practice cannot be restored or saved here.' }; }
-  if (raw === null) return { kind: 'none' };
-  try { return { kind: 'saved', ...decodePractice(raw) }; }
-  catch { return { kind: 'invalid', message: 'The practice save is unreadable or from an unsupported version. It has not been deleted. You can discard just this save to start again.' }; }
+  if (raw === null) return { kind: 'none', raw };
+  try { return { kind: 'saved', ...decodePractice(raw), raw }; }
+  catch { return { kind: 'invalid', raw, message: 'The practice save is unreadable or from an unsupported version. It has not been deleted. You can discard just this save to start again.' }; }
 }
 export function savePractice(source: Game, store?: Store, now = Date.now()): Game {
   if (source.code !== 'PRACTICE' || source.members[source.players[0]?.id] !== PRACTICE_HUMAN ||
@@ -102,13 +103,51 @@ export function savePractice(source: Game, store?: Store, now = Date.now()): Gam
     pausedRemainingMs: game.pausedRemainingMs ?? null, cpuPausedRemainingMs: game.cpuPausedRemainingMs,
     revision: game.revision ?? 0, turnSerial: game.turnSerial ?? 0,
   };
-  const raw = JSON.stringify(envelope.parse({ version: 1, savedAt: now, state }));
+  const raw = JSON.stringify(envelope.parse({ version: 1, savedAt: now, writeId: crypto.randomUUID(), state }));
   try { (store ?? window.localStorage).setItem(PRACTICE_KEY, raw); }
   catch (error) { reportInvitationEvent('ludi_practice_save', 'storage_failure'); throw error; }
   reportInvitationEvent('ludi_practice_save', 'success');
   return decodePractice(raw).game;
 }
 export function discardPractice(store?: Store) { (store ?? window.localStorage).removeItem(PRACTICE_KEY); }
+
+export async function discardPracticeSafely(expected: string | null, store?: Store, locks?: Pick<LockManager, 'request'>) {
+  const manager = locks ?? navigator.locks;
+  if (!manager) throw new Error('This browser cannot safely coordinate practice saves across tabs.');
+  const storage = store ?? window.localStorage;
+  await manager.request(PRACTICE_KEY, () => {
+    if (storage.getItem(PRACTICE_KEY) !== expected) throw new PracticeConflict();
+    discardPractice(storage);
+  });
+}
+
+export class PracticeConflict extends Error {
+  constructor() { super('Another tab changed the practice save.'); }
+}
+
+// The raw envelope is the compare token, including a unique write ID. Revisions
+// alone cannot distinguish two branches, replacements, or identical clock times.
+// Web Locks make the comparison + localStorage write atomic across same-origin tabs.
+export function practiceSession(initial: string | null | undefined, store?: Store, locks?: Pick<LockManager, 'request'> | null) {
+  let expected = initial;
+  const storage = () => store ?? window.localStorage;
+  return {
+    changed() { return expected !== storage().getItem(PRACTICE_KEY); },
+    adopt(raw: string | null) { expected = raw; },
+    async save(game: Game, replace = false): Promise<Game> {
+      const manager = locks === undefined ? navigator.locks : locks;
+      if (!manager) throw new Error('This browser cannot safely coordinate practice saves across tabs.');
+      const compared = replace ? storage().getItem(PRACTICE_KEY) : expected;
+      return manager.request(PRACTICE_KEY, () => {
+        const current = storage().getItem(PRACTICE_KEY);
+        if (current !== compared) throw new PracticeConflict();
+        const paused = savePractice(game, storage());
+        expected = storage().getItem(PRACTICE_KEY);
+        return paused;
+      });
+    },
+  };
+}
 
 const codesSchema = z.object({ version: z.literal(1), codes: z.array(z.string().regex(/^[A-Z0-9]{6}$/)).max(32) }).strict();
 export function readRooms(store?: Store): { codes: string[]; error?: string } {

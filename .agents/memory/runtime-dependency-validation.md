@@ -32,3 +32,11 @@ Within each app, its query provider and imported workspace API hooks must resolv
 **Why:** pnpm's distinct React peer resolutions can produce two copies of the query library in a production web bundle. Deduplicating React alone does not merge the separate provider contexts; development optimization can conceal the mismatch.
 
 **How to apply:** Preserve each app's React version, resolve its shared context libraries consistently, and inspect the production bundle as well as the preview after changing peer resolutions.
+
+## TypeScript test runners
+
+Use a declared transforming test runner when tests import TypeScript packages containing extensionless imports.
+
+**Why:** Node's native type transformation does not resolve those imports. A runner present only as a transitive dependency may also be unavailable to package commands.
+
+**How to apply:** Declare the runner in the package that owns the tests and expose a repeatable package script instead of depending on a version-specific pnpm store path.

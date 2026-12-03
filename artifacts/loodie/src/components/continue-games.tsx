@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useGetRoom, getGetRoomQueryKey } from '@workspace/api-client-react';
-import { discardPractice, forgetRoom, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
+import { discardPracticeSafely, forgetRoom, PracticeConflict, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
 import { errorStatus, errorMessage } from '@/lib/game';
 
 export function ContinueGames() {
@@ -13,9 +13,14 @@ export function ContinueGames() {
     window.addEventListener('focus', refresh); window.addEventListener('storage', refresh);
     return () => { window.removeEventListener('focus', refresh); window.removeEventListener('storage', refresh); };
   }, []);
-  const discard = () => {
+  const discard = async () => {
+    if (practice.kind !== 'saved' && practice.kind !== 'invalid') return;
     if (!window.confirm('Discard only the saved practice game on this browser? This cannot be undone.')) return;
-    try { discardPractice(); refresh(); } catch { setError('Could not remove this save. Browser storage is blocked.'); }
+    try { await discardPracticeSafely(practice.raw); setError(''); refresh(); }
+    catch (err) {
+      setError(err instanceof PracticeConflict ? 'Practice changed in another tab. The newer save was not removed. Review it before trying again.' : 'Could not remove this save. Browser storage may be blocked or safe tab coordination is unavailable.');
+      refresh();
+    }
   };
   return <section className="my-4 space-y-2" aria-label="Saved games" data-testid="panel-continue">
     {practice.kind === 'saved' && <div className="jm-notice">

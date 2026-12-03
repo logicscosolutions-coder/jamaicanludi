@@ -10,8 +10,8 @@ import { ResultHeader } from '@/components/room/result-header';
 import { errorMessage } from '@/lib/game';
 import { practiceVisualPreview } from '@/lib/game-moments';
 import { GUIDE, GUIDE_LESSONS, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
-import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
 import { reportInvitationEvent } from '@/lib/invitation-analytics';
+import { PRACTICE_HUMAN, PRACTICE_KEY, PracticeConflict, practiceSession, readPractice } from '@/lib/saved-games';
 import { reportPracticeCommit } from '@/lib/analytics';
 
 const HUMAN = PRACTICE_HUMAN;
@@ -61,7 +61,7 @@ export default function DemoPage() {
   const [visual] = useState(() => practiceVisualPreview(window.location.search));
   const { effect: initialEffect, resultsCount: initialResultsPreview, isolated: visualPreview } = visual;
   const [boot] = useState(() => {
-    if (visualPreview) return { saved: { kind: 'none' } as const, auto: false };
+    if (visualPreview) return { saved: { kind: 'none', raw: null } as const, auto: false };
     const saved = readPractice();
     return { saved, auto: saved.kind === 'saved' && new URLSearchParams(window.location.search).get('continue') === '1' };
   });
@@ -73,6 +73,12 @@ export default function DemoPage() {
   const [saved, setSaved] = useState(boot.saved.kind === 'saved');
   const [error, setError] = useState<string | null>(null);
   const [guide, setGuide] = useState<GuideStage | null>(null);
+  const [session] = useState(() => practiceSession(boot.saved.raw));
+  const [conflict, setConflict] = useState(false);
+  const conflictRef = useRef(false);
+  const busyRef = useRef(false);
+  const initialWriteStarted = useRef(false);
+  const [busy, setBusy] = useState(false);
   const guideRef = useRef(guide);
   guideRef.current = guide;
   const gameRef = useRef(game);
@@ -83,25 +89,42 @@ export default function DemoPage() {
     restoreReported.current = true;
     reportInvitationEvent('ludi_practice_restore', boot.auto ? 'success' : boot.saved.kind === 'error' ? 'storage_failure' : boot.saved.kind === 'invalid' ? 'invalid' : 'missing');
   }, [boot, visualPreview]);
-  const persist = useCallback((next: Game): Game | null => {
+  const holdConflict = useCallback(() => {
+    conflictRef.current = true;
+    setConflict(true);
+    const current = gameRef.current;
+    if (current.status === 'playing' && !current.paused) {
+      const held = applyAction(structuredClone(current), HUMAN, { type: 'pause' });
+      gameRef.current = held;
+      setGame(held);
+    }
+  }, []);
+  const persist = useCallback(async (next: Game, replace = false): Promise<Game | null> => {
     // Direct visual preview links never read, replace or create an ordinary save.
     if (visualPreview) return next;
     try {
-      const paused = savePractice(next);
+      const paused = await session.save(next, replace);
       setSaved(true); setSaveError(null);
       return paused;
-    } catch {
-      setSaveError('Practice could not be saved. Browser storage may be full or blocked. Your last successful save was not replaced; keep this page open to avoid losing newer moves.');
+    } catch (err) {
+      if (err instanceof PracticeConflict) holdConflict();
+      else setSaveError(`Practice could not be saved. ${errorMessage(err)} Your last successful save was not replaced; keep this page open to avoid losing newer moves.`);
       return null;
     }
-  }, [visualPreview]);
+  }, [visualPreview, session, holdConflict]);
 
   // Only a genuinely new ordinary table owns an initial start. A restored save,
   // restore chooser, guide or visual sandbox must never manufacture a start.
-  // Replayed effects share the same synthetic ID and atomic claim.
+  // Do not queue duplicate initial writes when React replays mount effects.
   useEffect(() => {
-    if (boot.saved.kind !== 'none' || visualPreview) return;
-    if (persist(initial.game)) void reportPracticeCommit(initial.before, initial.game);
+    if (boot.saved.kind !== 'none' || visualPreview || initialWriteStarted.current) return;
+    initialWriteStarted.current = true;
+    busyRef.current = true; setBusy(true);
+    void persist(initial.game).then(paused => {
+      if (paused) void reportPracticeCommit(initial.before, initial.game);
+    }).finally(() => {
+      busyRef.current = false; setBusy(false);
+    });
   }, [boot, initial, persist, visualPreview]);
 
   useEffect(() => {
@@ -110,11 +133,14 @@ export default function DemoPage() {
   }, []);
 
   // Clone first (engine mutates), apply outside any state updater, then commit.
-  const step = useCallback((guest: string, action: ActionInput): Game | null => {
+  const step = useCallback(async (guest: string, action: ActionInput): Promise<Game | null> => {
+    if (busyRef.current || conflictRef.current) return null;
+    busyRef.current = true; setBusy(true);
     try {
       const before = gameRef.current;
       const next = applyAction(structuredClone(before), guest, action);
-      const saved = !guideRef.current ? persist(next) : null;
+      const saved = !guideRef.current ? await persist(next) : null;
+      if (conflictRef.current) return null;
       gameRef.current = next;
       setGame(next);
       if (saved && !visualPreview) void reportPracticeCommit(before, next);
@@ -122,6 +148,8 @@ export default function DemoPage() {
     } catch (err) {
       setError(errorMessage(err));
       return null;
+    } finally {
+      busyRef.current = false; setBusy(false);
     }
   }, [persist, visualPreview]);
 
@@ -142,13 +170,13 @@ export default function DemoPage() {
         return null;
       }
     }
-    const next = step(HUMAN, d);
+    const next = await step(HUMAN, d);
     return next ? publicGame(next, HUMAN) : null;
   }, [step]);
 
   // Computer turns: one roll or one move per tick, timer always cleaned up.
   useEffect(() => {
-    if (choice || guide || game.status !== 'playing' || game.paused) return;
+    if (choice || guide || conflict || busy || game.status !== 'playing' || game.paused) return;
     const guest = guestFor(game);
     if (!guest || guest === HUMAN) return;
     const t = window.setTimeout(() => {
@@ -161,7 +189,29 @@ export default function DemoPage() {
       step(guest, { type: 'move', piece: best.piece, dice: best.dice });
     }, game.cpuNextActionAt == null ? BOT_DELAY : Math.max(0, game.cpuNextActionAt - Date.now()));
     return () => window.clearTimeout(t);
-  }, [game, step, guide, choice]);
+  }, [game, step, guide, choice, conflict, busy]);
+
+  // Storage events stop active tabs; focus/visibility also catch suspended tabs
+  // whose events were delayed. Every write independently rechecks under a lock.
+  useEffect(() => {
+    if (visualPreview || guide || choice) return;
+    const check = () => {
+      try { if (session.changed()) holdConflict(); }
+      catch { setSaveError('Practice storage cannot be checked. Keep this page open until storage is available.'); }
+    };
+    const storage = (event: StorageEvent) => {
+      if (event.key === PRACTICE_KEY || event.key === null) check();
+    };
+    check();
+    window.addEventListener('storage', storage);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [session, holdConflict, guide, choice, visualPreview]);
 
   // Solo only: hiding the tab pauses practice; it stays paused until the user taps Resume.
   useEffect(() => {
@@ -173,11 +223,15 @@ export default function DemoPage() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [step, choice]);
 
-  const restart = (players = Math.min(size, MAX_PLAYERS)) => {
+  const restart = async (players = Math.min(size, MAX_PLAYERS)) => {
+    if (busyRef.current || conflictRef.current) return;
     if (!visualPreview && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const { before, game: next } = buildGame(players, corner);
-    if (!persist(next)) return;
+    busyRef.current = true; setBusy(true);
+    const paused = await persist(next);
+    busyRef.current = false; setBusy(false);
+    if (!paused || conflictRef.current) return;
     if (!visualPreview) void reportPracticeCommit(before, next);
     gameRef.current = next;
     guideRef.current = null;
@@ -189,18 +243,24 @@ export default function DemoPage() {
   };
 
   const continuePractice = () => {
+    if (busyRef.current) return;
     const result = readPractice();
     reportInvitationEvent('ludi_practice_restore', result.kind === 'saved' ? 'success' : result.kind === 'error' ? 'storage_failure' : result.kind === 'invalid' ? 'invalid' : 'missing');
     if (result.kind !== 'saved') { setSaveError(result.kind === 'none' ? 'No saved practice was found.' : result.message); guideRef.current = null; setGuide(null); setChoice(true); return; }
     gameRef.current = result.game; guideRef.current = null;
+    session.adopt(result.raw); conflictRef.current = false; setConflict(false);
+    setSaved(true); setSaveError(null);
     setGame(result.game); setSize(result.game.players.length); setGuide(null); setChoice(false); setError(null);
   };
-  const saveReturn = () => {
+  const saveReturn = async () => {
+    if (busyRef.current || conflictRef.current) return;
     if (visualPreview) { navigate('/'); return; }
     if (guideRef.current) { navigate('/'); return; }
-    const paused = persist(gameRef.current);
-    reportInvitationEvent('ludi_save_return', paused ? 'success' : 'storage_failure');
-    if (!paused) {
+    busyRef.current = true; setBusy(true);
+    const paused = await persist(gameRef.current);
+    busyRef.current = false; setBusy(false);
+    if (!conflictRef.current) reportInvitationEvent('ludi_save_return', paused ? 'success' : 'storage_failure');
+    if (!paused || conflictRef.current) {
       if (gameRef.current.status === 'playing' && !gameRef.current.paused) {
         const held = applyAction(structuredClone(gameRef.current), HUMAN, { type: 'pause' });
         gameRef.current = held; setGame(held);
@@ -210,8 +270,14 @@ export default function DemoPage() {
     gameRef.current = paused; setGame(paused); navigate('/');
   };
 
-  const startGuide = (stage: GuideStage = 'roll') => {
-    if (!guideRef.current && !choice && !persist(gameRef.current)) return;
+  const startGuide = async (stage: GuideStage = 'roll') => {
+    if (busyRef.current || conflictRef.current) return;
+    if (!guideRef.current && !choice) {
+      busyRef.current = true; setBusy(true);
+      const paused = await persist(gameRef.current);
+      busyRef.current = false; setBusy(false);
+      if (!paused || conflictRef.current) return;
+    }
     const next = guidePosition(buildGame(4, '').game, stage);
     gameRef.current = next;
     guideRef.current = stage;
@@ -230,6 +296,16 @@ export default function DemoPage() {
     setGame(next);
     setGuide(lesson.next);
     setError(null);
+  };
+  const keepCurrent = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true);
+    const paused = await persist(gameRef.current, true);
+    busyRef.current = false; setBusy(false);
+    if (!paused) return;
+    gameRef.current = paused; setGame(paused);
+    conflictRef.current = false; setConflict(false);
+    setChoice(false);
   };
 
   const finishedPanel = (
@@ -251,6 +327,14 @@ export default function DemoPage() {
       <SiteHeader right={<button className="jm-ghost" onClick={choice ? () => navigate('/') : saveReturn} data-testid="button-save-practice"><ArrowLeft size={14} aria-hidden="true" />{choice || visualPreview ? 'Home' : guide ? 'Return home' : 'Save & return'}</button>} />
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         {saveError && <p className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" role="alert" data-testid="text-save-error">{saveError}</p>}
+        {conflict && <section className="jm-notice my-4" role="alert" aria-labelledby="practice-conflict-title" data-testid="panel-practice-conflict">
+          <h2 id="practice-conflict-title" className="font-bold">Practice changed in another tab</h2>
+          <p>This copy is paused and has not replaced the other tab’s save. Reload the saved copy to abandon this tab’s positions, or keep this copy to replace the other save. Either choice stays paused until Resume.</p>
+          <div className="flex flex-wrap gap-3 mt-3">
+            <button className="jm-ghost" disabled={busy} onClick={continuePractice} data-testid="button-reload-practice">Reload saved copy</button>
+            <button className="jm-ghost" disabled={busy} onClick={keepCurrent} data-testid="button-keep-practice">Keep this copy instead</button>
+          </div>
+        </section>}
         {choice ? <section className="jm-demo-banner mt-4" data-testid="panel-restore-practice">
           <h1 className="font-display text-2xl">Return to practice</h1>
           <p>{boot.saved.kind === 'saved' ? 'Your saved positions, remaining dice and turn are waiting on this browser. Continue paused, then tap Resume when ready.' : boot.saved.kind === 'invalid' || boot.saved.kind === 'error' ? boot.saved.message : 'Choose how to continue. Existing saves are never replaced without your choice.'}</p>
@@ -291,7 +375,7 @@ export default function DemoPage() {
           key={`${size}-${guide ?? 'practice'}`}
           room={room}
           act={act}
-          busy={false}
+          busy={busy}
           error={error}
           onLeave={saveReturn}
           stale={false}
@@ -301,7 +385,7 @@ export default function DemoPage() {
           initialMomentPreview={initialEffect}
           initialResultsPreview={initialResultsPreview}
           rollNote="Practice table: computer players take one roll or move at a time."
-          controlsDisabled={!!guide && (!!lesson?.next || guide === 'complete')}
+          controlsDisabled={conflict || (!!guide && (!!lesson?.next || guide === 'complete'))}
           guidance={guide && lesson ? (
             <div className="mb-3 border-b border-foreground/20 pb-3" data-testid="panel-practice-guide">
               <div aria-live="polite" aria-atomic="true">

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createGame, join, applyAction, publicGame } from '@workspace/ludi-engine';
-import { PRACTICE_HUMAN, PRACTICE_KEY, ROOMS_KEY, savePractice, readPractice, decodePractice, discardPractice, rememberRoom, readRooms, forgetRoom } from './saved-games.ts';
+import { PRACTICE_HUMAN, PRACTICE_KEY, ROOMS_KEY, savePractice, readPractice, decodePractice, discardPractice, discardPracticeSafely, practiceSession, PracticeConflict, rememberRoom, readRooms, forgetRoom } from './saved-games.ts';
 import { guidePosition, guideAction } from './practice-guide.ts';
 import { shareInvite } from './share-invite.ts';
 import { legacyPlaying } from '../../../../lib/ludi-engine/tests/legacy-fixture.ts';
@@ -19,6 +19,144 @@ function practice(count = 4) {
   game.dice = [3, 4]; game.remainingDice = [0, 1]; game.extraTurn = false;
   return game;
 }
+
+function sharedLocks() {
+  let tail = Promise.resolve();
+  return {
+    request(_name: string, callback: () => unknown) {
+      const result = tail.then(callback);
+      tail = result.then(() => undefined, () => undefined);
+      return result;
+    },
+  } as unknown as Pick<LockManager, 'request'>;
+}
+
+test('two tabs racing from an empty slot cannot silently replace one another', async () => {
+  const s = store(), locks = sharedLocks();
+  const a = practiceSession(null, s, locks), b = practiceSession(null, s, locks);
+  const results = await Promise.allSettled([a.save(practice(2)), b.save(practice(3))]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].status, 'rejected');
+  if (results[1].status === 'rejected') assert.ok(results[1].reason instanceof PracticeConflict);
+  assert.equal(decodePractice(s.getItem(PRACTICE_KEY)!).game.players.length, 2);
+  assert.equal(a.changed(), false); assert.equal(b.changed(), true);
+});
+
+test('partial two-die conflicts preserve both branches until explicit reload or keep', async () => {
+  const s = store(), locks = sharedLocks(), original = practice();
+  savePractice(original, s, 1200);
+  const initial = s.getItem(PRACTICE_KEY)!;
+  const a = practiceSession(initial, s, locks), b = practiceSession(initial, s, locks);
+  const local = applyAction(structuredClone(original), PRACTICE_HUMAN, { type: 'move', piece: 1, dice: [0] }, 1300);
+  const other = applyAction(structuredClone(original), PRACTICE_HUMAN, { type: 'move', piece: 1, dice: [1] }, 1300);
+  await a.save(other);
+  const newer = s.getItem(PRACTICE_KEY)!;
+  const held = structuredClone(local);
+  await assert.rejects(b.save(local), PracticeConflict);
+  assert.deepEqual(local, held);
+  assert.equal(s.getItem(PRACTICE_KEY), newer);
+  assert.deepEqual(decodePractice(newer).game.remainingDice, [0]);
+  const kept = await b.save(local, true);
+  assert.deepEqual(kept.remainingDice, [1]); assert.equal(kept.paused, true);
+  assert.equal(a.changed(), true);
+  await assert.rejects(a.save(other), PracticeConflict);
+  const result = readPractice(s);
+  if (result.kind !== 'saved') throw new Error('expected saved');
+  a.adopt(result.raw);
+  const resumed = applyAction(result.game, PRACTICE_HUMAN, { type: 'resume' }, Date.now());
+  await a.save(resumed);
+  assert.equal(a.changed(), false);
+});
+
+test('a stale CPU turn cannot overwrite a new game, even when its revision is lower', async () => {
+  const s = store(), locks = sharedLocks(), old = practice();
+  old.turnIndex = 1; old.players[1].pieces = [10, -1, -1, -1];
+  old.remainingDice = [1]; old.cpuNextActionAt = Date.now() + 500;
+  old.revision = 100;
+  savePractice(old, s);
+  const raw = s.getItem(PRACTICE_KEY)!;
+  const stale = practiceSession(raw, s, locks), fresh = practiceSession(raw, s, locks);
+  await fresh.save(practice(2));
+  const replaced = s.getItem(PRACTICE_KEY)!;
+  const cpu = applyAction(structuredClone(old), 'demo-bot-1', { type: 'move', piece: 0, dice: [1] });
+  await assert.rejects(stale.save(cpu), PracticeConflict);
+  assert.equal(s.getItem(PRACTICE_KEY), replaced);
+  const kept = await stale.save(old, true);
+  assert.equal(kept.turnIndex, 1); assert.equal(kept.paused, true);
+  assert.deepEqual(kept.remainingDice, [1]);
+  const frozen = applyAction(structuredClone(kept), PRACTICE_HUMAN, { type: 'game_tick' }, Date.now() + 100_000);
+  assert.deepEqual(frozen.players, kept.players);
+});
+
+test('identical snapshots and timestamps still get distinct comparison tokens; legacy saves restore', async () => {
+  const s = store(), locks = sharedLocks(), game = practice();
+  savePractice(game, s, 1200);
+  const raw = s.getItem(PRACTICE_KEY)!;
+  const stale = practiceSession(raw, s, locks);
+  savePractice(game, s, 1200);
+  assert.notEqual(s.getItem(PRACTICE_KEY), raw);
+  await assert.rejects(stale.save(game), PracticeConflict);
+  const legacy = JSON.parse(raw); delete legacy.writeId;
+  s.setItem(PRACTICE_KEY, JSON.stringify(legacy));
+  assert.equal(readPractice(s).kind, 'saved');
+});
+
+test('discard, corrupt replacement, and storage clearing are detected without overwriting', async () => {
+  for (const replacement of [null, '{broken']) {
+    const s = store(), locks = sharedLocks(), game = practice();
+    savePractice(game, s);
+    const raw = s.getItem(PRACTICE_KEY)!;
+    const tab = practiceSession(raw, s, locks);
+    if (replacement === null) discardPractice(s);
+    else s.setItem(PRACTICE_KEY, replacement);
+    assert.equal(tab.changed(), true);
+    await assert.rejects(tab.save(game), PracticeConflict);
+    await assert.rejects(discardPracticeSafely(raw, s, locks), PracticeConflict);
+    assert.equal(s.getItem(PRACTICE_KEY), replacement);
+    await tab.save(game, true);
+    await discardPracticeSafely(s.getItem(PRACTICE_KEY), s, locks);
+    assert.equal(s.getItem(PRACTICE_KEY), null);
+  }
+});
+
+test('keep-current rechecks changes made while waiting for the shared lock', async () => {
+  const s = store(), locks = sharedLocks(), game = practice();
+  savePractice(game, s);
+  const tab = practiceSession(s.getItem(PRACTICE_KEY), s, locks);
+  const competing = locks.request(PRACTICE_KEY, () => { savePractice(practice(2), s); });
+  const keep = tab.save(game, true);
+  await competing;
+  await assert.rejects(keep, PracticeConflict);
+  assert.equal(decodePractice(s.getItem(PRACTICE_KEY)!).game.players.length, 2);
+});
+
+test('failed writes retain the comparison token for a safe retry', async () => {
+  const s = store(), locks = sharedLocks(), game = practice();
+  let blocked = true;
+  const storage = { ...s, setItem(key: string, value: string) {
+    if (blocked) throw new Error('QuotaExceededError');
+    s.setItem(key, value);
+  } };
+  const tab = practiceSession(null, storage, locks);
+  await assert.rejects(tab.save(game), /Quota/);
+  assert.equal(s.getItem(PRACTICE_KEY), null); assert.equal(tab.changed(), false);
+  blocked = false;
+  await tab.save(game);
+  assert.equal(tab.changed(), false);
+});
+
+test('unavailable tab coordination and unreadable storage fail without replacing a save', async () => {
+  const s = store(), game = practice();
+  savePractice(game, s);
+  const raw = s.getItem(PRACTICE_KEY)!;
+  await assert.rejects(practiceSession(raw, s, null).save(game), /cannot safely coordinate/);
+  assert.equal(s.getItem(PRACTICE_KEY), raw);
+  const blocked = { ...s, getItem() { throw new Error('SecurityError'); } };
+  const tab = practiceSession(raw, blocked, sharedLocks());
+  assert.throws(() => tab.changed(), /SecurityError/);
+  await assert.rejects(tab.save(game), /SecurityError/);
+  assert.equal(s.getItem(PRACTICE_KEY), raw);
+});
 test('first and second placings restore paused, and complete standings retain the last remaining player', () => {
   const s = store();
   let game = practice();
