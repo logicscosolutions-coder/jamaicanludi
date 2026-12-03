@@ -209,6 +209,7 @@ for (const platform of ["web", "mobile"]) {
     const env = { user: "alice", code: "ROOMAA", active: true, enabled: true, focused: true, ...options };
     let renderer;
     const pending = [];
+    let mutationObservers = 0;
     const listeners = new Set();
     const document = {
       visibilityState: "visible",
@@ -236,7 +237,10 @@ for (const platform of ["web", "mobile"]) {
       useGetMySettings: () => ({ data: { milestoneMessagesEnabled: env.enabled } }),
       getGetRoomQueryKey: code => ["room", code],
       useGetRoom: () => ({ data: { ...room, code: env.code } }),
-      useRoomAction: () => ({ mutateAsync, isPending: false }),
+      useRoomAction: () => {
+        const [observer] = React.useState(() => mutationObservers++);
+        return { mutateAsync, isPending: observer === 1 ? !!env.backgroundBusy : !!env.playerBusy };
+      },
       useJoinRoom: () => ({ mutateAsync, isPending: false }),
       useLinkRoomAccount: () => ({
         mutateAsync, isPending: false,
@@ -572,6 +576,77 @@ for (const platform of ["web", "mobile"]) {
   }
 
   if (platform === "mobile") {
+    test("mobile room: untimed human turns do not repeatedly submit loading actions", async t => {
+      t.mock.timers.enable({ apis: ["setInterval"] });
+      const h = await mountRoom(t);
+      h.room.paused = false;
+      h.room.turnSeconds = 0;
+      h.room.turnIndex = 0;
+      await h.render();
+      await act(() => t.mock.timers.tick(4500));
+      assert.equal(h.pending.length, 0);
+      assert.equal(h.renderer().root.findByType("GameTable").props.busy, false);
+    });
+
+    for (const mode of ["clock", "cpu"]) {
+      test(`mobile room: ${mode} updates stay background-only and do not block a player's request`, async t => {
+        t.mock.timers.enable({ apis: ["setInterval"] });
+        const h = await mountRoom(t);
+        h.room.paused = false;
+        h.room.turnSeconds = mode === "clock" ? 60 : 0;
+        h.room.turnIndex = 0;
+        h.room.players[0].isCpu = mode === "cpu";
+        await h.render();
+        await act(() => t.mock.timers.tick(900));
+        assert.equal(h.pending.length, 1);
+        assert.equal(h.pending[0].args.data.type, "game_tick");
+        h.env.backgroundBusy = true;
+        await h.render();
+        const table = h.renderer().root.findByType("GameTable");
+        assert.equal(table.props.busy, false, "an automatic update does not roll dice or disable buttons");
+        await act(() => t.mock.timers.tick(2700));
+        assert.equal(h.pending.length, 1, "only one automatic request can be in flight");
+        const foreground = h.start("roll");
+        assert.equal(h.pending.length, 2, "automatic requests do not swallow player input");
+        h.env.playerBusy = true;
+        await h.render();
+        assert.equal(h.renderer().root.findByType("GameTable").props.busy, true, "real player actions retain loading feedback");
+        await h.finish(foreground, [], 1);
+        h.env.focused = false;
+        await h.render();
+        const writes = h.writes.length;
+        await h.finish(Promise.resolve(), [], 0);
+        assert.equal(h.writes.length, writes, "a background response after leaving the screen is ignored");
+        await act(() => t.mock.timers.tick(2700));
+        assert.equal(h.pending.length, 2, "covered screens stop automatic updates");
+      });
+    }
+
+    test("mobile room: an older automatic failure cannot replace newer player feedback", async t => {
+      const h = await mountRoom(t);
+      const automatic = h.start("game_tick");
+      const player = h.start("roll");
+      await h.finish(player, [], 1);
+      await act(async () => {
+        h.pending[0].reject(new Error("Delayed failure"));
+        await automatic;
+      });
+      assert.equal(h.failureVisible(), false);
+    });
+
+    test("mobile room: recovered clock errors clear without clearing a player's error", async t => {
+      const h = await mountRoom(t);
+      const automatic = h.start("game_tick");
+      await act(async () => { h.pending[0].reject(new Error("Delayed failure")); await automatic; });
+      assert.equal(h.failureVisible(), true);
+      await h.finish(h.start("game_tick"), []);
+      assert.equal(h.failureVisible(), false);
+      const player = h.start("roll");
+      await act(async () => { h.pending[2].reject(new Error("Delayed failure")); await player; });
+      await h.finish(h.start("game_tick"), []);
+      assert.equal(h.failureVisible(), true, "a successful clock check is not a successful retry of a player's action");
+    });
+
     test("mobile room: covering a retained table clears its visible notice without backgrounding", async t => {
       const h = await mountRoom(t);
       await h.finish(h.start(), [award("visible")]);

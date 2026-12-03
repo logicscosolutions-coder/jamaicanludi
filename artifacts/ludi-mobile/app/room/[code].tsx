@@ -23,33 +23,41 @@ export default function RoomScreen() {
   const {capture,error,setError}=useRoomVisit(code);
   // Private codes are six characters; Quick Match codes are server-assigned Q + 16 hex. Seat authorization stays server-side.
   const quickCode=/^Q[0-9A-F]{16}$/.test(code),validCode=quickCode||/^[A-Z0-9]{6}$/.test(code);
-  const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&validCode,refetchInterval:d.active?1000:false,
+  const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&validCode,refetchInterval:d.active&&focused?1000:false,
     retry:1,structuralSharing:(a,b)=>newer(a as Room|undefined,b as Room)}});
-  const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
+  // Background clocks/CPU work must not animate dice or disable player controls.
+  const mutation=useRoomAction(),clockMutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
   const [name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
-  const lock=useRef<(()=>boolean)|null>(null),room=query.data,joined=!!room?.meId;
+  const lock=useRef<(()=>boolean)|null>(null),clockLock=useRef<(()=>boolean)|null>(null),playerRequest=useRef(0),clockFailed=useRef(false),room=query.data,joined=!!room?.meId;
   const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
     retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
   const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true,focused);
   const act=useCallback(async(data:ActionInput)=>{
     const isCurrent=capture();
-    if(!isCurrent()||lock.current?.())return null;lock.current=isCurrent;setError(null);
-    try{const next=await mutation.mutateAsync({code,data});
+    const background=data.type==="game_tick"||data.type==="cpu_tick";
+    const requestLock=background?clockLock:lock;
+    if(!isCurrent()||requestLock.current?.()||(background&&lock.current?.()))return null;
+    requestLock.current=isCurrent;
+    if(!background){playerRequest.current++;clockFailed.current=false;setError(null);}
+    const playerGeneration=playerRequest.current;
+    try{const next=await (background?clockMutation:mutation).mutateAsync({code,data});
       if(data.type==="move")milestones.receive(next.milestoneAnnouncements);
       if(!isCurrent())return null;
+       if(background&&playerGeneration===playerRequest.current&&clockFailed.current){clockFailed.current=false;setError(null,isCurrent);}
       qc.setQueryData<Room>(key,old=>newer(old,{...next,milestoneAnnouncements:undefined}));
       return next;}
-    catch(err){setError(errorText(err),isCurrent);return null;}
-    finally{if(lock.current===isCurrent)lock.current=null;}
-  },[code,qc,JSON.stringify(key),mutation.mutateAsync,milestones.receive,capture,setError]);
+    catch(err){if(!background||playerGeneration===playerRequest.current){if(background)clockFailed.current=true;setError(errorText(err),isCurrent);}return null;}
+    finally{if(requestLock.current===isCurrent)requestLock.current=null;}
+  },[code,qc,JSON.stringify(key),mutation.mutateAsync,clockMutation.mutateAsync,milestones.receive,capture,setError]);
   useEffect(()=>{if(joined&&!quickCode&&room?.mode!=="quick")void d.remember(code).catch(()=>{});},[joined,code,quickCode,room?.mode]);
   const accountKey=useAccountKey(),quick=room?.mode==="quick";
   useEffect(()=>{if(quick&&room?.status==="lobby")router.replace("/quick-match");},[quick,room?.status]);
+  const ticking=room?.status==="playing"&&!room.paused&&(room.turnSeconds===60||room.players[room.turnIndex]?.isCpu===true);
   useEffect(()=>{
-    if(!joined||!d.active||room?.status!=="playing"||room.paused)return;
+    if(!joined||!d.active||!focused||!ticking)return;
     const timer=setInterval(()=>{if(!lock.current?.())void act({type:"game_tick"});},900);
     return()=>clearInterval(timer);
-  },[joined,d.active,room?.status,room?.paused,act]);
+  },[joined,d.active,focused,ticking,act]);
   const join=async()=>{
     if(joining.isPending||!name.trim())return;
     const isCurrent=capture();
