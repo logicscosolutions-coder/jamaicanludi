@@ -34,10 +34,11 @@ function LessonChooser({ onChoose }: { onChoose: (stage: GuideStage) => void }) 
   );
 }
 
-function buildGame(players: number, corner: string): Game {
+function buildGame(players: number, corner: string): { before: Game; game: Game } {
   const game = createGame('PRACTICE', 'You', players, HUMAN, corner);
   for (let i = 0; i < players - 1; i++) join(game, BOT_NAMES[i], `demo-bot-${i + 1}`, BOT_CORNERS[i]);
   game.players.forEach((p, i) => { if (i > 0) p.isCpu = true; });
+  const before = structuredClone(game);
   applyAction(game, HUMAN, { type: 'start' });
   game.turnIndex = 0;
   game.dice = [];
@@ -46,7 +47,7 @@ function buildGame(players: number, corner: string): Game {
   game.openingRolls = [];
   game.events = [];
   game.events.push({ id: `demo-${Date.now()}`, text: 'Practice table ready: everyone stays in base until they roll their own six. You roll first.' });
-  return game;
+  return { before, game };
 }
 
 const guestFor = (game: Game) => {
@@ -64,7 +65,8 @@ export default function DemoPage() {
     return { saved, auto: saved.kind === 'saved' && new URLSearchParams(window.location.search).get('continue') === '1' };
   });
   const [size, setSize] = useState<number>(boot.auto && boot.saved.kind === 'saved' ? boot.saved.game.players.length : 4);
-  const [game, setGame] = useState<Game>(() => boot.auto && boot.saved.kind === 'saved' ? boot.saved.game : buildGame(4, ''));
+  const [initial] = useState(() => buildGame(4, ''));
+  const [game, setGame] = useState<Game>(() => boot.auto && boot.saved.kind === 'saved' ? boot.saved.game : initial.game);
   const [choice, setChoice] = useState(!boot.auto && boot.saved.kind !== 'none');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(boot.saved.kind === 'saved');
@@ -86,6 +88,14 @@ export default function DemoPage() {
       return null;
     }
   }, [visualPreview]);
+
+  // Only a genuinely new ordinary table owns an initial start. A restored save,
+  // restore chooser, guide or visual sandbox must never manufacture a start.
+  // Replayed effects share the same synthetic ID and atomic claim.
+  useEffect(() => {
+    if (boot.saved.kind !== 'none' || visualPreview) return;
+    if (persist(initial.game)) void reportPracticeCommit(initial.before, initial.game);
+  }, [boot, initial, persist, visualPreview]);
 
   useEffect(() => {
     document.title = 'Practice table | Jamaican Ludi';
@@ -159,8 +169,9 @@ export default function DemoPage() {
   const restart = (players = Math.min(size, MAX_PLAYERS)) => {
     if (!visualPreview && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
-    const next = buildGame(players, corner);
+    const { before, game: next } = buildGame(players, corner);
     if (!persist(next)) return;
+    if (!visualPreview) void reportPracticeCommit(before, next);
     gameRef.current = next;
     guideRef.current = null;
     setGuide(null);
@@ -192,7 +203,7 @@ export default function DemoPage() {
 
   const startGuide = (stage: GuideStage = 'roll') => {
     if (!guideRef.current && !choice && !persist(gameRef.current)) return;
-    const next = guidePosition(buildGame(4, ''), stage);
+    const next = guidePosition(buildGame(4, '').game, stage);
     gameRef.current = next;
     guideRef.current = stage;
     setSize(4);
@@ -240,7 +251,7 @@ export default function DemoPage() {
             <button className="jm-ghost" onClick={() => startGuide()}>Learn without changing saved practice</button>
             <LessonChooser onChoose={startGuide} />
             {boot.saved.kind === 'error' && <button className="jm-ghost" onClick={() => {
-              const temporary = buildGame(4, ''); gameRef.current = temporary; guideRef.current = null;
+              const temporary = buildGame(4, '').game; gameRef.current = temporary; guideRef.current = null;
               setGame(temporary); setGuide(null); setSize(4); setChoice(false);
               setSaveError('Playing without reliable storage. Keep this page open; moves may not be saved.');
             }}>Play without saving</button>}

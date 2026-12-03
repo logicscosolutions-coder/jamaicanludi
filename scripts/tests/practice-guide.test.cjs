@@ -95,10 +95,10 @@ const React = webRequire('react');
 const { act, create } = webRequire('react-test-renderer');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-async function mountPage(t, { existing = false, storageFails = false } = {}) {
+async function mountPage(t, { existing = false, storageFails = false, visualPreview = false, autoRestore = false } = {}) {
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
-  globalThis.window = { location: { search: '' }, setTimeout, clearTimeout };
+  globalThis.window = { location: { search: autoRestore ? '?continue=1' : '' }, confirm: () => true, setTimeout, clearTimeout };
   globalThis.document = { title: '', hidden: false, addEventListener() {}, removeEventListener() {} };
   let saved = existing ? baseGame() : null;
   let writes = 0;
@@ -115,7 +115,7 @@ async function mountPage(t, { existing = false, storageFails = false } = {}) {
     '@/components/room/standings': { Standings: () => null },
     '@/components/room/result-header': { ResultHeader: () => null },
     '@/lib/game': { errorMessage: err => err.message },
-    '@/lib/game-moments': { practiceVisualPreview: () => ({ isolated: false }) },
+    '@/lib/game-moments': { practiceVisualPreview: () => ({ isolated: visualPreview }) },
     '@/lib/practice-guide': load(resolve(root, 'artifacts/loodie/src/lib/practice-guide.ts')),
     '@/lib/saved-games': {
       PRACTICE_HUMAN: HUMAN,
@@ -161,9 +161,10 @@ async function mountPage(t, { existing = false, storageFails = false } = {}) {
 test('page defaults to ordinary practice; jumping, playing and switching preserve its save', async t => {
   const page = await mountPage(t);
   assert.equal(page.view.guidance, undefined);
-  assert.equal(page.writes, 0);
-  await page.click('button-lesson-capture');
   assert.equal(page.writes, 1);
+  assert.equal(page.reports, 1, 'a fresh ordinary table reports its committed start');
+  await page.click('button-lesson-capture');
+  assert.equal(page.writes, 2);
   const saved = structuredClone(page.saved);
   assert.equal(page.find('text-guide-title').children.join(''), GUIDE.capture.title);
   const legal = page.view.room.legalMoves[0];
@@ -175,8 +176,8 @@ test('page defaults to ordinary practice; jumping, playing and switching preserv
   assert.equal(page.find('text-guide-title').children.join(''), GUIDE.unlock.title);
   await page.click('button-restart-guide');
   assert.equal(page.find('text-guide-title').children.join(''), GUIDE.roll.title);
-  assert.equal(page.writes, 1);
-  assert.equal(page.reports, 0);
+  assert.equal(page.writes, 2);
+  assert.equal(page.reports, 1, 'guide interactions do not report starts or results');
   assert.deepEqual(page.saved, saved);
   await page.click('button-skip-guide');
   assert.equal(page.view.guidance, undefined);
@@ -190,6 +191,7 @@ test('choosing from the saved-game prompt never replaces the save', async t => {
   await page.click('button-lesson-block');
   assert.equal(page.find('text-guide-title').children.join(''), GUIDE.block.title);
   assert.equal(page.writes, 0);
+  assert.equal(page.reports, 0, 'choosing a guide from a restored save never reports a start');
   assert.deepEqual(page.saved, saved);
 });
 
@@ -200,4 +202,38 @@ test('a failed ordinary save prevents lesson entry from discarding current pract
   assert.equal(page.view.guidance, undefined);
   assert.deepEqual(page.view.room.players, players);
   assert.ok(page.find('text-save-error').children.join('').includes('could not be saved'));
+  assert.equal(page.reports, 0, 'failed initial and later saves report nothing');
+});
+
+test('fresh starts and reset/size changes report once per new table', async t => {
+  const page = await mountPage(t);
+  assert.equal(page.reports, 1);
+  await page.click('button-demo-reset');
+  assert.equal(page.reports, 2);
+  await page.click('button-demo-size-3');
+  assert.equal(page.reports, 3);
+  await page.click('button-demo-size-3');
+  assert.equal(page.reports, 3, 'reselecting the current size is not a start');
+});
+
+test('manual restores do not report starts', async t => {
+  const manual = await mountPage(t, { existing: true });
+  assert.equal(manual.reports, 0);
+  await manual.click('button-continue-practice');
+  assert.equal(manual.reports, 0);
+});
+
+test('automatic restores do not report starts', async t => {
+  const automatic = await mountPage(t, { existing: true, autoRestore: true });
+  assert.equal(automatic.reports, 0);
+  assert.equal(automatic.writes, 0);
+});
+
+test('visual previews never save or report starts even after actions', async t => {
+  const page = await mountPage(t, { visualPreview: true });
+  assert.equal(page.reports, 0);
+  await act(() => page.view.act({ type: 'pause' }));
+  await act(() => page.view.act({ type: 'resume' }));
+  assert.equal(page.reports, 0);
+  assert.equal(page.writes, 0);
 });

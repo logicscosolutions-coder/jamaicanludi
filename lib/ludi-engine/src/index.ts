@@ -5,7 +5,7 @@ import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.t
 import { COLORS, colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
 import { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
 export { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
-export { committedCompletions, type CompletionEvent } from "./completion.ts";
+export { committedStarts, committedCompletions, type CompletionEvent } from "./completion.ts";
 export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
 
 // Web Crypto is available in browsers and Node. Reject the biased tail, as

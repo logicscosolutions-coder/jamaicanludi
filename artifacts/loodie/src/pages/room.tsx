@@ -78,7 +78,7 @@ export default function RoomPage() {
         const room = await mutateRef({ code, data });
         if (data.type === 'move') milestones.receive(room.milestoneAnnouncements);
         // This request owns its completion receipt even after leaving the visit.
-        reportCompletions(room.completionEvents);
+        reportCompletions(room.completionEvents, room.mode);
         if (!isCurrent()) return null;
         qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, { ...room, milestoneAnnouncements: undefined }));
         return room;

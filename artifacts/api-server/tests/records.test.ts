@@ -61,6 +61,20 @@ async function finish(f: Awaited<ReturnType<typeof fixture>>, index: number) {
 }
 
 test("verified records, private attribution and replay-safe round identities", { timeout: 30000 }, async t => {
+  await t.test("concurrent starts return one transient receipt and no polling or no-op replay", async () => {
+    const f = await fixture(["Guest A", "Guest B"], [null, null]);
+    const attempts = await Promise.allSettled(Array.from({ length: 5 }, () => start(f)));
+    const receipts = attempts.flatMap(result => result.status === "fulfilled" ? result.value.completionEvents : []);
+    assert.deepEqual(receipts, [{
+      name: "ludi_game_started", player_count: 2, mode: "online", has_cpu: false, outcome: "normal",
+    }]);
+    const [stored] = await db.select().from(roomsTable).where(eq(roomsTable.code, f.code));
+    assert.equal("completionEvents" in (stored.state as Game), false);
+    assert.equal((await roomView(stored.state as Game, f.guests[0], null, stored.recordRoundId)).completionEvents, undefined);
+    const noop = await mutateRoom(f.code, f.guests[0], null, game => game);
+    assert.deepEqual(noop.completionEvents, []);
+  });
+
   await t.test("account ownership always needs the original cookie and matching account", () => {
     assert.equal(seatAccessAllowed("A", "A"), true);
     assert.equal(seatAccessAllowed("A", "B"), false);
@@ -119,6 +133,7 @@ test("verified records, private attribution and replay-safe round identities", {
     assert.equal(last.summary.completedFinishes, 0);
     await mutateRoom(f.code, f.guests[1], owners[1], g => applyAction(g, f.guests[1], { type: "rematch" }));
     const next = await mutateRoom(f.code, f.guests[1], owners[1], g => applyAction(g, f.guests[1], { type: "start" }));
+    assert.equal(next.completionEvents.filter(e => e.name === "ludi_game_started").length, 1, "a newly started rematch has its own receipt");
     assert.notEqual(next.roundId, opening.roundId);
     assert.equal((await myRecord(owners[1])).summary.matchesPlayed, 2);
     assert.equal((await myRecord(owners[0])).summary.matchesPlayed, 1);

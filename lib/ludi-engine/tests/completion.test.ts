@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyAction, committedCompletions, createGame, join, publicGame, type Game } from "../src/index.ts";
+import { applyAction, committedStarts, committedCompletions, createGame, join, publicGame, type Game } from "../src/index.ts";
 import { legacyPlaying } from "./legacy-fixture.ts";
 
 function table(count = 4) {
@@ -17,6 +17,24 @@ function finish(g: Game, seat: number) {
   g.dice = [1, 2]; g.remainingDice = [0];
   return applyAction(structuredClone(g), `seat-${seat}`, { type: "move", piece: 0, dice: [0] });
 }
+
+test("starts belong to lobby -> playing commits, not rendering, restores, actions or rematch lobbies", () => {
+  for (let count = 2; count <= 6; count++) {
+    const lobby = createGame("PRIVATE", "Private name", count, "host");
+    for (let i = 1; i < count; i++) join(lobby, `Name ${i}`, `guest-${i}`);
+    lobby.players[1].isCpu = true;
+    const playing = applyAction(structuredClone(lobby), "host", { type: "start" });
+    for (const mode of ["practice", "online"] as const) {
+      assert.deepEqual(committedStarts(lobby, playing, mode), [{
+        name: "ludi_game_started", player_count: count, mode, has_cpu: true, outcome: "normal",
+      }]);
+      assert.deepEqual(committedStarts(playing, structuredClone(playing), mode), []);
+      assert.deepEqual(committedStarts(lobby, lobby, mode), []);
+      assert.deepEqual(committedStarts({ ...playing, status: "finished" }, lobby, mode), []);
+    }
+    assert.equal(publicGame(playing, "host").completionEvents, undefined);
+  }
+});
 
 test("2–10 players emit first place once, then one full completion, with allowlisted data only", () => {
   for (let count = 2; count <= 10; count++) {

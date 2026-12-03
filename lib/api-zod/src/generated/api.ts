@@ -894,12 +894,12 @@ export const LinkRoomAccountResponse = zod.object({
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
   "completionEvents": zod.array(zod.object({
-  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "name": zod.enum(['ludi_game_started', 'ludi_first_place', 'ludi_game_completed']),
   "player_count": zod.int().min(linkRoomAccountResponseCompletionEventsItemPlayerCountMin).max(linkRoomAccountResponseCompletionEventsItemPlayerCountMax),
   "mode": zod.enum(['practice', 'online']),
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
-})).max(linkRoomAccountResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+})).max(linkRoomAccountResponseCompletionEventsMax).optional().describe('Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.'),
   "milestoneAnnouncements": zod.array(zod.object({
   "id": zod.string(),
   "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
@@ -994,12 +994,12 @@ export const CreateRoomResponse = zod.object({
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
   "completionEvents": zod.array(zod.object({
-  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "name": zod.enum(['ludi_game_started', 'ludi_first_place', 'ludi_game_completed']),
   "player_count": zod.int().min(createRoomResponseCompletionEventsItemPlayerCountMin).max(createRoomResponseCompletionEventsItemPlayerCountMax),
   "mode": zod.enum(['practice', 'online']),
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
-})).max(createRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+})).max(createRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.'),
   "milestoneAnnouncements": zod.array(zod.object({
   "id": zod.string(),
   "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
@@ -1082,12 +1082,12 @@ export const GetRoomResponse = zod.object({
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
   "completionEvents": zod.array(zod.object({
-  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "name": zod.enum(['ludi_game_started', 'ludi_first_place', 'ludi_game_completed']),
   "player_count": zod.int().min(getRoomResponseCompletionEventsItemPlayerCountMin).max(getRoomResponseCompletionEventsItemPlayerCountMax),
   "mode": zod.enum(['practice', 'online']),
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
-})).max(getRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+})).max(getRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.'),
   "milestoneAnnouncements": zod.array(zod.object({
   "id": zod.string(),
   "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
@@ -1182,12 +1182,12 @@ export const JoinRoomResponse = zod.object({
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
   "completionEvents": zod.array(zod.object({
-  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "name": zod.enum(['ludi_game_started', 'ludi_first_place', 'ludi_game_completed']),
   "player_count": zod.int().min(joinRoomResponseCompletionEventsItemPlayerCountMin).max(joinRoomResponseCompletionEventsItemPlayerCountMax),
   "mode": zod.enum(['practice', 'online']),
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
-})).max(joinRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+})).max(joinRoomResponseCompletionEventsMax).optional().describe('Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.'),
   "milestoneAnnouncements": zod.array(zod.object({
   "id": zod.string(),
   "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),
@@ -1291,12 +1291,12 @@ export const RoomActionResponse = zod.object({
   "winnerId": zod.string().nullable(),
   "finishOrder": zod.array(zod.string()).optional().describe('Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games.'),
   "completionEvents": zod.array(zod.object({
-  "name": zod.enum(['ludi_first_place', 'ludi_game_completed']),
+  "name": zod.enum(['ludi_game_started', 'ludi_first_place', 'ludi_game_completed']),
   "player_count": zod.int().min(roomActionResponseCompletionEventsItemPlayerCountMin).max(roomActionResponseCompletionEventsItemPlayerCountMax),
   "mode": zod.enum(['practice', 'online']),
   "has_cpu": zod.boolean(),
   "outcome": zod.enum(['normal', 'forfeit'])
-})).max(roomActionResponseCompletionEventsMax).optional().describe('Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.'),
+})).max(roomActionResponseCompletionEventsMax).optional().describe('Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.'),
   "milestoneAnnouncements": zod.array(zod.object({
   "id": zod.string(),
   "earnedAt": zod.string().describe('Server-confirmed award instant as an ISO 8601 string.'),

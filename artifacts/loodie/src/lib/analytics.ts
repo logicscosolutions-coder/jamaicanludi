@@ -1,5 +1,5 @@
 import type { CompletionEvent, Game } from '@workspace/ludi-engine';
-import { committedCompletions } from '@workspace/ludi-engine';
+import { committedStarts, committedCompletions } from '@workspace/ludi-engine';
 
 type AnalyticsData = Record<string, string | number | boolean>;
 declare global {
@@ -16,12 +16,17 @@ export function trackEvent(name: string, data?: AnalyticsData): void {
   } catch { /* Analytics must never break gameplay or saving. */ }
 }
 
-export function reportCompletions(events: readonly CompletionEvent[] = []): void {
+export function reportCompletions(events: readonly CompletionEvent[] = [], tableMode: 'private' | 'quick' = 'private'): void {
   for (const event of events) {
+    if (!['ludi_game_started', 'ludi_first_place', 'ludi_game_completed'].includes(event.name)
+        || !Number.isInteger(event.player_count) || event.player_count < 2 || event.player_count > 10
+        || !['practice', 'online'].includes(event.mode) || typeof event.has_cpu !== 'boolean'
+        || !['normal', 'forfeit'].includes(event.outcome)) continue;
     // Explicit primitive allowlist: no room/player IDs, names, URLs or state.
     trackEvent(event.name, {
       player_count: event.player_count, mode: event.mode,
       has_cpu: event.has_cpu, outcome: event.outcome,
+      table_type: event.mode === 'practice' ? 'practice' : tableMode === 'quick' ? 'quick' : 'private',
     });
   }
 }
@@ -55,7 +60,7 @@ export async function reportPracticeCommit(
   report = reportCompletions,
 ): Promise<void> {
   try {
-    for (const event of committedCompletions(before, after, 'practice')) {
+    for (const event of [...committedStarts(before, after, 'practice'), ...committedCompletions(before, after, 'practice')]) {
       // Synthetic practice players get fresh IDs on reset and retain them in
       // saves; this distinguishes new games without storing online identity.
       if (await claim(`${after.players[0]!.id}:${event.name}`)) report([event]);

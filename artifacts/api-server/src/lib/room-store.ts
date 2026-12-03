@@ -1,6 +1,6 @@
 import { db, roomsTable, quickEntriesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { committedCompletions, GameError, playerFor, type Game } from "@workspace/ludi-engine";
+import { committedStarts, committedCompletions, GameError, playerFor, type Game } from "@workspace/ludi-engine";
 import { cleanSeatLinks, commitRound, requireSeatOwner, type RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
 import type { MilestoneDelivery } from "./accomplishments";
@@ -24,7 +24,10 @@ export async function mutateRoom(code: string, identity: string, account: string
     const game = await update(record.state as Game, tx);
     if (JSON.stringify(game) === before && !forceWrite) return { game, completionEvents: [], milestoneAnnouncements: [], roundId: record.recordRoundId };
     const previous = JSON.parse(before) as Game;
-    const completionEvents = committedCompletions(previous, game, "online");
+    const completionEvents = [
+      ...committedStarts(previous, game, "online"),
+      ...committedCompletions(previous, game, "online"),
+    ];
     const roundId = await commitRound(tx, previous, game, record.recordRoundId, delivery);
     await cleanSeatLinks(tx, game);
     if (game.mode === "quick" && !playerFor(game, identity)) {

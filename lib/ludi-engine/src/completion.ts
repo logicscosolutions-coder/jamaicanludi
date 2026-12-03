@@ -2,6 +2,17 @@ import type { Game, PublicRoom } from "./index.ts";
 
 export type CompletionEvent = NonNullable<PublicRoom["completionEvents"]>[number];
 
+// A start is a real lobby -> playing commit, never an observation of a game
+// already in progress. The legacy receipt envelope also carries start events.
+export function committedStarts(before: Game, after: Game, mode: CompletionEvent["mode"]): CompletionEvent[] {
+  if (before.status !== "lobby" || after.status !== "playing"
+      || after.players.length < 2 || after.players.length > 6) return [];
+  return [{
+    name: "ludi_game_started", player_count: after.players.length, mode,
+    has_cpu: after.players.some(p => !!p.isCpu), outcome: "normal",
+  }];
+}
+
 // Pure transition detection, called only by commit owners, never by simulate(),
 // legal-move searches, publicGame(), rendering, or snapshot restoration.
 export function committedCompletions(before: Game, after: Game, mode: CompletionEvent["mode"]): CompletionEvent[] {

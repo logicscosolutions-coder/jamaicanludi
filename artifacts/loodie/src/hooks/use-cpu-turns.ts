@@ -28,7 +28,7 @@ export function useCpuTurns(code: string, room: Room | undefined) {
         const updated = await mutateAsync({ code, data: { type: 'game_tick' } });
         // Report even if the polling effect was cleaned up while awaiting the
         // response: this request, not the next poll or host, owns the receipt.
-        reportCompletions(updated.completionEvents);
+        reportCompletions(updated.completionEvents, updated.mode);
         if (!stopped && isCurrent()) {
           qc.setQueryData<Room>(getGetRoomQueryKey(code), previous => newestRoom(previous, updated));
           setError(null);

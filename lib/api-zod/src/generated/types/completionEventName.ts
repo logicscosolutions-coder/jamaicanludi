@@ -10,6 +10,7 @@ export type CompletionEventName = typeof CompletionEventName[keyof typeof Comple
 
 
 export const CompletionEventName = {
+  ludi_game_started: 'ludi_game_started',
   ludi_first_place: 'ludi_first_place',
   ludi_game_completed: 'ludi_game_completed',
 } as const;

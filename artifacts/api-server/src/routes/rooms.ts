@@ -106,6 +106,8 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
     return applyAction(state, identity, body.data);
   }, false, body.data.type === "move",
     () => req.log.warn("Optional adult activity update unavailable; game move retained"));
+  // Start/result receipts belong only to this committed mutation response.
+  // They are not room state and must never be reconstructed by GET/polling.
   res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,
     milestoneAnnouncements: body.data.type === "move" ? milestoneAnnouncements : [] }));
 });

@@ -47,6 +47,35 @@ test('missing/blocked claim storage and reporting failures do not affect the gam
   assert.equal(await claimPracticeResult('unavailable'), false);
 });
 
+test('practice starts deduplicate replay/concurrent attempts; restore/resume are not starts; reset is new', async () => {
+  const seen = new Set<string>();
+  const events: CompletionEvent[] = [];
+  const claim = async (key: string) => {
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  };
+  const report = (batch: readonly CompletionEvent[]) => { events.push(...batch); };
+  const start = () => {
+    const before = createGame('PRACTICE', 'You', 2, 'human');
+    join(before, 'Computer', 'cpu');
+    before.players[1].isCpu = true;
+    return { before, after: applyAction(structuredClone(before), 'human', { type: 'start' }) };
+  };
+  const { before, after } = start();
+  await Promise.all(Array.from({ length: 4 }, () => reportPracticeCommit(before, after, claim, report)));
+  await reportPracticeCommit(after, structuredClone(after), claim, report);
+  const paused = applyAction(structuredClone(after), 'human', { type: 'pause' });
+  const resumed = applyAction(structuredClone(paused), 'human', { type: 'resume' });
+  await reportPracticeCommit(paused, resumed, claim, report);
+  assert.equal(events.length, 1);
+  assert.deepEqual(events[0], { name: 'ludi_game_started', player_count: 2, mode: 'practice', has_cpu: true, outcome: 'normal' });
+  const reset = start();
+  await reportPracticeCommit(reset.before, reset.after, claim, report);
+  assert.equal(events.length, 2);
+  await reportPracticeCommit(reset.before, reset.after, async () => false, report);
+  assert.equal(events.length, 2);
+});
+
 test('tracker is optional, isolates sync/async failures and receives only approved dimensions', async () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
   try {
@@ -59,8 +88,12 @@ test('tracker is optional, isolates sync/async failures and receives only approv
       ...{ roomCode: 'SECRET', nameOfPlayer: 'Private' },
     }]);
     assert.deepEqual(calls, [{ name: 'ludi_game_completed', data: {
-      player_count: 4, mode: 'online', has_cpu: true, outcome: 'normal',
+      player_count: 4, mode: 'online', has_cpu: true, outcome: 'normal', table_type: 'private',
     } }]);
+    reportCompletions([{ name: 'ludi_game_started', player_count: 4, mode: 'practice', has_cpu: true, outcome: 'normal' }]);
+    reportCompletions([{ name: 'ludi_first_place', player_count: 4, mode: 'online', has_cpu: false, outcome: 'normal' }], 'quick');
+    assert.equal((calls[1] as { data: { table_type: string } }).data.table_type, 'practice');
+    assert.equal((calls[2] as { data: { table_type: string } }).data.table_type, 'quick');
     window.umami.track = () => { throw Error('tracker failed'); };
     trackEvent('ludi_game_completed');
     window.umami.track = () => Promise.reject(Error('network failed'));

@@ -689,6 +689,7 @@ export type CompletionEventName = typeof CompletionEventName[keyof typeof Comple
 
 
 export const CompletionEventName = {
+  ludi_game_started: 'ludi_game_started',
   ludi_first_place: 'ludi_first_place',
   ludi_game_completed: 'ludi_game_completed',
 } as const;
@@ -790,7 +791,7 @@ export interface Room {
   /** Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games. */
   finishOrder?: string[];
   /**
-     * Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.
+     * Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.
      * @maxItems 2
      */
   completionEvents?: CompletionEvent[];

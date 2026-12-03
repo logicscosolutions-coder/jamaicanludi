@@ -37,7 +37,7 @@ export interface Room {
   /** Player IDs in finishing order, including the last remaining player when play ends. Absent on older completed games. */
   finishOrder?: string[];
   /**
-     * Response-only receipts for new results committed by this action. Never persisted or included in GET/poll responses.
+     * Response-only receipts for game starts and new results committed by this action. Never persisted or included in GET/poll responses.
      * @maxItems 2
      */
   completionEvents?: CompletionEvent[];
