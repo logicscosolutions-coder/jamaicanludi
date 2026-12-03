@@ -9,7 +9,7 @@ import { Standings } from '@/components/room/standings';
 import { ResultHeader } from '@/components/room/result-header';
 import { errorMessage } from '@/lib/game';
 import { practiceVisualPreview } from '@/lib/game-moments';
-import { GUIDE, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
+import { GUIDE, GUIDE_LESSONS, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
 import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
 import { reportPracticeCommit } from '@/lib/analytics';
 
@@ -18,6 +18,21 @@ const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Ni
 const BOT_CORNERS = ['Trinidad', 'Ghana', 'Brazil', 'Montego Bay', 'Japan', 'Nigeria', 'Canada', 'Haiti', 'Portland'];
 const SIZES = [2, 3, 4, 5, 6] as const;
 const BOT_DELAY = 950;
+
+function LessonChooser({ onChoose }: { onChoose: (stage: GuideStage) => void }) {
+  return (
+    <details className="min-w-0" data-testid="chooser-practice-lesson">
+      <summary className="jm-ghost cursor-pointer" data-testid="button-choose-lesson">Revisit a rule</summary>
+      <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="Choose a practice lesson">
+        {GUIDE_LESSONS.map(({ stage, label }) => (
+          <button key={stage} type="button" className="jm-ghost" onClick={() => onChoose(stage)} data-testid={`button-lesson-${stage}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </details>
+  );
+}
 
 function buildGame(players: number, corner: string): Game {
   const game = createGame('PRACTICE', 'You', players, HUMAN, corner);
@@ -175,13 +190,13 @@ export default function DemoPage() {
     gameRef.current = paused; setGame(paused); navigate('/');
   };
 
-  const startGuide = () => {
+  const startGuide = (stage: GuideStage = 'roll') => {
     if (!guideRef.current && !choice && !persist(gameRef.current)) return;
-    const next = guidePosition(buildGame(4, ''), 'roll');
+    const next = guidePosition(buildGame(4, ''), stage);
     gameRef.current = next;
-    guideRef.current = 'roll';
+    guideRef.current = stage;
     setSize(4);
-    setGuide('roll');
+    setGuide(stage);
     setGame(next);
     setError(null);
     setChoice(false);
@@ -222,7 +237,8 @@ export default function DemoPage() {
           <div className="flex flex-wrap gap-2">
             {readPractice().kind === 'saved' && <button className="jm-ghost" onClick={continuePractice} data-testid="button-continue-practice">Continue saved practice</button>}
             <button className="jm-ghost" onClick={() => restart(4)} data-testid="button-new-practice">Start over / replace save</button>
-            <button className="jm-ghost" onClick={startGuide}>Learn without changing saved practice</button>
+            <button className="jm-ghost" onClick={() => startGuide()}>Learn without changing saved practice</button>
+            <LessonChooser onChoose={startGuide} />
             {boot.saved.kind === 'error' && <button className="jm-ghost" onClick={() => {
               const temporary = buildGame(4, ''); gameRef.current = temporary; guideRef.current = null;
               setGame(temporary); setGuide(null); setSize(4); setChoice(false);
@@ -237,7 +253,10 @@ export default function DemoPage() {
           <p>
             <strong>{guide ? 'Guided practice.' : 'Solo practice.'}</strong> {guide ? 'Fixed dice and example positions. Your ordinary save stays separate; lessons are not saved.' : 'Random dice and computers. Moves are saved only on this browser, not in the cloud. Returning waits paused for Resume.'} Leaving the tab pauses practice until you tap Resume.
           </p>
-          {!guide && <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-start-guide">New to Ludi? Learn to play</button>}
+          {!guide && <>
+            <button type="button" className="jm-ghost" onClick={() => startGuide()} data-testid="button-start-guide">New to Ludi? Learn to play</button>
+            <LessonChooser onChoose={startGuide} />
+          </>}
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
               <button key={n} type="button" disabled={!!guide} aria-pressed={size === n} onClick={() => { if (n !== size) restart(n); }} data-testid={`button-demo-size-${n}`}>
@@ -273,7 +292,8 @@ export default function DemoPage() {
               <div className="flex flex-wrap gap-3 mt-2">
                 {lesson.next && <button type="button" className="jm-ghost" onClick={nextLesson} data-testid="button-guide-next">Next lesson</button>}
                 <button type="button" className="jm-ghost" onClick={continuePractice} data-testid="button-skip-guide">Return to saved practice</button>
-                <button type="button" className="jm-ghost" onClick={startGuide} data-testid="button-restart-guide">Restart guide</button>
+                <button type="button" className="jm-ghost" onClick={() => startGuide()} data-testid="button-restart-guide">Restart guide</button>
+                <LessonChooser key={guide} onChoose={startGuide} />
               </div>
             </div>
           ) : undefined}

@@ -3,6 +3,13 @@ import { applyAction, event, publicGame, type Game } from '@workspace/ludi-engin
 export type GuideStage = 'roll' | 'enter' | 'second' | 'entry-done' | 'capture' | 'capture-done' | 'block' | 'block-done' | 'unlock' | 'unlock-done' | 'home' | 'complete';
 type Action = { type: string; piece?: number; dice?: number[]; cornerName?: string };
 
+// Only self-contained positions belong here; "home" needs the preceding move.
+export const GUIDE_LESSONS = [
+  { stage: 'capture', label: 'Captures' },
+  { stage: 'block', label: 'Blocks' },
+  { stage: 'unlock', label: 'Home lane & Heaven' },
+] as const satisfies ReadonlyArray<{ stage: GuideStage; label: string }>;
+
 export const GUIDE: Record<GuideStage, { step: number; title: string; text: string; next?: GuideStage }> = {
   roll: { step: 1, title: 'Roll a six to leave base', text: 'Tap Roll. This guided game uses fixed dice so you can learn each rule. Ordinary practice uses random dice.' },
   enter: { step: 1, title: 'Bring a piece onto the board', text: 'A six brings a piece out onto your dotted birth square, one square along the track from the corner, and earns another turn. Tap glowing piece 1, then its gold destination marked 6.' },
