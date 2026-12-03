@@ -13,4 +13,9 @@ export interface PlayerRecord {
   summary: RecordSummary;
   achievements: RecordAchievement[];
   recentResults: PersonalResult[];
+  /**
+     * Opaque cursor for older results; null at the end. Totals and achievements always cover the whole account.
+     * @nullable
+     */
+  nextCursor?: string | null;
 }

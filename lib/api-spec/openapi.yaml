@@ -375,6 +375,11 @@ paths:
     get:
       operationId: getMyRecord
       summary: Private verified online results for the current account
+      parameters:
+        - name: cursor
+          in: query
+          description: Opaque cursor from this account's previous page. Ordering uses immutable round start time and ID.
+          schema: { type: string, minLength: 1, maxLength: 512 }
       responses:
         "200":
           description: Account record
@@ -383,6 +388,8 @@ paths:
               schema: { $ref: "#/components/schemas/PlayerRecord" }
         "401":
           description: Sign in required
+        "400":
+          description: Invalid cursor or unsupported query parameter
   /rooms/{code}/account:
     post:
       operationId: linkRoomAccount
@@ -866,6 +873,7 @@ components:
         summary: { $ref: "#/components/schemas/RecordSummary" }
         achievements: { type: array, items: { $ref: "#/components/schemas/RecordAchievement" } }
         recentResults: { type: array, items: { $ref: "#/components/schemas/PersonalResult" } }
+        nextCursor: { type: ["string", "null"], description: Opaque cursor for older results; null at the end. Totals and achievements always cover the whole account. }
     PlayerInput:
       type: object
       required: [name]

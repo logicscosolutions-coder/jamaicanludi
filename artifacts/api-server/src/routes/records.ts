@@ -6,6 +6,7 @@ import {
   GetMyAccomplishmentsResponse, GetMyAccomplishmentRoomsResponse,
   GetRoomAccomplishmentsParams, GetRoomAccomplishmentsResponse,
   SetRoomAccomplishmentSharingBody, SetRoomAccomplishmentSharingResponse,
+  GetMyRecordQueryParams, GetMyRecordResponse,
 } from "@workspace/api-zod";
 import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing, revokeAllSharing } from "../lib/accomplishment-sharing";
 import { isAppRequest } from "../lib/mobile-guest";
@@ -61,6 +62,8 @@ router.get("/me/record", async (req, res): Promise<void> => {
   res.vary("Cookie");
   const account = getAuth(req).userId;
   if (!account) { res.status(401).json({ error: "Sign in to see your private player record." }); return; }
-  res.json(await myRecord(account));
+  const query = GetMyRecordQueryParams.strict().safeParse(req.query);
+  if (!query.success) { res.status(400).json({ error: "Send only a valid results cursor." }); return; }
+  res.json(GetMyRecordResponse.parse(await myRecord(account, query.data.cursor)));
 });
 export default router;

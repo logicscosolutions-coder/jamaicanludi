@@ -791,6 +791,14 @@ export const GetFeedbackInboxResponse = zod.object({
 /**
  * @summary Private verified online results for the current account
  */
+export const getMyRecordQueryCursorMax = 512;
+
+
+
+export const GetMyRecordQueryParams = zod.object({
+  "cursor": zod.coerce.string().min(1).max(getMyRecordQueryCursorMax).optional().describe('Opaque cursor from this account\'s previous page. Ordering uses immutable round start time and ID.')
+})
+
 export const GetMyRecordResponse = zod.object({
   "summary": zod.object({
   "matchesPlayed": zod.int(),
@@ -820,7 +828,8 @@ export const GetMyRecordResponse = zod.object({
   "finishKind": zod.enum(['home', 'forfeit-win', 'last', 'forfeited', 'unfinished']),
   "displayName": zod.string(),
   "color": zod.string()
-}))
+})),
+  "nextCursor": zod.string().nullish().describe('Opaque cursor for older results; null at the end. Totals and achievements always cover the whole account.')
 })
 
 

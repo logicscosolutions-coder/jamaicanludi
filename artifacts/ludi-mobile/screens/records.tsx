@@ -7,7 +7,7 @@ import { errorText } from "@/lib/device";
 
 export default function RecordsScreen() {
   const {userId,isSignedIn,isLoaded}=useAuth(),router=useRouter();
-  const record=useGetMyRecord({query:{queryKey:[...getGetMyRecordQueryKey(),userId??null],enabled:!!userId,staleTime:0,gcTime:0,retry:1}});
+  const record=useGetMyRecord(undefined,{query:{queryKey:[...getGetMyRecordQueryKey(),userId??null],enabled:!!userId,staleTime:0,gcTime:0,retry:1}});
   return <Page title="Your Ludi record" onRefresh={()=>void record.refetch()} refreshing={record.isFetching}>
     <Button title="Milestones, streaks and daily goals" icon="ribbon-outline" secondary testID="open-accomplishments" onPress={()=>router.push("/accomplishments")}/>
     {!isLoaded?<Notice>Checking your account. Guest play is always available.</Notice>:!isSignedIn?<Card><Copy large>Keep your story across phones</Copy>

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:record-history": "node ./scripts/test-record-history.mjs",
     "test:completion": "node ./scripts/test-completion.mjs",
     "test:room-colours": "node ./scripts/test-room-colours.mjs",
     "test:room-colours:types": "tsc -p tsconfig.room-colours.json --noEmit",

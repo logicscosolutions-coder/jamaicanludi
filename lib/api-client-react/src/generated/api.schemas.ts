@@ -514,6 +514,11 @@ export interface PlayerRecord {
   summary: RecordSummary;
   achievements: RecordAchievement[];
   recentResults: PersonalResult[];
+  /**
+     * Opaque cursor for older results; null at the end. Totals and achievements always cover the whole account.
+     * @nullable
+     */
+  nextCursor?: string | null;
 }
 
 /**
@@ -1048,5 +1053,14 @@ offset?: number;
 
 export type GetFeedbackInboxParams = {
 before?: string;
+};
+
+export type GetMyRecordParams = {
+/**
+ * Opaque cursor from this account's previous page. Ordering uses immutable round start time and ID.
+ * @minLength 1
+ * @maxLength 512
+ */
+cursor?: string;
 };
 

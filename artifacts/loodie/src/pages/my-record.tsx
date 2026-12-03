@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowLeft, Award, Bot, Lock, RefreshCw, Users } from 'lucide-react';
-import { getGetMyRecordQueryKey, useGetMyRecord, type PersonalResult, type PlayerRecord } from '@workspace/api-client-react';
+import { type PersonalResult, type PlayerRecord } from '@workspace/api-client-react';
+import { useRecordHistory } from '@/hooks/use-record-history';
 import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
@@ -30,14 +31,19 @@ export default function MyRecordPage() {
 }
 
 function RecordBody({ userId }: { userId: string }) {
-  const q = useGetMyRecord({ query: { queryKey: [...getGetMyRecordQueryKey(), userId], retry: 1, refetchInterval: 10000 } });
+  const q = useRecordHistory(userId);
   if (q.isLoading) return <RecordSkeleton />;
-  if (q.isError || !q.data) {
+  if (errorStatus(q.error) === 401 || !q.record) {
     const s = errorStatus(q.error);
     if (s === 401) return <Panel testid="state-record-signed-out" title="Your session ended." body="Sign in again to load your record." link={{ href: signInHref(), label: 'Sign in' }} />;
     return <Panel testid="state-record-error" title="The ledger would not open." body={errorMessage(q.error)} retry={() => q.refetch()} />;
   }
-  return <Record record={q.data} />;
+  return <Record record={q.record} history={{
+    hasMore: q.hasNextPage, loading: q.isFetchingNextPage, busy: q.isFetching,
+    error: q.isError ? errorMessage(q.error) : null,
+    load: () => { void q.fetchNextPage({ cancelRefetch: false }); },
+    retry: () => { void (q.isFetchNextPageError ? q.fetchNextPage({ cancelRefetch: false }) : q.refetch()); },
+  }} />;
 }
 
 const tiles: { key: keyof PlayerRecord['summary']; label: string; note: string }[] = [
@@ -49,7 +55,9 @@ const tiles: { key: keyof PlayerRecord['summary']; label: string; note: string }
   { key: 'unfinishedMatches', label: 'Unfinished', note: 'No personal finish yet' },
 ];
 
-function Record({ record }: { record: PlayerRecord }) {
+type HistoryControls = { hasMore: boolean; loading: boolean; busy: boolean; error: string | null; load: () => void; retry: () => void };
+
+function Record({ record, history }: { record: PlayerRecord; history: HistoryControls }) {
   const [tab, setTab] = useState<'human' | 'cpu'>('human');
   const split = useMemo(() => ({
     human: record.recentResults.filter(r => !r.hasCpu),
@@ -97,8 +105,8 @@ function Record({ record }: { record: PlayerRecord }) {
 
       <section className="ac-section">
         <div className="ac-section-head">
-          <h2>Recent rounds</h2>
-          <span className="ac-mono">Latest {record.recentResults.length} of up to 30 · totals above include all</span>
+          <h2>Round history</h2>
+          <span className="ac-mono">{record.recentResults.length} results loaded · totals and badges include all rounds</span>
         </div>
         <div className="ac-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'human'} onClick={() => setTab('human')} data-testid="tab-results-human"><Users size={15} aria-hidden="true" /> Friends only <em>{split.human.length}</em></button>
@@ -115,6 +123,17 @@ function Record({ record }: { record: PlayerRecord }) {
             {list.map(r => <ResultRow key={r.roundId} r={r} />)}
           </ol>
         )}
+        {history.error && <div className="ac-empty-card" role="alert" data-testid="state-results-error">
+          <strong>Results could not be updated.</strong>
+          <span>{history.error} Your loaded results are still here.</span>
+          <button type="button" className="ac-rs-btn" disabled={history.busy} onClick={history.retry} data-testid="button-results-retry">Try again</button>
+        </div>}
+        {history.hasMore ? <div className="ac-panel-actions" style={{ marginTop: 16 }}>
+          <button type="button" className="ac-rs-btn" disabled={history.busy} aria-busy={history.loading} onClick={history.load} data-testid="button-load-older-results">
+            {history.loading ? 'Loading older results…' : 'Load older results'}
+          </button>
+          <span className="ac-mono" role="status">Loads older rounds for both table types.</span>
+        </div> : <p className="ac-mono" role="status" data-testid="state-results-end">{record.recentResults.length ? 'You’ve reached your oldest result.' : 'No older results yet.'}</p>}
       </section>
     </div>
   );

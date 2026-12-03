@@ -47,6 +47,7 @@ export * from './getAdminAnalyticsDays';
 export * from './getAdminAnalyticsParams';
 export * from './getFeedbackInboxParams';
 export * from './getLeaderboardParams';
+export * from './getMyRecordParams';
 export * from './getQuickModerationAccess200';
 export * from './getQuickReports200';
 export * from './healthStatus';

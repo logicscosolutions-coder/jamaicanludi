@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:record-history": "node --test ../../scripts/tests/record-history.test.cjs",
     "test:moments": "node --test ../../scripts/tests/moment-feedback.test.cjs",
     "test:result-sharing": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/loodie/src/lib/result-sharing.test.ts ../artifacts/loodie/src/lib/results.test.ts && node ../../scripts/tests/result-share-dialog.test.cjs",
     "test:completion": "playwright test --config playwright.completion.config.ts",

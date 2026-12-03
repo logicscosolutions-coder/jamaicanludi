@@ -5,6 +5,7 @@ import { GameError, playerFor, publicGame, type Game } from "@workspace/ludi-eng
 import { GetRoomResponse, GetMyRecordResponse } from "@workspace/api-zod";
 import { achievementProgress, personalOutcomes, seatAccessAllowed } from "./record-model";
 import { commitAccomplishments, type MilestoneDelivery } from "./accomplishments";
+import { decodeRecordCursor, encodeRecordCursor } from "./record-cursor";
 
 export type RecordTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -97,11 +98,17 @@ export async function roomView(game: Game, identity: string, account: string | n
   return GetRoomResponse.parse({ ...publicGame(game, allowed ? identity : ""), recordingStatus });
 }
 
-export async function myRecord(account: string) {
-  return db.transaction(tx => readRecord(tx, account), { isolationLevel: "repeatable read", accessMode: "read only" });
+export async function myRecord(account: string, cursor?: string) {
+  const anchor = decodeRecordCursor(cursor);
+  return db.transaction(tx => readRecord(tx, account, anchor), { isolationLevel: "repeatable read", accessMode: "read only" });
 }
 
-async function readRecord(tx: RecordTx, account: string) {
+async function readRecord(tx: RecordTx, account: string, anchor: string | null) {
+  if (anchor) {
+    const [owned] = await tx.select({ id: results.roundId }).from(results)
+      .where(and(eq(results.userId, account), eq(results.roundId, anchor))).limit(1);
+    if (!owned) throw new GameError("This results cursor is no longer valid. Reload My Record to start again.", 400);
+  }
   const [summary] = await tx.select({
     matchesPlayed: sql<number>`count(*)::int`,
     normalWins: sql<number>`count(*) filter (where ${results.finishKind} = 'home' and ${results.place} = 1)::int`,
@@ -117,7 +124,12 @@ async function readRecord(tx: RecordTx, account: string) {
     tableFinished: rounds.finished, place: results.place, finishKind: results.finishKind,
     displayName: results.displayName, color: results.color,
   }).from(results).innerJoin(rounds, eq(rounds.id, results.roundId))
-    .where(eq(results.userId, account)).orderBy(desc(rounds.startedAt), desc(rounds.id)).limit(30);
+    // Keep timestamp precision in PostgreSQL, not a millisecond JS Date.
+    // Finishing a live round never moves its immutable (startedAt, id) position.
+    .where(and(eq(results.userId, account), anchor
+      ? sql`(${rounds.startedAt}, ${rounds.id}) < (select ${rounds.startedAt}, ${rounds.id} from ${rounds} where ${rounds.id} = ${anchor})`
+      : undefined)).orderBy(desc(rounds.startedAt), desc(rounds.id)).limit(31);
+  const page = recent.slice(0, 30);
   const finishDates = await tx.select({ at: results.securedAt }).from(results)
     .where(and(eq(results.userId, account), eq(results.finishKind, "home")))
     .orderBy(asc(results.securedAt), asc(results.roundId)).limit(10);
@@ -128,6 +140,7 @@ async function readRecord(tx: RecordTx, account: string) {
   const wins = winDates.flatMap(r => r.at ? [r.at] : []);
   return GetMyRecordResponse.parse({
     summary, achievements: achievementProgress(summary.normalWins, summary.completedFinishes, wins, allDates),
-    recentResults: recent.map(r => ({ ...r, startedAt: r.startedAt.toISOString(), securedAt: r.securedAt?.toISOString() ?? null })),
+    recentResults: page.map(r => ({ ...r, startedAt: r.startedAt.toISOString(), securedAt: r.securedAt?.toISOString() ?? null })),
+    nextCursor: recent.length > 30 ? encodeRecordCursor(page[page.length - 1].roundId) : null,
   });
 }

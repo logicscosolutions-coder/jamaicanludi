@@ -42,6 +42,7 @@ import type {
   GetAdminAnalyticsParams,
   GetFeedbackInboxParams,
   GetLeaderboardParams,
+  GetMyRecordParams,
   GetQuickModerationAccess200,
   GetQuickReports200,
   HealthStatus,
@@ -3353,20 +3354,27 @@ export function useGetFeedbackInbox<TData = Awaited<ReturnType<typeof getFeedbac
 
 
 
-export const getGetMyRecordUrl = () => {
+export const getGetMyRecordUrl = (params?: GetMyRecordParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/me/record`
+  return stringifiedParams.length > 0 ? `/api/me/record?${stringifiedParams}` : `/api/me/record`
 }
 
 /**
  * @summary Private verified online results for the current account
  */
-export const getMyRecord = async ( options?: Parameters<typeof customFetch>[1]): Promise<PlayerRecord> => {
+export const getMyRecord = async (params?: GetMyRecordParams, options?: Parameters<typeof customFetch>[1]): Promise<PlayerRecord> => {
 
-  return customFetch<PlayerRecord>(getGetMyRecordUrl(),
+  return customFetch<PlayerRecord>(getGetMyRecordUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3379,23 +3387,23 @@ export const getMyRecord = async ( options?: Parameters<typeof customFetch>[1]):
 
 
 
-export const getGetMyRecordQueryKey = () => {
+export const getGetMyRecordQueryKey = (params?: GetMyRecordParams,) => {
     return [
-    `/api/me/record`
+    `/api/me/record`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetMyRecordQueryOptions = <TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetMyRecordQueryOptions = <TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(params?: GetMyRecordParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetMyRecordQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetMyRecordQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRecord>>> = ({ signal }) => getMyRecord({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyRecord>>> = ({ signal }) => getMyRecord(params, { signal, ...requestOptions });
 
 
 
@@ -3409,7 +3417,7 @@ export type GetMyRecordQueryError = ErrorType<void>
 
 
 export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
+ params: undefined |  GetMyRecordParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyRecord>>,
           TError,
@@ -3419,7 +3427,7 @@ export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, 
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
+ params?: GetMyRecordParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getMyRecord>>,
           TError,
@@ -3429,7 +3437,7 @@ export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetMyRecordParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -3437,11 +3445,11 @@ export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, 
  */
 
 export function useGetMyRecord<TData = Awaited<ReturnType<typeof getMyRecord>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetMyRecordParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyRecord>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetMyRecordQueryOptions(options)
+  const queryOptions = getGetMyRecordQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
