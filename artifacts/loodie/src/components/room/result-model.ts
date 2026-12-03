@@ -13,6 +13,36 @@ export const FINISH_LABEL: Record<FinishKind, string> = {
   placed: 'Placed', forfeited: 'Forfeited', unplaced: 'Unplaced',
 };
 
+/** The export boundary deliberately has no room, account or player identifiers. */
+export interface ShareResultRow {
+  name: string;
+  fill: string;
+  colorLabel: string;
+  place: number | null;
+  outcome: string;
+}
+
+export function canShareResult(room: Room): boolean {
+  if (room.status !== 'finished' || !room.meId || ['PRACTICE', 'PREVIEW'].includes(room.code)) return false;
+  if (!room.players.some(p => p.id === room.meId && !p.isCpu)) return false;
+  // Older snapshots without finishOrder can still be viewed, but not exported
+  // as a newly verified result using the winnerId compatibility fallback.
+  if (!Array.isArray(room.finishOrder) || new Set(room.finishOrder).size !== room.finishOrder.length) return false;
+  const count = new Set([...room.players.map(p => p.id), ...room.finishOrder]).size;
+  return count >= 2 && count <= 10;
+}
+
+export function shareResultRows(room: Room, includedNames: ReadonlySet<string>): ShareResultRow[] {
+  if (!canShareResult(room)) throw new Error('Only participants can share completed online results.');
+  return resultModel(room).rows.map((r, i) => ({
+    name: includedNames.has(r.id) ? r.name : `Player ${i + 1}`,
+    fill: r.departed ? '#d6d3ca' : r.fill,
+    colorLabel: r.departed ? 'Colour unavailable' : r.colorLabel,
+    place: r.place,
+    outcome: FINISH_LABEL[r.kind],
+  }));
+}
+
 /** finishOrder is the only authority for order; piece count only describes HOW a place was taken. */
 export function resultModel(room: Room) {
   const order = room.finishOrder ?? (room.status === 'finished' && room.winnerId ? [room.winnerId] : []);

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test:moments": "node --test ../../scripts/tests/moment-feedback.test.cjs",
+    "test:result-sharing": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/loodie/src/lib/result-sharing.test.ts ../artifacts/loodie/src/lib/results.test.ts && node ../../scripts/tests/result-share-dialog.test.cjs",
     "test:completion": "playwright test --config playwright.completion.config.ts",
     "test:guide:ui": "playwright test --config playwright.guide.config.ts",
     "test:practice": "tsx --test src/lib/saved-games.test.ts",
