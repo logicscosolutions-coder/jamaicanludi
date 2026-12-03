@@ -378,3 +378,45 @@ mtime_ms = 1796301239040
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/5606aa2a-9a63-4c83-a643-483109fdbaf2/239ac57a-170e-4edc-989f-b678f67047f6"
 storage_version_token = "1796301412219003"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Zv8b3eCTo77jaSskAV5ub"
+uri = "file://docs/game-center/challenges/artwork/back-to-base-challenge-3840x2160.png"
+type = "image"
+title = "Back to Base — 3840 × 2160"
+description = "Full-size opaque RGB PNG, approximately 96 ppi. Proposed challenge artwork only; Apple challenge gameplay is not enabled."
+logical_id = "d19efba1-1613-4240-9e1a-f1210fd0438a"
+content_hash = "sha256:a788c642e535bb8121713d100cbc80485848b29d414b7978943485e54bfc309d"
+size = 555296
+mtime_ms = 1796307776615
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/d19efba1-1613-4240-9e1a-f1210fd0438a/090a7d1a-4703-4ed3-8a4d-84465b28a486"
+storage_version_token = "1796308011944445"
+content_type = "image/png"
+
+[[outputs]]
+id = "3scuvKpGGpbz4T9-JDLLI"
+uri = "file://docs/game-center/challenges/artwork/first-to-heaven-challenge-3840x2160.png"
+type = "image"
+title = "First to Heaven — 3840 × 2160"
+description = "Full-size opaque RGB PNG, approximately 96 ppi. Proposed challenge artwork only; Apple challenge gameplay is not enabled."
+logical_id = "a0db139b-ec19-4419-a517-6fc040dfa04b"
+content_hash = "sha256:03ae5f2a8c6792324e96b1df790abe81c6049af28172e58341e066c41994a70e"
+size = 533533
+mtime_ms = 1796307778791
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a0db139b-ec19-4419-a517-6fc040dfa04b/08bf3385-9d2a-4e33-9fe2-7f239d249bad"
+storage_version_token = "1796308012530630"
+content_type = "image/png"
+
+[[outputs]]
+id = "2Vu5vn_xKyrQeobuZL4jb"
+uri = "file://generated-artifacts/jamaican-ludi-apple-challenge-assets.zip"
+type = "unspecified"
+title = "Both Apple challenge assets and draft setup"
+description = "The two full-size PNGs, two editable SVGs, proposed English settings and release-gate notes. Identifiers are unconfirmed; nothing was registered or submitted."
+logical_id = "ccb0e499-2fdf-49b2-a9e7-4f13332554eb"
+content_hash = "sha256:2791af1fa2c74c9a5c50fb72ee9443e901534299d3395362a25fd9e6df4d0ffc"
+size = 1058334
+mtime_ms = 1796307961062
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ccb0e499-2fdf-49b2-a9e7-4f13332554eb/d3200631-38c9-4c9e-b3ab-93bcc9c7982a"
+storage_version_token = "1796308013040937"
+content_type = "application/octet-stream"

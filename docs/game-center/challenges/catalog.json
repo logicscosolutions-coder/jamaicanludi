@@ -1,0 +1,86 @@
+{
+  "status": "PREPARATION_ONLY_NOT_IMPLEMENTED_OR_REGISTERED",
+  "permanentSettingsApproved": false,
+  "existingAppleRecordsChecked": false,
+  "locale": "en-US",
+  "bundleIdentifier": "com.logicsco.jamaicanludi",
+  "imageSpecification": {
+    "width": 3840,
+    "height": 2160,
+    "color": "8-bit RGB / sRGB",
+    "alpha": false,
+    "minimumPpi": 72,
+    "exportPpi": 96
+  },
+  "proposedFixedFormat": {
+    "signedInHumans": 1,
+    "computers": 3,
+    "computerDifficulty": "standard",
+    "humanSeatIndex": 0,
+    "turnTimer": "untimed",
+    "rules": "Unchanged authoritative Jamaican Ludi rules. Everyone starts in base; normal clockwise opening-six rules apply.",
+    "status": "PROPOSAL_NOT_ENFORCED_BY_APP"
+  },
+  "recommendedParticipantChoices": {
+    "attempts": 3,
+    "durationDays": 1,
+    "note": "A friendly recommendation only, not forced app settings or an aggregate-of-three score."
+  },
+  "challenges": [
+    {
+      "key": "back-to-base",
+      "referenceName": "Back to Base Challenge",
+      "englishDisplayName": "Back to Base Challenge",
+      "proposedChallengeId": "com.logicsco.jamaicanludi.challenge.backtobase",
+      "repeatable": true,
+      "englishDescription": "Send the most opponents' pieces back to base in one completed four-player CPU game. Highest single-game Kills count wins.",
+      "leaderboard": {
+        "referenceName": "Match Kills",
+        "englishDisplayName": "Match Kills",
+        "proposedId": "com.logicsco.jamaicanludi.leaderboard.matchkills",
+        "type": "classic",
+        "scoreFormat": "integer",
+        "scoreUnitSingular": "Kill",
+        "scoreUnitPlural": "Kills",
+        "sortOrder": "high-to-low",
+        "submissionType": "best-score",
+        "scoreSourceProposal": "Committed human Kills in one explicit server-verified attempt, frozen at the human's normal four-piece home finish; any earned home finishing place qualifies. Other seats continue normal rankings."
+      },
+      "artwork": "back-to-base-challenge-3840x2160.png",
+      "artTitleLines": ["BACK TO", "BASE"],
+      "artMetric": "MOST KILLS WINS",
+      "artCopyLines": ["Send rivals back to base.", "One completed game. Your best score."]
+    },
+    {
+      "key": "first-to-heaven",
+      "referenceName": "First to Heaven",
+      "englishDisplayName": "First to Heaven",
+      "proposedChallengeId": "com.logicsco.jamaicanludi.challenge.firsttoheaven",
+      "repeatable": true,
+      "englishDescription": "Bring all four pieces to Heaven first against three CPUs using the fewest human turns. Lowest successful turn count wins.",
+      "leaderboard": {
+        "referenceName": "Turns to Win",
+        "englishDisplayName": "Turns to Win",
+        "proposedId": "com.logicsco.jamaicanludi.leaderboard.turnstowin",
+        "type": "classic",
+        "scoreFormat": "integer",
+        "scoreUnitSingular": "Turn",
+        "scoreUnitPlural": "Turns",
+        "sortOrder": "low-to-high",
+        "submissionType": "best-score",
+        "scoreSourceProposal": "Engine-created human turns from round start through a normal first-place four-piece home finish, including bonus, no-move and expired turns. Two die moves within one turn count once. Unsuccessful attempts must never submit zero."
+      },
+      "artwork": "first-to-heaven-challenge-3840x2160.png",
+      "artTitleLines": ["FIRST TO", "HEAVEN"],
+      "artMetric": "FEWEST TURNS TO WIN",
+      "artCopyLines": ["Bring all four pieces home first.", "Every human turn counts."]
+    }
+  ],
+  "releaseBlockers": [
+    "Supported native GameKit build path and approved, server-verified Apple identity association are not implemented.",
+    "Apple failure, abandonment and attempt-consumption semantics have not been verified for either challenge.",
+    "No authoritative challenge attempt lifecycle, counters, score delivery or challenge launch/return handling is implemented.",
+    "Existing App Store Connect entries and permanent identifiers must be checked and confirmed with authorized access.",
+    "A supported signed iOS build, sandbox/device verification and Apple review are required before release."
+  ]
+}

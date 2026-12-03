@@ -15,3 +15,15 @@ are not functional Game Center support. Never replace native authentication and
 trusted submissions with a web link, and do not describe the in-game public alias
 as an Apple-controlled identity. Keep native Apple syncing explicitly deferred
 until its supported build path and identity verification are established.
+
+For the two Apple friend challenges, the owner explicitly chose “Prepare
+challenge assets only”: two required-size images and draft setup details, with
+challenge play disabled.
+
+**Why:** The owner approved preparation rather than implementation while the
+native Apple prerequisite remains unavailable.
+
+**How to apply:** Do not interpret delivery of these images or their metadata
+as authorization to implement or enable challenge gameplay, register permanent
+Apple identifiers, or submit a build. A later implementation request is a
+separate scope decision.
