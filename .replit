@@ -40,6 +40,10 @@ args = "milestone-lifecycle"
 task = "workflow.run"
 args = "completion-analytics"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "room-colours"
+
 [[workflows.workflow]]
 name = "rendered-colours"
 author = "agent"
@@ -102,6 +106,17 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "pnpm --filter @workspace/loodie test:rendered:types && pnpm --filter @workspace/api-server typecheck && PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=\"$(command -v chromium || true)\" pnpm --filter @workspace/loodie test:completion --workers=2 && pnpm --filter @workspace/api-server test:completion"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "room-colours"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/api-server test:room-colours:types && pnpm --filter @workspace/api-server test:room-colours"
 
 [workflows.workflow.metadata]
 isValidation = true

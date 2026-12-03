@@ -47,7 +47,9 @@ test('same-origin tabs claim each milestone once, retain claims on reload, and c
   for (const transition of [round.first, round.final]) await race(context, pages, transition);
   const expected = [
     { name: 'ludi_first_place', data: { player_count: 3, mode: 'practice', has_cpu: true, outcome: 'normal', table_type: 'practice' } },
+    { name: 'ludi_first_place', data: { player_count: 3, mode: 'practice', table_type: 'practice', has_cpu: true, outcome: 'normal' } },
     { name: 'ludi_game_completed', data: { player_count: 3, mode: 'practice', has_cpu: true, outcome: 'normal', table_type: 'practice' } },
+    { name: 'ludi_game_completed', data: { player_count: 3, mode: 'practice', table_type: 'practice', has_cpu: true, outcome: 'normal' } },
   ];
   const all = (await Promise.all(pages.map(attempts))).flat();
   expect(all.sort((a, b) => a.name.localeCompare(b.name))).toEqual(expected);

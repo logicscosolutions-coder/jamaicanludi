@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": ".room-colours.tsbuildinfo"
+  },
+  "include": ["tests/room-colours.test.ts"]
+}
