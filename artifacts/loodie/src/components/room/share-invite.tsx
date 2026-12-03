@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Share2 } from 'lucide-react';
-import { inviteUrl, shareInvite } from '@/lib/share-invite';
+import { inviteUrl, shareInvite, copyInvite } from '@/lib/share-invite';
 
 export function ShareInvite({ code, started = false }: { code: string; started?: boolean }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const url = inviteUrl(code);
   const copy = async (text: string, label: string) => {
-    try { await navigator.clipboard.writeText(text); setMessage(`${label} copied.`); }
-    catch { setMessage(`Could not copy automatically. Select the ${label.toLowerCase()} below and copy it manually.`); }
+    const copied = await copyInvite(text, label === 'Invite link' ? 'link' : 'code');
+    setMessage(copied ? `${label} copied.` : `Could not copy automatically. Select the ${label.toLowerCase()} below and copy it manually.`);
   };
   return <div className="rounded-xl border border-[#bdccbb] bg-[#fffdf5] p-3 text-[#163b30]" data-testid="panel-share-invite">
     <div className="flex flex-wrap gap-2">

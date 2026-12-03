@@ -10,6 +10,7 @@ import { COLORS } from '@workspace/ludi-engine';
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
 import { useRoomVisit } from '@/hooks/use-room-visit';
+import { joinFailureOutcome, reportInvitationEvent } from '@/lib/invitation-analytics';
 
 export function JoinForm({ room }: { room: Room }) {
   const qc = useQueryClient();
@@ -32,7 +33,9 @@ export function JoinForm({ room }: { room: Room }) {
       const r = await join.mutateAsync({ code: room.code, data: { name: n, cornerName: corner.trim() || undefined,
         preferredColor: COLORS.find(color => color === preference.color) } });
       if (isCurrent()) qc.setQueryData(getGetRoomQueryKey(room.code), r);
+      reportInvitationEvent('ludi_invite_join', r.meId && r.players.some(p => p.id === r.meId) ? 'success' : 'unverified');
     } catch (err) {
+      reportInvitationEvent('ludi_invite_join', joinFailureOutcome(err));
       setError(errorMessage(err), isCurrent);
     }
   }

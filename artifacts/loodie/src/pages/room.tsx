@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, Redirect, useLocation, useParams } from 'wouter';
+import { Link, Redirect, useLocation, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home as HomeIcon, RefreshCw } from 'lucide-react';
 import { getGetRoomQueryKey, useGetRoom, useRoomAction, getGetMySettingsQueryKey, useGetMySettings, type ActionInput, type Room } from '@workspace/api-client-react';
@@ -14,6 +14,8 @@ import { newestRoom } from '@/lib/room-time';
 import { rememberRoom, forgetRoom } from '@/lib/saved-games';
 import { ReturnControls } from '@/components/room/return-controls';
 import { reportCompletions } from '@/lib/analytics';
+import { reportInvitationEvent } from '@/lib/invitation-analytics';
+import { useInvitationVisit } from '@/hooks/use-invitation-visit';
 import { FixedGameColorPreference } from '@/components/color-preference';
 import { RecordingStatus } from '@/components/room/recording-status';
 import { OpenMobileRoom } from '@/components/open-mobile-room';
@@ -56,6 +58,9 @@ export default function RoomPage() {
   const mutateRef = action.mutateAsync;
   const room = roomQ.data;
   const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId);
+  const search = useSearch();
+  const continuing = new URLSearchParams(search).get('continue') === '1';
+  useInvitationVisit(code, continuing, roomQ);
   useEffect(() => {
     if (!joined || room?.mode === 'quick' || /^Q[0-9A-F]{16}$/.test(code)) return; // public tables are never private shortcuts
     try { rememberRoom(code); setStorageError(null); }
@@ -104,8 +109,8 @@ export default function RoomPage() {
   };
 
   const returnHome = () => {
-    try { rememberRoom(code); setStorageError(null); navigate('/'); }
-    catch { setStorageError(`Could not save the shortcut for ${code}. Your online seat and game remain on the server. Keep the code, then use Home if you want to return without a shortcut.`); }
+    try { rememberRoom(code); setStorageError(null); reportInvitationEvent('ludi_online_save_return', 'success'); navigate('/'); }
+    catch { reportInvitationEvent('ludi_online_save_return', 'storage_failure'); setStorageError(`Could not save the shortcut for ${code}. Your online seat and game remain on the server. Keep the code, then use Home if you want to return without a shortcut.`); }
   };
 
   if (roomQ.isLoading) return <RoomSkeleton />;

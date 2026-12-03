@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { applyAction, type Game } from '@workspace/ludi-engine';
+import { reportInvitationEvent } from './invitation-analytics';
 
 export const PRACTICE_KEY = 'loodie:practice:v1';
 export const ROOMS_KEY = 'loodie:rooms:v1';
@@ -102,7 +103,9 @@ export function savePractice(source: Game, store?: Store, now = Date.now()): Gam
     revision: game.revision ?? 0, turnSerial: game.turnSerial ?? 0,
   };
   const raw = JSON.stringify(envelope.parse({ version: 1, savedAt: now, state }));
-  (store ?? window.localStorage).setItem(PRACTICE_KEY, raw);
+  try { (store ?? window.localStorage).setItem(PRACTICE_KEY, raw); }
+  catch (error) { reportInvitationEvent('ludi_practice_save', 'storage_failure'); throw error; }
+  reportInvitationEvent('ludi_practice_save', 'success');
   return decodePractice(raw).game;
 }
 export function discardPractice(store?: Store) { (store ?? window.localStorage).removeItem(PRACTICE_KEY); }

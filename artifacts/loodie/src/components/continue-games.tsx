@@ -49,7 +49,7 @@ function RememberedRoom({ code, onForget }: { code: string; onForget: () => void
     : room?.paused ? 'Table paused. Your existing seat is available.' : 'Your existing seat is available. The table may still be playing.';
   return <div className="rounded-xl border border-[#bdccbb] bg-[#fffdf5] p-3 text-sm" data-testid={`continue-room-${code}`}>
     <strong>Room {code}</strong><p className="my-1 text-xs">{text}</p>
-    {verified && room && <Link className="jm-ghost" href={`/room/${code}`} data-testid={`link-continue-${code}`}>
+    {verified && room && <Link className="jm-ghost" href={`/room/${code}${member ? '?continue=1' : ''}`} data-testid={`link-continue-${code}`}>
       {member && room.status !== 'finished' ? 'Continue game' : 'Open table'}
     </Link>}
     {q.isError && errorStatus(q.error) !== 404 && <button className="jm-ghost" onClick={() => void q.refetch()}>Retry</button>}

@@ -11,6 +11,7 @@ import { errorMessage } from '@/lib/game';
 import { practiceVisualPreview } from '@/lib/game-moments';
 import { GUIDE, GUIDE_LESSONS, guideAction, guidePosition, guideRoom, type GuideStage } from '@/lib/practice-guide';
 import { PRACTICE_HUMAN, readPractice, savePractice } from '@/lib/saved-games';
+import { reportInvitationEvent } from '@/lib/invitation-analytics';
 import { reportPracticeCommit } from '@/lib/analytics';
 
 const HUMAN = PRACTICE_HUMAN;
@@ -76,6 +77,12 @@ export default function DemoPage() {
   guideRef.current = guide;
   const gameRef = useRef(game);
   gameRef.current = game;
+  const restoreReported = useRef(false);
+  useEffect(() => {
+    if (visualPreview || restoreReported.current || new URLSearchParams(window.location.search).get('continue') !== '1') return;
+    restoreReported.current = true;
+    reportInvitationEvent('ludi_practice_restore', boot.auto ? 'success' : boot.saved.kind === 'error' ? 'storage_failure' : boot.saved.kind === 'invalid' ? 'invalid' : 'missing');
+  }, [boot, visualPreview]);
   const persist = useCallback((next: Game): Game | null => {
     // Direct visual preview links never read, replace or create an ordinary save.
     if (visualPreview) return next;
@@ -183,6 +190,7 @@ export default function DemoPage() {
 
   const continuePractice = () => {
     const result = readPractice();
+    reportInvitationEvent('ludi_practice_restore', result.kind === 'saved' ? 'success' : result.kind === 'error' ? 'storage_failure' : result.kind === 'invalid' ? 'invalid' : 'missing');
     if (result.kind !== 'saved') { setSaveError(result.kind === 'none' ? 'No saved practice was found.' : result.message); guideRef.current = null; setGuide(null); setChoice(true); return; }
     gameRef.current = result.game; guideRef.current = null;
     setGame(result.game); setSize(result.game.players.length); setGuide(null); setChoice(false); setError(null);
@@ -191,6 +199,7 @@ export default function DemoPage() {
     if (visualPreview) { navigate('/'); return; }
     if (guideRef.current) { navigate('/'); return; }
     const paused = persist(gameRef.current);
+    reportInvitationEvent('ludi_save_return', paused ? 'success' : 'storage_failure');
     if (!paused) {
       if (gameRef.current.status === 'playing' && !gameRef.current.paused) {
         const held = applyAction(structuredClone(gameRef.current), HUMAN, { type: 'pause' });

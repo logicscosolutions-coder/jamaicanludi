@@ -264,7 +264,7 @@ for (const platform of ["web", "mobile"]) {
     deps["@/hooks/use-room-visit"] = { useRoomVisit };
     const ui = names => Object.fromEntries(names.map(name => [name, name]));
     if (platform === "web") Object.assign(deps, {
-      wouter: { useParams: () => ({ code: env.code }), useLocation: () => [null, path => navigations.push(path)], Link: "Link" },
+      wouter: { useParams: () => ({ code: env.code }), useLocation: () => [null, path => navigations.push(path)], useSearch: () => "", Link: "Link" },
       "lucide-react": ui(["Home", "RefreshCw"]),
       "@/hooks/use-account": accountDeps,
       "@/hooks/use-cpu-turns": { useCpuTurns: () => null },
@@ -274,6 +274,8 @@ for (const platform of ["web", "mobile"]) {
         rememberRoom: code => remembered.push(code), forgetRoom: code => forgotten.push(code), playerName: () => "Player",
       },
       "@/lib/analytics": { reportCompletions: value => completions.push(value) },
+      "@/lib/invitation-analytics": { reportInvitationEvent() {}, joinFailureOutcome: () => "failed" },
+      "@/hooks/use-invitation-visit": { useInvitationVisit() {} },
       "@/components/site-header": ui(["SiteHeader"]),
       "@/components/paint": ui(["PaintButton"]),
       "@/components/room/join-form": ui(["JoinForm"]),
