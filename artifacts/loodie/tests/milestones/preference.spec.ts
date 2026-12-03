@@ -171,6 +171,56 @@ test('muting follows the account across clients; badges survive and only future 
     const earned = await api<{ milestones: { id: string; earnedAt: string | null }[]; summary: { points: number } }>(reader, '/api/me/accomplishments');
     expect(earned.milestones.find(m => m.id === 'kills-1')?.earnedAt).toBeTruthy();
     expect(earned.summary.points).toBeGreaterThan(0);
+
+    // Keep both settings screens and both room screens open while two real
+    // authenticated sessions issue conflicting, successful writes.
+    const readerSettings = await reader.context().newPage();
+    await readerSettings.goto('/');
+    await ready(readerSettings);
+    await expect.poll(() => readerSettings.evaluate(() => (window as unknown as TestWindow).Clerk.user?.id)).toBe(accounts.sharer);
+    await openSettings(readerSettings, !writerMobile);
+    await expect(toggle(writer)).not.toBeChecked();
+    await expect(toggle(readerSettings)).not.toBeChecked();
+
+    const writerRoom = await writer.context().newPage();
+    await writerRoom.goto(`/room/${code}`);
+    await ready(writerRoom);
+    await expect.poll(() => writerRoom.evaluate(() => (window as unknown as TestWindow).Clerk.user?.id)).toBe(accounts.sharer);
+    await freshSettings(writerRoom, false);
+    await freshSettings(reader, false);
+    await watchNotices(writerRoom);
+    await watchNotices(reader);
+    await noNotices(writerRoom);
+    await noNotices(reader);
+
+    const [mutedWrite, enabledWrite] = await Promise.all([
+      api<{ milestoneMessagesEnabled: boolean }>(writer, '/api/me/settings', 'PATCH', { milestoneMessagesEnabled: false }),
+      api<{ milestoneMessagesEnabled: boolean }>(readerSettings, '/api/me/settings', 'PATCH', { milestoneMessagesEnabled: true }),
+    ]);
+    expect(mutedWrite).toEqual({ milestoneMessagesEnabled: false });
+    expect(enabledWrite).toEqual({ milestoneMessagesEnabled: true });
+    const committed = await api<{ milestoneMessagesEnabled: boolean }>(reader, '/api/me/settings');
+    const finalEnabled = committed.milestoneMessagesEnabled;
+
+    await Promise.all([
+      freshSettings(writer, finalEnabled),
+      freshSettings(readerSettings, finalEnabled),
+      freshSettings(writerRoom, finalEnabled),
+      freshSettings(reader, finalEnabled),
+    ]);
+    await expect(toggle(writer)).toBeChecked({ checked: finalEnabled });
+    await expect(toggle(readerSettings)).toBeChecked({ checked: finalEnabled });
+    await noNotices(writerRoom);
+    await noNotices(reader);
+    expect(await api(reader, '/api/me/accomplishments')).toEqual(earned);
+    await Promise.all([readerSettings.close(), writerRoom.close()]);
+
+    // The race's winner is intentionally nondeterministic. Restore the muted
+    // baseline expected by the rest of this regression before continuing.
+    if (finalEnabled) await save(writer, false);
+    expect(await api(reader, '/api/me/settings')).toEqual({ milestoneMessagesEnabled: false });
+    await noNotices(reader);
+
     await reader.goto('/accomplishments');
     await expect(reader.getByTestId('milestone-kills-1')).toContainText('Earned');
     await reader.reload();
