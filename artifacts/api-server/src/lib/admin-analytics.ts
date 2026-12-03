@@ -2,13 +2,15 @@ import {
   db, analyticsPresenceTable as presence, analyticsPlayerDaysTable as activity,
   playerProfilesTable as profiles, gameRoundsTable as rounds,
   storeDownloadDaysTable as downloads, analyticsMetadataTable as metadata,
-  roomsTable,
+  roomsTable, storeImportStateTable,
 } from "@workspace/db";
 import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { clerkClient } from "@clerk/express";
-import type { AdminAnalytics, AdminPlayer, AdminPlayerDirectory, StoreDownloadImport } from "@workspace/api-zod";
+import type { AdminAnalytics, AdminPlayer, AdminPlayerDirectory } from "@workspace/api-zod";
 import { GameError } from "@workspace/ludi-engine";
 import { jamaicaDay } from "./analytics-model";
+import { appleConfiguration } from "./apple-sales-report";
+export { importDownloads } from "./store-download-import";
 
 const midnight = (day: string) => new Date(`${day}T05:00:00Z`);
 const offsetDay = (days: number, now: Date) => jamaicaDay(new Date(now.getTime() - days * 86400_000));
@@ -59,7 +61,7 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
   // Aggregation happens in Postgres; never download the whole profile directory.
   const grouped = async (field: typeof profiles.ageBand | typeof profiles.country | typeof profiles.gender) =>
     db.select({ label: field, count: sql<number>`count(*)::int` }).from(profiles).groupBy(field);
-  const [ageGroups, countries, genders, storeRows, [tracking]] = await Promise.all([
+  const [ageGroups, countries, genders, storeRows, [tracking], importStates, latestReports] = await Promise.all([
     grouped(profiles.ageBand), grouped(profiles.country), grouped(profiles.gender),
     db.select({
       platform: downloads.platform,
@@ -68,8 +70,11 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
       updated: sql<Date>`max(${downloads.importedAt})`,
       from: sql<string>`min(${downloads.day})::text`,
       to: sql<string>`max(${downloads.day})::text`,
+      coveredDays: sql<number>`count(*) filter (where ${downloads.day} >= ${start})::int`,
     }).from(downloads).groupBy(downloads.platform),
     db.select().from(metadata).where(eq(metadata.key, "tracking_since")),
+    db.select().from(storeImportStateTable),
+    db.selectDistinctOn([downloads.platform]).from(downloads).orderBy(downloads.platform, sql`${downloads.importedAt} desc`, sql`${downloads.day} desc`),
   ]);
   let accountsTotal: number | null = null;
   try { accountsTotal = (await clerkClient.users.getUserList({ limit: 1 })).totalCount; }
@@ -103,9 +108,26 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
     trend, ageGroups: privacyGroups(ageGroups), countries: privacyGroups(countries), genders: privacyGroups(genders),
     downloads: (["apple", "google"] as const).map(platform => {
       const row = storeRows.find(r => r.platform === platform);
+      const state = importStates.find(r => r.platform === platform);
+      const report = latestReports.find(r => r.platform === platform);
+      const apple = appleConfiguration();
+      const connectionStatus = platform === "google" ? "manual_only" as const
+        : !apple.configured ? "not_connected" as const : !apple.enabled ? "disabled" as const
+        : (state?.status as "scheduled" | "waiting" | "error" | undefined) ?? "waiting";
+      const connectionMessage = platform === "google"
+        ? "Manual reports only. Google's automatic install reports do not separate comparable first-time downloads and redownloads."
+        : !apple.configured ? "Not connected: Apple report credentials and app/vendor identifiers are required. Manual imports remain available."
+        : !apple.enabled ? "Automatic Apple imports are disabled. Manual imports remain available."
+        : state?.message ?? "Configured; waiting for the first scheduled report check.";
       return {
         platform, status: row ? "imported" : "not_connected",
-        firstTimeDownloads: row ? numeric(row.first) : null, redownloads: row ? numeric(row.repeat) : null,
+        connectionStatus, connectionMessage,
+        lastAttemptAt: state?.lastAttemptAt?.toISOString() ?? null,
+        nextAttemptAt: platform === "apple" && apple.enabled && apple.configured ? state?.nextAttemptAt?.toISOString() ?? null : null,
+        reportTimeZone: report?.reportTimeZone ?? null, sourceLabel: report?.sourceLabel ?? null,
+        sourceReportId: report?.sourceReportId ?? null, importMethod: report?.importMethod ?? null,
+        coveredDays: numeric(row?.coveredDays),
+        firstTimeDownloads: row?.coveredDays ? numeric(row.first) : null, redownloads: row?.coveredDays ? numeric(row.repeat) : null,
         lastImportedAt: row?.updated ? new Date(row.updated).toISOString() : null,
         coveredFrom: row?.from ?? null, coveredTo: row?.to ?? null,
       };
@@ -154,22 +176,4 @@ export async function adminPlayers(offset: number): Promise<AdminPlayerDirectory
   } catch {
     throw new GameError("The account directory is temporarily unavailable. No account totals were estimated.", 503);
   }
-}
-export async function importDownloads(input: StoreDownloadImport) {
-  const importedAt = new Date();
-  await db.transaction(async tx => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${"ludi-store-downloads:" + input.platform}, 0))`);
-    const [existing] = await tx.select({ zone: downloads.reportTimeZone }).from(downloads).where(eq(downloads.platform, input.platform)).limit(1);
-    if (existing && existing.zone !== input.reportTimeZone) throw new GameError("Keep the same report time zone for this store so daily totals remain comparable.", 400);
-    // Deterministic ordering avoids concurrent multi-day imports deadlocking.
-    for (const row of [...input.rows].sort((a, b) => a.date.localeCompare(b.date))) {
-      const values = {
-        firstTimeDownloads: row.firstTimeDownloads, redownloads: row.redownloads,
-        sourceLabel: input.sourceLabel.trim(), reportTimeZone: input.reportTimeZone, importedAt,
-      };
-      await tx.insert(downloads).values({ platform: input.platform, day: row.date, ...values })
-        .onConflictDoUpdate({ target: [downloads.platform, downloads.day], set: values });
-    }
-  });
-  return { importedDays: input.rows.length };
 }

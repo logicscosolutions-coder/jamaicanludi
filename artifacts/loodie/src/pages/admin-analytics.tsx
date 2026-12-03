@@ -242,15 +242,21 @@ function Dashboard({ userId }: { userId: string }) {
           <div className="ad-grid two">
             <Trend data={d} />
             <section className="ad-card" data-testid="card-store">
-              <h2>Store downloads <small>owner-imported reports</small></h2>
-              <table className="ad-table"><thead><tr><th>Store</th><th className="num">First-time</th><th className="num">Re-</th><th>Coverage</th></tr></thead>
+              <h2>Store downloads <small>official report totals</small></h2>
+              <table className="ad-table"><thead><tr><th>Store</th><th className="num">First-time</th><th className="num">Redownloads</th><th>Coverage</th></tr></thead>
                 <tbody>{d.downloads.map((s) => (
                   <tr key={s.platform} data-testid={`row-store-${s.platform}`}><td>{s.platform === 'apple' ? 'App Store' : 'Google Play'}</td>
-                    {s.status === 'not_connected' ? <td colSpan={3}><span className="ad-pill off">No report imported</span></td> : <>
+                    {s.status === 'not_connected' ? <td colSpan={3}><span className="ad-pill off">Not connected · No report imported</span></td> : <>
                       <td className="num">{s.firstTimeDownloads === null ? '--' : nf.format(s.firstTimeDownloads)}</td><td className="num">{s.redownloads === null ? '--' : nf.format(s.redownloads)}</td>
-                      <td className="text-[12.5px]">{s.coveredFrom && s.coveredTo ? `${s.coveredFrom} to ${s.coveredTo}` : '--'}{s.lastImportedAt && <div className="ad-muted">imported {fmtDate(s.lastImportedAt)}</div>}</td></>}
+                      <td className="text-[12.5px]">{s.coveredDays} reported days in this period{s.coveredFrom && s.coveredTo && <div className="ad-muted">All reports: {s.coveredFrom} to {s.coveredTo}</div>}{s.lastImportedAt && <div className="ad-muted">imported {fmtDate(s.lastImportedAt)}</div>}</td></>}
                   </tr>))}</tbody></table>
-              <p className="ad-note">Downloads, not installs or players. Days outside the coverage window are unknown, not zero.</p>
+              {d.downloads.map((s) => <div key={s.platform} className="mt-3" data-testid={`store-connection-${s.platform}`}>
+                <b>{s.platform === 'apple' ? 'Apple' : 'Google'}: {({ not_connected: 'Not connected', manual_only: 'Manual imports', scheduled: 'Scheduled', waiting: 'Waiting for reports', error: 'Import error', disabled: 'Automatic imports disabled' })[s.connectionStatus]}</b>
+                <p className="ad-note" role={s.connectionStatus === 'error' ? 'alert' : undefined}>{s.connectionMessage}</p>
+                {s.lastAttemptAt && <p className="ad-note">Last check: {fmtDate(s.lastAttemptAt)}{s.nextAttemptAt ? ` · Next check: ${fmtDate(s.nextAttemptAt)}` : ''}</p>}
+                {s.sourceLabel && <p className="ad-note">Latest import: {s.sourceLabel} · {s.importMethod === 'apple_api' ? 'Apple API' : 'Manual'} · {s.reportTimeZone}{s.sourceReportId && <><br /><span className="break-all">{s.sourceReportId}</span></>}</p>}
+              </div>)}
+              <p className="ad-note">Downloads, not installs or players. Missing report days, including gaps inside the coverage dates, are unknown, not zero. Apple dates stay in Pacific time; they are not shifted into Jamaica time. TestFlight is excluded.</p>
             </section>
           </div>
           <div className="ad-grid three">

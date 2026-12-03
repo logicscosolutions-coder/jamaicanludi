@@ -14,6 +14,7 @@
     "test:accomplishments": "node ./scripts/test-accomplishments.mjs",
     "test:settings": "node ./scripts/test-settings.mjs",
     "test:analytics": "node ./scripts/test-analytics.mjs",
+    "test:store-imports": "node ./scripts/test-store-imports.mjs",
     "test:comparison": "node ./scripts/test-comparison.mjs",
     "test:leaderboards": "node ./scripts/test-leaderboards.mjs",
     "test:quick-match": "node ./scripts/test-quick-match.mjs"

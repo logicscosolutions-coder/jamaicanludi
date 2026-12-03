@@ -1,7 +1,7 @@
 import { useClerk, useUser } from '@clerk/react';
 import { Link } from 'wouter';
-import { Award, BarChart3, ShieldAlert, LogOut, Trophy, Settings, UserRound } from 'lucide-react';
-import { useGetAdminAnalyticsAccess, getGetAdminAnalyticsAccessQueryKey, useGetQuickModerationAccess, getGetQuickModerationAccessQueryKey } from '@workspace/api-client-react';
+import { Award, LogOut, Trophy, Settings, BarChart3, ShieldAlert, UserRound } from 'lucide-react';
+import { getGetAdminAnalyticsAccessQueryKey, getGetQuickModerationAccessQueryKey, useGetAdminAnalyticsAccess, useGetQuickModerationAccess } from '@workspace/api-client-react';
 import { AccountSettings } from './account-settings';
 import { useAccount } from '@/hooks/use-account';
 import { basePath, signInHref } from './clerk-config';

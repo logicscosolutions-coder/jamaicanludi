@@ -14,3 +14,4 @@
 - [Quick Match scope](quick-match-scope.md) — four-human auto-start tables, all ages with safeguards, preset-only chat, and avatar/profile-photo identity.
 - [Competition delivery scope](competition-delivery-scope.md) — owner approved in-game leaderboard first; prepared Apple assets are not working Game Center syncing.
 - [JSON-native snapshot dates](snapshot-date-contracts.md) — generated validation and client models must agree on serialized timestamp types shared with the game engine.
+- [Store report automation](store-reporting-scope.md) — the owner chose Apple automation and manual Google reports; installs must not be substituted for downloads.

@@ -548,10 +548,19 @@ components:
         adultPlayers: { type: integer }
     StoreDownloadSource:
       type: object
-      required: [platform, status, firstTimeDownloads, redownloads, lastImportedAt, coveredFrom, coveredTo]
+      required: [platform, status, firstTimeDownloads, redownloads, lastImportedAt, coveredFrom, coveredTo, connectionStatus, connectionMessage, lastAttemptAt, nextAttemptAt, reportTimeZone, sourceLabel, sourceReportId, importMethod, coveredDays]
       properties:
         platform: { type: string, enum: [apple, google] }
         status: { type: string, enum: [not_connected, imported] }
+        connectionStatus: { type: string, enum: [not_connected, manual_only, scheduled, waiting, error, disabled] }
+        connectionMessage: { type: string }
+        lastAttemptAt: { type: [string, "null"] }
+        nextAttemptAt: { type: [string, "null"] }
+        reportTimeZone: { type: [string, "null"] }
+        sourceLabel: { type: [string, "null"] }
+        sourceReportId: { type: [string, "null"] }
+        importMethod: { type: [string, "null"] }
+        coveredDays: { type: integer }
         firstTimeDownloads: { type: [integer, "null"] }
         redownloads: { type: [integer, "null"] }
         lastImportedAt: { type: [string, "null"] }

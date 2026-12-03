@@ -10,4 +10,5 @@ node lib/db/scripts/migrate-account-settings.mjs
 node lib/db/scripts/migrate-admin-analytics.mjs
 node lib/db/scripts/migrate-leaderboards.mjs
 node lib/db/scripts/migrate-quick-match.mjs
+node lib/db/scripts/migrate-store-imports.mjs
 pnpm run typecheck:libs

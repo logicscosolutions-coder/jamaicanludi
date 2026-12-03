@@ -127,6 +127,8 @@ test("table presence counts seated humans without account or demographic fields"
   assert.ok(data.onlineHumans >= 1); assert.ok(data.trend.length === 7);
   assert.ok(data.completionRate === null || (data.completionRate >= 0 && data.completionRate <= 100));
   assert.ok(data.downloads.every((source: { firstTimeDownloads: unknown; status: string }) => source.status !== "not_connected" || source.firstTimeDownloads === null));
+  assert.equal(data.downloads.find((source: { platform: string }) => source.platform === "google").connectionStatus, "manual_only");
+  assert.ok(data.downloads.every((source: { connectionMessage: unknown; coveredDays: number }) => typeof source.connectionMessage === "string" && source.coveredDays >= 0));
 });
 test("store report imports validate official-source confirmation and replace duplicate days", async () => {
   const input = { platform: "apple", sourceLabel: "Analytics test fixture only", reportTimeZone: reportZone,

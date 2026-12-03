@@ -110,5 +110,6 @@ export * from './storeDownloadImportPlatform';
 export * from './storeDownloadImportReceipt';
 export * from './storeDownloadRow';
 export * from './storeDownloadSource';
+export * from './storeDownloadSourceConnectionStatus';
 export * from './storeDownloadSourcePlatform';
 export * from './storeDownloadSourceStatus';

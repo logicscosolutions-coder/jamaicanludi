@@ -5,12 +5,28 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { StoreDownloadSourceConnectionStatus } from './storeDownloadSourceConnectionStatus';
 import type { StoreDownloadSourcePlatform } from './storeDownloadSourcePlatform';
 import type { StoreDownloadSourceStatus } from './storeDownloadSourceStatus';
 
 export interface StoreDownloadSource {
   platform: StoreDownloadSourcePlatform;
   status: StoreDownloadSourceStatus;
+  connectionStatus: StoreDownloadSourceConnectionStatus;
+  connectionMessage: string;
+  /** @nullable */
+  lastAttemptAt: string | null;
+  /** @nullable */
+  nextAttemptAt: string | null;
+  /** @nullable */
+  reportTimeZone: string | null;
+  /** @nullable */
+  sourceLabel: string | null;
+  /** @nullable */
+  sourceReportId: string | null;
+  /** @nullable */
+  importMethod: string | null;
+  coveredDays: number;
   /** @nullable */
   firstTimeDownloads: number | null;
   /** @nullable */

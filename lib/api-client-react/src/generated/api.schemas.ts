@@ -123,9 +123,36 @@ export const StoreDownloadSourceStatus = {
   imported: 'imported',
 } as const;
 
+export type StoreDownloadSourceConnectionStatus = typeof StoreDownloadSourceConnectionStatus[keyof typeof StoreDownloadSourceConnectionStatus];
+
+
+export const StoreDownloadSourceConnectionStatus = {
+  not_connected: 'not_connected',
+  manual_only: 'manual_only',
+  scheduled: 'scheduled',
+  waiting: 'waiting',
+  error: 'error',
+  disabled: 'disabled',
+} as const;
+
 export interface StoreDownloadSource {
   platform: StoreDownloadSourcePlatform;
   status: StoreDownloadSourceStatus;
+  connectionStatus: StoreDownloadSourceConnectionStatus;
+  connectionMessage: string;
+  /** @nullable */
+  lastAttemptAt: string | null;
+  /** @nullable */
+  nextAttemptAt: string | null;
+  /** @nullable */
+  reportTimeZone: string | null;
+  /** @nullable */
+  sourceLabel: string | null;
+  /** @nullable */
+  sourceReportId: string | null;
+  /** @nullable */
+  importMethod: string | null;
+  coveredDays: number;
   /** @nullable */
   firstTimeDownloads: number | null;
   /** @nullable */
