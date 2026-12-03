@@ -13,3 +13,4 @@
 - [Admin analytics privacy](admin-analytics-privacy.md) — the player analytics dashboard is private to administrators, not a public player directory.
 - [Quick Match scope](quick-match-scope.md) — four-human auto-start tables, all ages with safeguards, preset-only chat, and avatar/profile-photo identity.
 - [Competition delivery scope](competition-delivery-scope.md) — owner approved in-game leaderboard first; prepared Apple assets are not working Game Center syncing.
+- [JSON-native snapshot dates](snapshot-date-contracts.md) — generated validation and client models must agree on serialized timestamp types shared with the game engine.

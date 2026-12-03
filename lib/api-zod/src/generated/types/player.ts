@@ -8,6 +8,7 @@
 import type { CpuDifficulty } from './cpuDifficulty';
 
 export interface Player {
+  avatarId?: string;
   id: string;
   name: string;
   /** @maxLength 24 */

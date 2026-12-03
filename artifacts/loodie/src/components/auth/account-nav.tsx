@@ -1,7 +1,7 @@
 import { useClerk, useUser } from '@clerk/react';
 import { Link } from 'wouter';
-import { Award, BarChart3, LogOut, Trophy, Settings, UserRound } from 'lucide-react';
-import { useGetAdminAnalyticsAccess, getGetAdminAnalyticsAccessQueryKey } from '@workspace/api-client-react';
+import { Award, BarChart3, ShieldAlert, LogOut, Trophy, Settings, UserRound } from 'lucide-react';
+import { useGetAdminAnalyticsAccess, getGetAdminAnalyticsAccessQueryKey, useGetQuickModerationAccess, getGetQuickModerationAccessQueryKey } from '@workspace/api-client-react';
 import { AccountSettings } from './account-settings';
 import { useAccount } from '@/hooks/use-account';
 import { basePath, signInHref } from './clerk-config';
@@ -23,8 +23,10 @@ function SignedInNav() {
   const { signOut } = useClerk();
   const name = user?.firstName || user?.username || user?.primaryEmailAddress?.emailAddress?.split('@')[0] || 'Player';
   const access = useGetAdminAnalyticsAccess({ query: { queryKey: [...getGetAdminAnalyticsAccessQueryKey(), user?.id ?? 'none'], enabled: !!user, staleTime: 5 * 60 * 1000, retry: false, refetchOnWindowFocus: false } });
+  const modAccess = useGetQuickModerationAccess({ query: { queryKey: [...getGetQuickModerationAccessQueryKey(), user?.id ?? 'none'], enabled: !!user, staleTime: 5 * 60 * 1000, retry: false, refetchOnWindowFocus: false } });
   return (
     <div className="ac-nav-in">
+      {modAccess.data?.canRead === true && <Link href="/admin/quick-match" className="ac-nav-record" aria-label="Quick Match reports" title="Quick Match reports" data-testid="link-admin-quick-match"><ShieldAlert size={15} aria-hidden="true" /><span className="hidden lg:inline">Reports</span></Link>}
       {access.data?.canRead === true && <Link href="/admin/analytics" className="ac-nav-record" aria-label="Owner dashboard" title="Owner dashboard" data-testid="link-admin-analytics"><BarChart3 size={15} aria-hidden="true" /><span className="hidden lg:inline">Dashboard</span></Link>}
       <Link href="/profile" className="ac-nav-record" aria-label="Profile" title="Optional profile" data-testid="link-profile"><UserRound size={15} aria-hidden="true" /><span className="hidden lg:inline">Profile</span></Link>
       <Link href="/my-record" className="ac-nav-record" aria-label="My Record" title="My Record" data-testid="link-my-record"><Trophy size={15} aria-hidden="true" /><span className="hidden sm:inline">My Record</span></Link>

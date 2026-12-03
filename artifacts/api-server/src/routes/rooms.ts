@@ -1,5 +1,5 @@
-import { Router, type IRouter, type Request, type Response } from "express";
-import { randomBytes, createHash } from "node:crypto";
+import { Router, type IRouter } from "express";
+import { randomBytes } from "node:crypto";
 import { db, roomsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { getAuth } from "@clerk/express";
@@ -10,24 +10,13 @@ import {
 import { applyAction, createGame, GameError, join, type Game } from "../lib/game";
 import { linkSeat, roomView } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
-import { nativeIdentity } from "../lib/mobile-guest";
+import { guestIdentity as guest } from "../lib/seat-identity";
+import { ownQuickSeat } from "../lib/quick-store";
+import { guardQuickAction } from "../lib/quick-lock";
 import { roomWriteGuard } from "../lib/account-guard";
 import { recordTablePresence } from "../lib/player-activity";
 
 const router: IRouter = Router();
-function guest(req: Request, res: Response) {
-  const native = nativeIdentity(req);
-  if (native !== null) return native;
-  let id = req.cookies?.loodie_guest;
-  if (typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id)) {
-    id = randomBytes(32).toString("hex");
-    res.cookie("loodie_guest", id, {
-      httpOnly: true, secure: req.secure || req.get("x-forwarded-proto") === "https",
-      sameSite: "lax", maxAge: 30 * 24 * 60 * 60 * 1000, path: "/api",
-    });
-  }
-  return createHash("sha256").update(id).digest("hex");
-}
 router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); res.vary("Cookie"); res.vary("Authorization"); res.vary("X-Ludi-Guest"); next(); });
 // Browser-origin checks protect guest room actions without requiring account signup.
 router.use("/rooms", (req, res, next) => {
@@ -71,6 +60,7 @@ router.get("/rooms/:code", async (req, res): Promise<void> => {
   const identity = guest(req, res);
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, params.code.toUpperCase()));
   if (!record) { res.status(404).json({ error: "Room not found. Check your invite code." }); return; }
+  if ((record.state as Game).mode === "quick") await ownQuickSeat(db, identity, getAuth(req).userId, record.code);
   const view = await roomView(record.state as Game, identity, getAuth(req).userId, record.recordRoundId);
   if (view.meId) await recordTablePresence(record.state as Game, identity, () => req.log.warn("Optional table-presence update unavailable"));
   res.json(view);
@@ -84,6 +74,7 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   const identity = guest(req, res);
   const account = getAuth(req).userId;
   const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
+    if (state.mode === "quick") throw new GameError("Public seats are assigned only through Quick Match.", 403);
     join(state, body.data.name.trim(), identity, body.data.cornerName, body.data.preferredColor);
     if (account && state.status === "lobby") await linkSeat(tx, state, identity, account);
     return state;
@@ -99,6 +90,7 @@ router.post("/rooms/:code/account", async (req, res): Promise<void> => {
   }
   const identity = guest(req, res);
   const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
+    if (state.mode === "quick") throw new GameError("Public record linking is chosen explicitly before matching and cannot be changed at the table.", 403);
     await linkSeat(tx, state, identity, account); return state;
   }, true);
   res.json(await roomView(game, identity, account, roundId));
@@ -109,7 +101,10 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
-  const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => applyAction(state, identity, body.data), false, body.data.type === "move",
+  const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => {
+    guardQuickAction(state, body.data.type);
+    return applyAction(state, identity, body.data);
+  }, false, body.data.type === "move",
     () => req.log.warn("Optional adult activity update unavailable; game move retained"));
   res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,
     milestoneAnnouncements: body.data.type === "move" ? milestoneAnnouncements : [] }));

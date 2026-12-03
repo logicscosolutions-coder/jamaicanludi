@@ -15,7 +15,8 @@
     "test:settings": "node ./scripts/test-settings.mjs",
     "test:analytics": "node ./scripts/test-analytics.mjs",
     "test:comparison": "node ./scripts/test-comparison.mjs",
-    "test:leaderboards": "node ./scripts/test-leaderboards.mjs"
+    "test:leaderboards": "node ./scripts/test-leaderboards.mjs",
+    "test:quick-match": "node ./scripts/test-quick-match.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.100",

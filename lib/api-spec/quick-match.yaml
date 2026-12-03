@@ -1,0 +1,317 @@
+openapi: 3.1.0
+info: { title: QuickMatch, version: 0.1.0 }
+paths:
+  /quick-match:
+    get:
+      operationId: getQuickMatch
+      summary: Read own matching state and safe choices; never joins a queue
+      responses:
+        "200":
+          description: Own state only; no fabricated players or wait estimates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickMatchView" }
+  /quick-match/join:
+    post:
+      operationId: joinQuickMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickEntryInput" }
+      responses:
+        "200":
+          description: Joined once or returned the same original-seat assignment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickMatchView" }
+        "403": { description: Account mismatch or missing explicit adult account choice }
+        "409": { description: Account already has a seat on another device }
+        "503": { description: Public matching awaits release approval }
+  /quick-match/heartbeat:
+    post:
+      operationId: heartbeatQuickMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickEmptyInput" }
+      responses:
+        "200":
+          description: Refresh an existing lease only; never silently reenroll
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickMatchView" }
+  /quick-match/cancel:
+    post:
+      operationId: cancelQuickMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickCancelInput" }
+      responses:
+        "200":
+          description: A committed start requires Rejoin or explicit Leave/forfeit
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickCancelResult" }
+  /quick-match/safety:
+    delete:
+      operationId: resetQuickSafety
+      summary: Clear only your own saved public-mode mutes and blocks
+      responses:
+        "204": { description: Own saved safety preferences reset }
+  /quick-match/rooms/{code}/chat:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+    get:
+      operationId: getQuickChat
+      responses:
+        "200":
+          description: Current assigned participants only; newest forty unmuted messages within 24 hours
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickChatView" }
+        "403": { description: An original current assigned seat and its owning account are required }
+    post:
+      operationId: sendQuickChat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickMessageInput" }
+      responses:
+        "200":
+          description: Sent once or replayed; no custom message text is accepted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickMessage" }
+        "429": { description: Wait before sending another message }
+  /quick-match/rooms/{code}/safety:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+    put:
+      operationId: updateQuickSafety
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickSafetyInput" }
+      responses:
+        "200":
+          description: Your safety settings only; blocking/reporting is never disclosed to its subject
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickChatView" }
+  /quick-match/rooms/{code}/reports:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 64 } }
+    post:
+      operationId: reportQuickPlayer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickReportInput" }
+      responses:
+        "200":
+          description: Private report receipt, not a claim of moderation action
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReceipt" }
+        "429": { description: Wait before reporting again }
+  /admin/quick-match/access:
+    get:
+      operationId: getQuickModerationAccess
+      responses:
+        "200":
+          description: Server-verified owner capability only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [canRead]
+                properties:
+                  canRead: { type: boolean }
+  /admin/quick-match/reports:
+    get:
+      operationId: getQuickReports
+      responses:
+        "200":
+          description: Private owner-only newest fifty reports retained for thirty days
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reports]
+                properties:
+                  reports:
+                    type: array
+                    items: { $ref: "#/components/schemas/QuickModerationReport" }
+        "403": { description: Verified owner access required }
+  /admin/quick-match/reports/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: reviewQuickReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickReviewInput" }
+      responses:
+        "200":
+          description: Marked reviewed; does not claim a verified-identity ban
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReceipt" }
+components:
+  schemas:
+    QuickEmptyInput:
+      type: object
+      additionalProperties: false
+      properties: {}
+    QuickEntryInput:
+      type: object
+      additionalProperties: false
+      required: [alias, avatarId, useAccount]
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 50 }
+        avatarId: { type: string, enum: [sun, palm, bird, drum, star, kite, mountain, turtle] }
+        useAccount: { type: boolean }
+        adultConfirmed: { type: boolean }
+    QuickCancelInput:
+      type: object
+      additionalProperties: false
+      properties:
+        confirmForfeit: { type: boolean, default: false }
+    QuickSeat:
+      type: object
+      additionalProperties: false
+      required: [playerId, alias, avatarId, connected, color]
+      properties:
+        playerId: { type: string }
+        alias: { type: string }
+        avatarId: { type: string }
+        connected: { type: boolean }
+        color: { type: string }
+    QuickAssignment:
+      type: object
+      required: [roomCode, status, meId, seats, startsAt]
+      properties:
+        roomCode: { type: string }
+        status: { type: string, enum: [waiting, countdown, playing, finished] }
+        meId: { type: string }
+        startsAt: { type: [string, "null"], format: date-time }
+        seats:
+          type: array
+          maxItems: 4
+          items: { $ref: "#/components/schemas/QuickSeat" }
+    QuickAvatarChoice:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    QuickMatchView:
+      type: object
+      required: [enabled, photosEnabled, serverNow, aliasChoices, avatars, savedSafetyCount, assignment]
+      properties:
+        enabled: { type: boolean }
+        photosEnabled: { type: boolean, const: false }
+        serverNow: { type: string, format: date-time }
+        aliasChoices:
+          type: array
+          items: { type: string }
+        avatars:
+          type: array
+          items: { $ref: "#/components/schemas/QuickAvatarChoice" }
+        savedSafetyCount: { type: integer, minimum: 0 }
+        assignment:
+          anyOf:
+            - { $ref: "#/components/schemas/QuickAssignment" }
+            - { type: "null" }
+    QuickCancelResult:
+      type: object
+      required: [outcome, roomCode]
+      properties:
+        outcome: { type: string, enum: [cancelled, already_started, left] }
+        roomCode: { type: [string, "null"] }
+    QuickMessageInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, presetId]
+      properties:
+        requestId: { type: string, format: uuid }
+        presetId: { type: string, enum: [good_luck, nice_move, your_turn, well_played, thanks, good_game] }
+    QuickMessage:
+      type: object
+      additionalProperties: false
+      required: [id, playerId, alias, avatarId, presetId, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        playerId: { type: string }
+        alias: { type: string }
+        avatarId: { type: string }
+        presetId: { type: string, enum: [good_luck, nice_move, your_turn, well_played, thanks, good_game] }
+        createdAt: { type: string, format: date-time }
+    QuickChatView:
+      type: object
+      required: [messages, muteAll, mutedPlayerIds, blockedPlayerIds]
+      properties:
+        messages:
+          type: array
+          maxItems: 40
+          items: { $ref: "#/components/schemas/QuickMessage" }
+        muteAll: { type: boolean }
+        mutedPlayerIds:
+          type: array
+          items: { type: string }
+        blockedPlayerIds:
+          type: array
+          items: { type: string }
+    QuickSafetyInput:
+      type: object
+      additionalProperties: false
+      properties:
+        targetPlayerId: { type: string }
+        muted: { type: boolean }
+        blocked: { type: boolean }
+        muteAll: { type: boolean }
+    QuickReportInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, targetPlayerId, reason]
+      properties:
+        requestId: { type: string, format: uuid }
+        targetPlayerId: { type: string }
+        reason: { type: string, enum: [spam, unfriendly, safety] }
+    QuickReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, received]
+      properties:
+        id: { type: string, format: uuid }
+        received: { type: boolean, const: true }
+    QuickReviewInput:
+      type: object
+      additionalProperties: false
+      required: [resolved]
+      properties:
+        resolved: { type: boolean, const: true }
+    QuickModerationReport:
+      type: object
+      additionalProperties: false
+      required: [id, reporterAlias, targetAlias, reason, createdAt, resolvedAt, evidence]
+      properties:
+        id: { type: string, format: uuid }
+        reporterAlias: { type: string }
+        targetAlias: { type: string }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+        resolvedAt: { type: [string, "null"], format: date-time }
+        evidence:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/QuickMessage" }

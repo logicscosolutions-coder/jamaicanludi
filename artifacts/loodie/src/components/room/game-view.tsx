@@ -42,7 +42,7 @@ interface Props {
   initialResultsPreview?: number;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false }: Props) {
+export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false, sidePanel }: Props & { sidePanel?: import('react').ReactNode }) {
   const { moment, preview, dismiss } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
@@ -205,6 +205,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
       </div>
 
       <aside className="space-y-4">
+        {sidePanel}
         {mySeat < 0 && (
           <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm font-semibold flex gap-2" data-testid="text-spectator">
             <Eye className="w-4 h-4 mt-0.5 shrink-0" /> This game started without you. You're watching from the verandah.
@@ -300,7 +301,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           <p className="mt-2 text-[11px] text-foreground/65">First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.</p>
         </section>
 
-        {mySeat >= 0 && room.status !== 'finished' && (
+        {mySeat >= 0 && room.status !== 'finished' && room.mode !== 'quick' && (
           <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-corner">
             <CornerEditor room={room} act={act} busy={busy} compact />
           </section>

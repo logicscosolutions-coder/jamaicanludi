@@ -60,6 +60,14 @@ app.use((err: unknown, req: express.Request, res: express.Response, _next: expre
     return;
   }
   if (err instanceof GameError) { res.status(err.status).json({ error: err.message }); return; }
+  if (req.path.startsWith("/api/quick-match") || req.path.startsWith("/api/admin/quick-match") || req.path.startsWith("/api/rooms")) {
+    if (err instanceof Error && err.name === "ZodError") {
+      res.status(400).json({ error: "Choose the offered controls and send a valid request." }); return;
+    }
+    // Database failures can embed private seat hashes and report evidence.
+    req.log.error("Game or private safety request failed");
+    res.status(503).json({ error: "This part of the game is unavailable. Please retry." }); return;
+  }
   req.log.error({ err }, "Request failed");
   res.status(500).json({ error: "Something went wrong. Please try again." });
 });

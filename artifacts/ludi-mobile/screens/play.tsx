@@ -42,6 +42,11 @@ export default function PlayScreen() {
     <Copy muted>Private rooms. Your corner, your people. Four seats by default, up to six friends.</Copy>
     {d.error&&<Notice error>{d.error}</Notice>}
     {d.error&&<Button secondary title="Retry connection & storage" onPress={d.retry}/>}
+    <Card dark>
+      <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play online</Text>
+      <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Quick Match seats you with three other people: alias and avatar only, preset chat, 60-second turns. Private Room is for your own crew, below.</Text>
+      <Button title="Quick Match" icon="globe-outline" testID="open-quick-match" onPress={()=>router.push("/quick-match")}/>
+    </Card>
     <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
     <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
     <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}><NativeBoard players={preview}/><Copy muted>{size}-player board preview · not a saved game</Copy></View>

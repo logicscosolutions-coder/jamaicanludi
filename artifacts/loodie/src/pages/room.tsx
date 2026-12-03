@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation, useParams } from 'wouter';
+import { Link, Redirect, useLocation, useParams } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Home as HomeIcon, RefreshCw } from 'lucide-react';
 import { getGetRoomQueryKey, useGetRoom, useRoomAction, getGetMySettingsQueryKey, useGetMySettings, type ActionInput, type Room } from '@workspace/api-client-react';
@@ -20,6 +20,10 @@ import { OpenMobileRoom } from '@/components/open-mobile-room';
 import { useAccount } from '@/hooks/use-account';
 import { MilestoneNotice } from '@/components/room/milestone-notice';
 import { useMilestoneAnnouncements } from '@/hooks/use-milestone-announcements';
+import { QuickTable } from '@/components/quick/quick-table';
+import { QuickFinishedPanel } from '@/components/quick/quick-finished';
+import { useAccountKey } from '@/lib/quick';
+import '@/quick.css';
 
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
@@ -27,6 +31,8 @@ export default function RoomPage() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const account = useAccount();
+  const accountKey = useAccountKey();
+  const [chatHost, setChatHost] = useState<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(document.visibilityState === 'visible');
   useEffect(() => {
     const update = () => setVisible(document.visibilityState === 'visible');
@@ -50,10 +56,10 @@ export default function RoomPage() {
   const room = roomQ.data;
   const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId);
   useEffect(() => {
-    if (!joined) return;
+    if (!joined || room?.mode === 'quick' || /^Q[0-9A-F]{16}$/.test(code)) return; // public tables are never private shortcuts
     try { rememberRoom(code); setStorageError(null); }
     catch { setStorageError(`Could not remember room ${code} on this browser. Keep the code/link yourself; the online game is still saved on the server.`); }
-  }, [code, joined]);
+  }, [code, joined, room?.mode]);
 
   useEffect(() => {
     document.title = `Room ${code} | Jamaican Ludi`;
@@ -85,7 +91,7 @@ export default function RoomPage() {
     if (!window.confirm(`Permanently leave this table? ${placed ? 'Your recorded result stays, but you give up your seat for the next game.' : 'You forfeit this seat and your pieces.'} During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.`)) return;
     const r = await act({ type: 'leave' });
     if (r) {
-      try { forgetRoom(code); }
+      if (room?.mode !== 'quick') try { forgetRoom(code); }
       catch { setStorageError('You permanently left, but this browser could not remove the shortcut. It no longer grants access; remove it from Home when storage is available.'); return; }
       qc.removeQueries({ queryKey: getGetRoomQueryKey(code) });
       navigate('/');
@@ -127,6 +133,21 @@ export default function RoomPage() {
             </Link>
           </div>
         </div>
+      </Shell>
+    );
+  }
+
+  if (room.mode === 'quick') {
+    // Public tables: no invites, codes, CPU, colour, corner, timer, pause or rematch controls. The internal host has no privileges.
+    if (room.status === 'lobby') return <Redirect to="/quick-match" />;
+    const publicView: Room = { ...room, hostId: '' };
+    return (
+      <Shell>
+        {accountKey && <QuickTable key={`${accountKey}:${code}`} room={room} accountKey={accountKey} chatHost={chatHost} />}
+        {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-quick-not-member">This public table is for its four seated players. <Link href="/quick-match" className="underline">Go to your Quick Match</Link>.</p>}
+        <GameView room={publicView} sidePanel={<div ref={setChatHost} className="qm-side-slot" />} act={act} busy={action.isPending} error={actionError} onLeave={leave} stale={roomQ.isError}
+          finishedPanel={accountKey ? <QuickFinishedPanel key={accountKey} onLeave={leave} busy={action.isPending} /> : undefined}
+          milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss} />} />
       </Shell>
     );
   }

@@ -1,18 +1,23 @@
-import { db, roomsTable } from "@workspace/db";
+import { db, roomsTable, quickEntriesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { committedCompletions, GameError, playerFor, type Game } from "@workspace/ludi-engine";
 import { cleanSeatLinks, commitRound, requireSeatOwner, type RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
 import type { MilestoneDelivery } from "./accomplishments";
 import { recordAdultMove } from "./player-activity";
+import { lockQuick } from "./quick-lock";
+import { ownQuickSeat } from "./quick-store";
 
 /** The room snapshot and its official results commit or roll back together. */
 export async function mutateRoom(code: string, identity: string, account: string | null, update: (game: Game, tx: RecordTx) => Game | Promise<Game>, forceWrite = false, trackMove = false, onAnalyticsError?: () => void) {
   return db.transaction(async tx => {
     const delivery: MilestoneDelivery = { account, announcements: [] };
     await roomWriteGuard(tx, account);
+    const [mode] = await tx.select({ state: roomsTable.state }).from(roomsTable).where(eq(roomsTable.code, code));
+    if ((mode?.state as Game | undefined)?.mode === "quick") await lockQuick(tx);
     const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, code)).for("update");
     if (!record) throw new GameError("Room not found. Check your invite code.", 404);
+    if ((record.state as Game).mode === "quick") await ownQuickSeat(tx, identity, account, code);
     await requireSeatOwner(tx, record.state as Game, identity, account);
     const previousRevision = (record.state as Game).revision ?? 0;
     const before = JSON.stringify(record.state);
@@ -22,6 +27,9 @@ export async function mutateRoom(code: string, identity: string, account: string
     const completionEvents = committedCompletions(previous, game, "online");
     const roundId = await commitRound(tx, previous, game, record.recordRoundId, delivery);
     await cleanSeatLinks(tx, game);
+    if (game.mode === "quick" && !playerFor(game, identity)) {
+      await tx.delete(quickEntriesTable).where(eq(quickEntriesTable.identity, identity));
+    }
     game.revision = previousRevision + 1;
     const previousActor = trackMove ? playerFor(previous, identity) : undefined;
     const movedActor = trackMove ? playerFor(game, identity) : undefined;

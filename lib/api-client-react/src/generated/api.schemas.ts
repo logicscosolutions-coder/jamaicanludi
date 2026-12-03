@@ -617,6 +617,7 @@ export interface ActionInput {
 }
 
 export interface Player {
+  avatarId?: string;
   id: string;
   name: string;
   /** @maxLength 24 */
@@ -693,6 +694,14 @@ export interface CompletionEvent {
   outcome: CompletionEventOutcome;
 }
 
+export type RoomMode = typeof RoomMode[keyof typeof RoomMode];
+
+
+export const RoomMode = {
+  private: 'private',
+  quick: 'quick',
+} as const;
+
 export type RoomStatus = typeof RoomStatus[keyof typeof RoomStatus];
 
 
@@ -733,6 +742,9 @@ export interface MilestoneAnnouncement {
 }
 
 export interface Room {
+  mode?: RoomMode;
+  /** @nullable */
+  quickStartAt?: string | null;
   code: string;
   capacity: number;
   status: RoomStatus;
@@ -786,6 +798,194 @@ export interface Room {
 export interface HealthStatus {
   status: string;
 }
+
+export interface QuickEmptyInput { [key: string]: unknown }
+
+export type QuickEntryInputAvatarId = typeof QuickEntryInputAvatarId[keyof typeof QuickEntryInputAvatarId];
+
+
+export const QuickEntryInputAvatarId = {
+  sun: 'sun',
+  palm: 'palm',
+  bird: 'bird',
+  drum: 'drum',
+  star: 'star',
+  kite: 'kite',
+  mountain: 'mountain',
+  turtle: 'turtle',
+} as const;
+
+export interface QuickEntryInput {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  alias: string;
+  avatarId: QuickEntryInputAvatarId;
+  useAccount: boolean;
+  adultConfirmed?: boolean;
+}
+
+export interface QuickCancelInput {
+  confirmForfeit?: boolean;
+}
+
+export interface QuickSeat {
+  playerId: string;
+  alias: string;
+  avatarId: string;
+  connected: boolean;
+  color: string;
+}
+
+export type QuickAssignmentStatus = typeof QuickAssignmentStatus[keyof typeof QuickAssignmentStatus];
+
+
+export const QuickAssignmentStatus = {
+  waiting: 'waiting',
+  countdown: 'countdown',
+  playing: 'playing',
+  finished: 'finished',
+} as const;
+
+export interface QuickAssignment {
+  roomCode: string;
+  status: QuickAssignmentStatus;
+  meId: string;
+  /** @nullable */
+  startsAt: string | null;
+  /** @maxItems 4 */
+  seats: QuickSeat[];
+}
+
+export interface QuickAvatarChoice {
+  id: string;
+  label: string;
+}
+
+export interface QuickMatchView {
+  enabled: boolean;
+  photosEnabled: false;
+  serverNow: string;
+  aliasChoices: string[];
+  avatars: QuickAvatarChoice[];
+  /** @minimum 0 */
+  savedSafetyCount: number;
+  assignment: QuickAssignment | null;
+}
+
+export type QuickCancelResultOutcome = typeof QuickCancelResultOutcome[keyof typeof QuickCancelResultOutcome];
+
+
+export const QuickCancelResultOutcome = {
+  cancelled: 'cancelled',
+  already_started: 'already_started',
+  left: 'left',
+} as const;
+
+export interface QuickCancelResult {
+  outcome: QuickCancelResultOutcome;
+  /** @nullable */
+  roomCode: string | null;
+}
+
+export type QuickMessageInputPresetId = typeof QuickMessageInputPresetId[keyof typeof QuickMessageInputPresetId];
+
+
+export const QuickMessageInputPresetId = {
+  good_luck: 'good_luck',
+  nice_move: 'nice_move',
+  your_turn: 'your_turn',
+  well_played: 'well_played',
+  thanks: 'thanks',
+  good_game: 'good_game',
+} as const;
+
+export interface QuickMessageInput {
+  requestId: string;
+  presetId: QuickMessageInputPresetId;
+}
+
+export type QuickMessagePresetId = typeof QuickMessagePresetId[keyof typeof QuickMessagePresetId];
+
+
+export const QuickMessagePresetId = {
+  good_luck: 'good_luck',
+  nice_move: 'nice_move',
+  your_turn: 'your_turn',
+  well_played: 'well_played',
+  thanks: 'thanks',
+  good_game: 'good_game',
+} as const;
+
+export interface QuickMessage {
+  id: string;
+  playerId: string;
+  alias: string;
+  avatarId: string;
+  presetId: QuickMessagePresetId;
+  createdAt: string;
+}
+
+export interface QuickChatView {
+  /** @maxItems 40 */
+  messages: QuickMessage[];
+  muteAll: boolean;
+  mutedPlayerIds: string[];
+  blockedPlayerIds: string[];
+}
+
+export interface QuickSafetyInput {
+  targetPlayerId?: string;
+  muted?: boolean;
+  blocked?: boolean;
+  muteAll?: boolean;
+}
+
+export type QuickReportInputReason = typeof QuickReportInputReason[keyof typeof QuickReportInputReason];
+
+
+export const QuickReportInputReason = {
+  spam: 'spam',
+  unfriendly: 'unfriendly',
+  safety: 'safety',
+} as const;
+
+export interface QuickReportInput {
+  requestId: string;
+  targetPlayerId: string;
+  reason: QuickReportInputReason;
+}
+
+export interface QuickReceipt {
+  id: string;
+  received: true;
+}
+
+export const QuickReviewInputValue = {
+  resolved: true,
+} as const;
+export type QuickReviewInput = typeof QuickReviewInputValue;
+
+export interface QuickModerationReport {
+  id: string;
+  reporterAlias: string;
+  targetAlias: string;
+  reason: string;
+  createdAt: string;
+  /** @nullable */
+  resolvedAt: string | null;
+  /** @maxItems 5 */
+  evidence: QuickMessage[];
+}
+
+export type GetQuickModerationAccess200 = {
+  canRead: boolean;
+};
+
+export type GetQuickReports200 = {
+  reports: QuickModerationReport[];
+};
 
 export type GetLeaderboardParams = {
 /**

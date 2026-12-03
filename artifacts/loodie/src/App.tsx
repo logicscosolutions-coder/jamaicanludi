@@ -20,6 +20,8 @@ import DeleteAccountPage from '@/pages/delete-account';
 import ProfilePage from '@/pages/profile';
 import LeaderboardPage from '@/pages/leaderboard';
 import AdminAnalyticsPage from '@/pages/admin-analytics';
+import QuickMatchPage from '@/pages/quick-match';
+import AdminQuickMatchPage from '@/pages/admin-quick-match';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
@@ -76,6 +78,8 @@ function Router() {
         <Route path="/delete-account" component={DeleteAccountPage} />
         <Route path="/profile" component={ProfilePage} />
         <Route path="/admin/analytics" component={AdminAnalyticsPage} />
+        <Route path="/quick-match" component={QuickMatchPage} />
+        <Route path="/admin/quick-match" component={AdminQuickMatchPage} />
         <Route component={NotFound} />
       </Switch>
       <FeedbackSlot />

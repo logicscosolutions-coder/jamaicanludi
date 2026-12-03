@@ -8,6 +8,7 @@ import { milestoneAwardsTable, milestoneDaysTable, milestoneMovesTable, accountS
 import { playerProfilesTable, analyticsPlayerDaysTable, analyticsPresenceTable } from "@workspace/db";
 import { leaderboardEnrollmentsTable } from "@workspace/db";
 import { presenceToken } from "./analytics-model";
+import { removeQuickAccountData } from "./quick-chat";
 
 /** No external provider calls while database locks are held. Idempotent on retry. */
 export async function deleteAccountData(account: string) {
@@ -53,5 +54,6 @@ export async function deleteAccountData(account: string) {
     await tx.delete(analyticsPlayerDaysTable).where(eq(analyticsPlayerDaysTable.userId, account));
     await tx.delete(playerProfilesTable).where(eq(playerProfilesTable.userId, account));
     await tx.delete(leaderboardEnrollmentsTable).where(eq(leaderboardEnrollmentsTable.userId, account));
+    await removeQuickAccountData(tx, account);
   });
 }

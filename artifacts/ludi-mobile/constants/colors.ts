@@ -26,6 +26,11 @@ const colors = {
     board: '#e9e6d7',
     gold: '#f2bd54',
     errorSurface: '#ffe8df',
+    // Quick Match public tables: Port Royal sea-glass
+    sea: '#1c7a78',
+    seaSoft: '#cdebe6',
+    online: '#1f8a4c',
+    offline: '#a89a86',
 
     // Cards / elevated surfaces
     card: '#fffdf5',

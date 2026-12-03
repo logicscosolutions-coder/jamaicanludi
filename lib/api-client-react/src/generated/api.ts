@@ -42,6 +42,8 @@ import type {
   GetAdminAnalyticsParams,
   GetFeedbackInboxParams,
   GetLeaderboardParams,
+  GetQuickModerationAccess200,
+  GetQuickReports200,
   HealthStatus,
   LeaderboardEnrollment,
   LeaderboardEnrollmentInput,
@@ -52,6 +54,18 @@ import type {
   PlayerProfile,
   PlayerProfileInput,
   PlayerRecord,
+  QuickCancelInput,
+  QuickCancelResult,
+  QuickChatView,
+  QuickEmptyInput,
+  QuickEntryInput,
+  QuickMatchView,
+  QuickMessage,
+  QuickMessageInput,
+  QuickReceipt,
+  QuickReportInput,
+  QuickReviewInput,
+  QuickSafetyInput,
   Release,
   Room,
   RoomAccomplishments,
@@ -87,6 +101,1044 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetQuickMatchUrl = () => {
+
+
+
+
+  return `/api/quick-match`
+}
+
+/**
+ * @summary Read own matching state and safe choices; never joins a queue
+ */
+export const getQuickMatch = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuickMatchView> => {
+
+  return customFetch<QuickMatchView>(getGetQuickMatchUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuickMatchQueryKey = () => {
+    return [
+    `/api/quick-match`
+    ] as const;
+    }
+
+
+export const getGetQuickMatchQueryOptions = <TData = Awaited<ReturnType<typeof getQuickMatch>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuickMatchQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuickMatch>>> = ({ signal }) => getQuickMatch({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuickMatchQueryResult = NonNullable<Awaited<ReturnType<typeof getQuickMatch>>>
+export type GetQuickMatchQueryError = ErrorType<unknown>
+
+
+export function useGetQuickMatch<TData = Awaited<ReturnType<typeof getQuickMatch>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickMatch>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickMatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickMatch<TData = Awaited<ReturnType<typeof getQuickMatch>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickMatch>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickMatch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickMatch<TData = Awaited<ReturnType<typeof getQuickMatch>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read own matching state and safe choices; never joins a queue
+ */
+
+export function useGetQuickMatch<TData = Awaited<ReturnType<typeof getQuickMatch>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickMatch>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuickMatchQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getJoinQuickMatchUrl = () => {
+
+
+
+
+  return `/api/quick-match/join`
+}
+
+export const joinQuickMatch = async (quickEntryInput: QuickEntryInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickMatchView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickMatchView>(getJoinQuickMatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickEntryInput)
+  }
+);}
+
+
+
+
+
+export const getJoinQuickMatchMutationKey = () => ['joinQuickMatch'] as const;
+
+export const getJoinQuickMatchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinQuickMatch>>, TError,JoinQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof joinQuickMatch>>, TError,JoinQuickMatchMutationVariables, TContext> => {
+
+const mutationKey = getJoinQuickMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof joinQuickMatch>>, JoinQuickMatchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  joinQuickMatch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JoinQuickMatchMutationResult = NonNullable<Awaited<ReturnType<typeof joinQuickMatch>>>
+    export type JoinQuickMatchMutationBody = BodyType<QuickEntryInput>
+    export type JoinQuickMatchMutationError = ErrorType<void>
+    export type JoinQuickMatchMutationVariables = {data: BodyType<QuickEntryInput>}
+
+    export const useJoinQuickMatch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinQuickMatch>>, TError,JoinQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof joinQuickMatch>>,
+        TError,
+        JoinQuickMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getJoinQuickMatchMutationOptions(options), queryClient);
+    }
+
+export const getHeartbeatQuickMatchUrl = () => {
+
+
+
+
+  return `/api/quick-match/heartbeat`
+}
+
+export const heartbeatQuickMatch = async (quickEmptyInput: QuickEmptyInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickMatchView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickMatchView>(getHeartbeatQuickMatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickEmptyInput)
+  }
+);}
+
+
+
+
+
+export const getHeartbeatQuickMatchMutationKey = () => ['heartbeatQuickMatch'] as const;
+
+export const getHeartbeatQuickMatchMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof heartbeatQuickMatch>>, TError,HeartbeatQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof heartbeatQuickMatch>>, TError,HeartbeatQuickMatchMutationVariables, TContext> => {
+
+const mutationKey = getHeartbeatQuickMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof heartbeatQuickMatch>>, HeartbeatQuickMatchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  heartbeatQuickMatch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HeartbeatQuickMatchMutationResult = NonNullable<Awaited<ReturnType<typeof heartbeatQuickMatch>>>
+    export type HeartbeatQuickMatchMutationBody = BodyType<QuickEmptyInput>
+    export type HeartbeatQuickMatchMutationError = ErrorType<unknown>
+    export type HeartbeatQuickMatchMutationVariables = {data: BodyType<QuickEmptyInput>}
+
+    export const useHeartbeatQuickMatch = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof heartbeatQuickMatch>>, TError,HeartbeatQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof heartbeatQuickMatch>>,
+        TError,
+        HeartbeatQuickMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getHeartbeatQuickMatchMutationOptions(options), queryClient);
+    }
+
+export const getCancelQuickMatchUrl = () => {
+
+
+
+
+  return `/api/quick-match/cancel`
+}
+
+export const cancelQuickMatch = async (quickCancelInput: QuickCancelInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickCancelResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickCancelResult>(getCancelQuickMatchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickCancelInput)
+  }
+);}
+
+
+
+
+
+export const getCancelQuickMatchMutationKey = () => ['cancelQuickMatch'] as const;
+
+export const getCancelQuickMatchMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelQuickMatch>>, TError,CancelQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelQuickMatch>>, TError,CancelQuickMatchMutationVariables, TContext> => {
+
+const mutationKey = getCancelQuickMatchMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelQuickMatch>>, CancelQuickMatchMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  cancelQuickMatch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelQuickMatchMutationResult = NonNullable<Awaited<ReturnType<typeof cancelQuickMatch>>>
+    export type CancelQuickMatchMutationBody = BodyType<QuickCancelInput>
+    export type CancelQuickMatchMutationError = ErrorType<unknown>
+    export type CancelQuickMatchMutationVariables = {data: BodyType<QuickCancelInput>}
+
+    export const useCancelQuickMatch = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelQuickMatch>>, TError,CancelQuickMatchMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelQuickMatch>>,
+        TError,
+        CancelQuickMatchMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelQuickMatchMutationOptions(options), queryClient);
+    }
+
+export const getResetQuickSafetyUrl = () => {
+
+
+
+
+  return `/api/quick-match/safety`
+}
+
+/**
+ * @summary Clear only your own saved public-mode mutes and blocks
+ */
+export const resetQuickSafety = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getResetQuickSafetyUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getResetQuickSafetyMutationKey = () => ['resetQuickSafety'] as const;
+
+export const getResetQuickSafetyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetQuickSafety>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetQuickSafety>>, TError,void, TContext> => {
+
+const mutationKey = getResetQuickSafetyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetQuickSafety>>, void> = () => {
+
+
+          return  resetQuickSafety(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetQuickSafetyMutationResult = NonNullable<Awaited<ReturnType<typeof resetQuickSafety>>>
+
+    export type ResetQuickSafetyMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Clear only your own saved public-mode mutes and blocks
+ */
+export const useResetQuickSafety = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetQuickSafety>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resetQuickSafety>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResetQuickSafetyMutationOptions(options), queryClient);
+    }
+
+export const getGetQuickChatUrl = (code: string,) => {
+
+
+
+
+  return `/api/quick-match/rooms/${code}/chat`
+}
+
+export const getQuickChat = async (code: string, options?: Parameters<typeof customFetch>[1]): Promise<QuickChatView> => {
+
+  return customFetch<QuickChatView>(getGetQuickChatUrl(code),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuickChatQueryKey = (code: string,) => {
+    return [
+    `/api/quick-match/rooms/${code}/chat`
+    ] as const;
+    }
+
+
+export const getGetQuickChatQueryOptions = <TData = Awaited<ReturnType<typeof getQuickChat>>, TError = ErrorType<void>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuickChatQueryKey(code);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuickChat>>> = ({ signal }) => getQuickChat(code, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: code !== null && code !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuickChatQueryResult = NonNullable<Awaited<ReturnType<typeof getQuickChat>>>
+export type GetQuickChatQueryError = ErrorType<void>
+
+
+export function useGetQuickChat<TData = Awaited<ReturnType<typeof getQuickChat>>, TError = ErrorType<void>>(
+ code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickChat>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickChat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickChat<TData = Awaited<ReturnType<typeof getQuickChat>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickChat>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickChat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickChat<TData = Awaited<ReturnType<typeof getQuickChat>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuickChat<TData = Awaited<ReturnType<typeof getQuickChat>>, TError = ErrorType<void>>(
+ code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickChat>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuickChatQueryOptions(code,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendQuickChatUrl = (code: string,) => {
+
+
+
+
+  return `/api/quick-match/rooms/${code}/chat`
+}
+
+export const sendQuickChat = async (code: string,
+    quickMessageInput: QuickMessageInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickMessage> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickMessage>(getSendQuickChatUrl(code),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickMessageInput)
+  }
+);}
+
+
+
+
+
+export const getSendQuickChatMutationKey = () => ['sendQuickChat'] as const;
+
+export const getSendQuickChatMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuickChat>>, TError,SendQuickChatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendQuickChat>>, TError,SendQuickChatMutationVariables, TContext> => {
+
+const mutationKey = getSendQuickChatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendQuickChat>>, SendQuickChatMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  sendQuickChat(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendQuickChatMutationResult = NonNullable<Awaited<ReturnType<typeof sendQuickChat>>>
+    export type SendQuickChatMutationBody = BodyType<QuickMessageInput>
+    export type SendQuickChatMutationError = ErrorType<void>
+    export type SendQuickChatMutationVariables = {code: string;data: BodyType<QuickMessageInput>}
+
+    export const useSendQuickChat = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuickChat>>, TError,SendQuickChatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendQuickChat>>,
+        TError,
+        SendQuickChatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendQuickChatMutationOptions(options), queryClient);
+    }
+
+export const getUpdateQuickSafetyUrl = (code: string,) => {
+
+
+
+
+  return `/api/quick-match/rooms/${code}/safety`
+}
+
+export const updateQuickSafety = async (code: string,
+    quickSafetyInput: QuickSafetyInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickChatView> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickChatView>(getUpdateQuickSafetyUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickSafetyInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateQuickSafetyMutationKey = () => ['updateQuickSafety'] as const;
+
+export const getUpdateQuickSafetyMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuickSafety>>, TError,UpdateQuickSafetyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateQuickSafety>>, TError,UpdateQuickSafetyMutationVariables, TContext> => {
+
+const mutationKey = getUpdateQuickSafetyMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateQuickSafety>>, UpdateQuickSafetyMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  updateQuickSafety(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateQuickSafetyMutationResult = NonNullable<Awaited<ReturnType<typeof updateQuickSafety>>>
+    export type UpdateQuickSafetyMutationBody = BodyType<QuickSafetyInput>
+    export type UpdateQuickSafetyMutationError = ErrorType<unknown>
+    export type UpdateQuickSafetyMutationVariables = {code: string;data: BodyType<QuickSafetyInput>}
+
+    export const useUpdateQuickSafety = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuickSafety>>, TError,UpdateQuickSafetyMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateQuickSafety>>,
+        TError,
+        UpdateQuickSafetyMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateQuickSafetyMutationOptions(options), queryClient);
+    }
+
+export const getReportQuickPlayerUrl = (code: string,) => {
+
+
+
+
+  return `/api/quick-match/rooms/${code}/reports`
+}
+
+export const reportQuickPlayer = async (code: string,
+    quickReportInput: QuickReportInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickReceipt>(getReportQuickPlayerUrl(code),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickReportInput)
+  }
+);}
+
+
+
+
+
+export const getReportQuickPlayerMutationKey = () => ['reportQuickPlayer'] as const;
+
+export const getReportQuickPlayerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportQuickPlayer>>, TError,ReportQuickPlayerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportQuickPlayer>>, TError,ReportQuickPlayerMutationVariables, TContext> => {
+
+const mutationKey = getReportQuickPlayerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportQuickPlayer>>, ReportQuickPlayerMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  reportQuickPlayer(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportQuickPlayerMutationResult = NonNullable<Awaited<ReturnType<typeof reportQuickPlayer>>>
+    export type ReportQuickPlayerMutationBody = BodyType<QuickReportInput>
+    export type ReportQuickPlayerMutationError = ErrorType<void>
+    export type ReportQuickPlayerMutationVariables = {code: string;data: BodyType<QuickReportInput>}
+
+    export const useReportQuickPlayer = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportQuickPlayer>>, TError,ReportQuickPlayerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportQuickPlayer>>,
+        TError,
+        ReportQuickPlayerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportQuickPlayerMutationOptions(options), queryClient);
+    }
+
+export const getGetQuickModerationAccessUrl = () => {
+
+
+
+
+  return `/api/admin/quick-match/access`
+}
+
+export const getQuickModerationAccess = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetQuickModerationAccess200> => {
+
+  return customFetch<GetQuickModerationAccess200>(getGetQuickModerationAccessUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuickModerationAccessQueryKey = () => {
+    return [
+    `/api/admin/quick-match/access`
+    ] as const;
+    }
+
+
+export const getGetQuickModerationAccessQueryOptions = <TData = Awaited<ReturnType<typeof getQuickModerationAccess>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuickModerationAccessQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuickModerationAccess>>> = ({ signal }) => getQuickModerationAccess({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuickModerationAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getQuickModerationAccess>>>
+export type GetQuickModerationAccessQueryError = ErrorType<unknown>
+
+
+export function useGetQuickModerationAccess<TData = Awaited<ReturnType<typeof getQuickModerationAccess>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickModerationAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickModerationAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickModerationAccess<TData = Awaited<ReturnType<typeof getQuickModerationAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickModerationAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickModerationAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickModerationAccess<TData = Awaited<ReturnType<typeof getQuickModerationAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuickModerationAccess<TData = Awaited<ReturnType<typeof getQuickModerationAccess>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickModerationAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuickModerationAccessQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetQuickReportsUrl = () => {
+
+
+
+
+  return `/api/admin/quick-match/reports`
+}
+
+export const getQuickReports = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetQuickReports200> => {
+
+  return customFetch<GetQuickReports200>(getGetQuickReportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuickReportsQueryKey = () => {
+    return [
+    `/api/admin/quick-match/reports`
+    ] as const;
+    }
+
+
+export const getGetQuickReportsQueryOptions = <TData = Awaited<ReturnType<typeof getQuickReports>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuickReportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuickReports>>> = ({ signal }) => getQuickReports({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuickReportsQueryResult = NonNullable<Awaited<ReturnType<typeof getQuickReports>>>
+export type GetQuickReportsQueryError = ErrorType<void>
+
+
+export function useGetQuickReports<TData = Awaited<ReturnType<typeof getQuickReports>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickReports>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickReports<TData = Awaited<ReturnType<typeof getQuickReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuickReports>>,
+          TError,
+          Awaited<ReturnType<typeof getQuickReports>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuickReports<TData = Awaited<ReturnType<typeof getQuickReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuickReports<TData = Awaited<ReturnType<typeof getQuickReports>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuickReports>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuickReportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReviewQuickReportUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/quick-match/reports/${id}`
+}
+
+export const reviewQuickReport = async (id: string,
+    quickReviewInput: QuickReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<QuickReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuickReceipt>(getReviewQuickReportUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quickReviewInput)
+  }
+);}
+
+
+
+
+
+export const getReviewQuickReportMutationKey = () => ['reviewQuickReport'] as const;
+
+export const getReviewQuickReportMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewQuickReport>>, TError,ReviewQuickReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewQuickReport>>, TError,ReviewQuickReportMutationVariables, TContext> => {
+
+const mutationKey = getReviewQuickReportMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewQuickReport>>, ReviewQuickReportMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewQuickReport(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewQuickReportMutationResult = NonNullable<Awaited<ReturnType<typeof reviewQuickReport>>>
+    export type ReviewQuickReportMutationBody = BodyType<QuickReviewInput>
+    export type ReviewQuickReportMutationError = ErrorType<unknown>
+    export type ReviewQuickReportMutationVariables = {id: string;data: BodyType<QuickReviewInput>}
+
+    export const useReviewQuickReport = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewQuickReport>>, TError,ReviewQuickReportMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reviewQuickReport>>,
+        TError,
+        ReviewQuickReportMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewQuickReportMutationOptions(options), queryClient);
+    }
 
 export const getGetLeaderboardUrl = (params?: GetLeaderboardParams,) => {
   const normalizedParams = new URLSearchParams();

@@ -10,11 +10,15 @@ import type { GameEvent } from './gameEvent';
 import type { LegalMove } from './legalMove';
 import type { MilestoneAnnouncement } from './milestoneAnnouncement';
 import type { Player } from './player';
+import type { RoomMode } from './roomMode';
 import type { RoomRecordingStatus } from './roomRecordingStatus';
 import type { RoomStatus } from './roomStatus';
 import type { RoomTurnSeconds } from './roomTurnSeconds';
 
 export interface Room {
+  mode?: RoomMode;
+  /** @nullable */
+  quickStartAt?: string | null;
   code: string;
   capacity: number;
   status: RoomStatus;

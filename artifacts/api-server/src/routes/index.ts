@@ -9,6 +9,7 @@ import settingsRouter from "./settings";
 import playerProfilesRouter from "./player-profiles";
 import adminAnalyticsRouter from "./admin-analytics";
 import leaderboardRouter from "./leaderboard";
+import quickMatchRouter from "./quick-match";
 import { getAuth } from "@clerk/express";
 import { isDeletedAccount } from "../lib/account-guard";
 
@@ -30,6 +31,7 @@ router.use(playerProfilesRouter);
 router.use(adminAnalyticsRouter);
 router.use(recordsRouter);
 router.use(leaderboardRouter);
+router.use(quickMatchRouter);
 router.use(feedbackRouter);
 
 export default router;

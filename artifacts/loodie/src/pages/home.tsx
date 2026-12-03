@@ -1,6 +1,7 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
+import '@/quick.css';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, CircleDot, Dices, Loader2, Users } from 'lucide-react';
+import { ArrowUpRight, CircleDot, Dices, Globe2, Loader2, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
@@ -88,7 +89,18 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
           <ContinueGames />
-          <div className="jm-mode-switch" role="group" aria-label="Choose room action">
+          <div className="qm-choice" role="group" aria-label="Choose how to play online" data-testid="group-play-choice">
+            <Link href="/quick-match" className="qm-choice-card sea" data-testid="link-quick-match">
+              <Globe2 size={20} aria-hidden="true" />
+              <span><strong>Quick Match</strong><small>Four players, preset chat, 60-second turns. Alias and avatar only.</small></span>
+              <ArrowUpRight size={17} aria-hidden="true" />
+            </Link>
+            <a href="#private-room" className="qm-choice-card" data-testid="link-private-room">
+              <Users size={20} aria-hidden="true" />
+              <span><strong>Private Room</strong><small>Your crew, your code, your rules. Set up below.</small></span>
+            </a>
+          </div>
+          <div id="private-room" className="jm-mode-switch" role="group" aria-label="Choose room action">
             <button type="button" disabled={busy} data-testid="tab-create" aria-pressed={mode === 'create'} onClick={() => { setMode('create'); setError(''); }}>Create a room</button>
             <button type="button" disabled={busy} data-testid="tab-join" aria-pressed={mode === 'join'} onClick={() => { setMode('join'); setError(''); }}>Join a room</button>
           </div>

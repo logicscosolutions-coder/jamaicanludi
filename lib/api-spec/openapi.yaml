@@ -11,6 +11,28 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /quick-match:
+    $ref: "./quick-match.yaml#/paths/~1quick-match"
+  /quick-match/join:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1join"
+  /quick-match/heartbeat:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1heartbeat"
+  /quick-match/cancel:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1cancel"
+  /quick-match/safety:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1safety"
+  /quick-match/rooms/{code}/chat:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1rooms~1{code}~1chat"
+  /quick-match/rooms/{code}/safety:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1rooms~1{code}~1safety"
+  /quick-match/rooms/{code}/reports:
+    $ref: "./quick-match.yaml#/paths/~1quick-match~1rooms~1{code}~1reports"
+  /admin/quick-match/access:
+    $ref: "./quick-match.yaml#/paths/~1admin~1quick-match~1access"
+  /admin/quick-match/reports:
+    $ref: "./quick-match.yaml#/paths/~1admin~1quick-match~1reports"
+  /admin/quick-match/reports/{id}:
+    $ref: "./quick-match.yaml#/paths/~1admin~1quick-match~1reports~1{id}"
   /leaderboard:
     get:
       operationId: getLeaderboard
@@ -874,6 +896,8 @@ components:
       type: object
       required: [id, name, color, pieces, homeUnlocked]
       properties:
+        avatarId:
+          type: string
         id: { type: string }
         name: { type: string }
         cornerName: { type: string, maxLength: 24 }
@@ -912,6 +936,8 @@ components:
       type: object
       required: [code, capacity, status, players, hostId, meId, turnIndex, dice, remainingDice, legalMoves, events, trackLength, winnerId, extraTurn, openingRolls]
       properties:
+        mode: { type: string, enum: [private, quick] }
+        quickStartAt: { type: [string, "null"] }
         code: { type: string }
         capacity: { type: integer }
         status: { type: string, enum: [lobby, playing, finished] }

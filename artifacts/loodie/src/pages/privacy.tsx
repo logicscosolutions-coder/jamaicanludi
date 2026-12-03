@@ -28,6 +28,13 @@ export default function PrivacyPage() {
         <p>Viewing the leaderboard needs no account. Appearing on it is optional and separate from your profile answers, usage statistics and per-table sharing. Only signed-in players who state they are 18 or older (a self-declaration, not age verification) and separately consent are listed. We publish just the alias you pick from our suggested list and your lifetime count of verified first places in normal online games, including tables with computer players; practice, guest games and forfeit wins do not count. You can change your alias or withdraw at any time; withdrawing removes the public entry but keeps your records and badges.</p>
       </section>
       <section className="rl-card">
+        <h2>Quick Match and table talk</h2>
+        <p>Quick Match is a separate, opt-in public mode for four human guests. It uses suggested aliases and original illustrated avatars, not your account name or photo. Guest entry asks for no birthday, demographics or new account. An existing signed-in adult may explicitly link a game to private records after an adult self-declaration; this is not age verification or consent to public rankings or individual usage tracking.</p>
+        <p>Table talk accepts preset messages only. Current assigned players can mute everyone, mute or block another player, and send a preset-reason report. Blocking suppresses messages and avoids future intentional matches for known safety identities; it does not remove a player from the current game. Clearing credentials or changing identities can evade anonymous blocks. Photos, free text, links, voice, attachments and private messaging are not offered.</p>
+        <p>Chat keeps at most 100 messages per table and displays up to 40 from the previous 24 hours. Reports keep up to five relevant preset messages for owner review for 30 days. Saved mutes and blocks expire 180 days after their last change; short-lived abuse counters expire after 24 hours of inactivity. Automated cleanup runs periodically, so deletion follows those periods on the next cleanup cycle. Safety identities are private, non-authorizing pseudonyms, not public account identifiers. Reset your saved mutes and blocks from Quick Match; this does not erase reports or bypass abuse limits.</p>
+        <p>An expired waiting seat is released. After a game starts, a disconnected seat is not replaced and the server turn clock continues. Finished public tables are removed after 24 hours without game updates; ordinary account records remain separate. Account deletion removes account-linked public messages, reports, safety settings and assignments as well as forfeiting the linked seat. Profile-photo publication remains unavailable. Public release still requires children’s privacy and store-policy review; this feature makes no compliance claim.</p>
+      </section>
+      <section className="rl-card">
         <h2>Who helps run it</h2>
         <p>Clerk manages sign-in for optional accounts. Replit hosts the game services and database. Apple or Google handles any public app-store review you choose to leave; those reviews are not our private feedback inbox. Store download totals, when available, are separate aggregate figures imported by the administrator from store reports, not estimates based on individual players.</p>
         <p><strong>Younger players.</strong> Guest play remains available to all ages. The new account-creation screens ask an adult/under-18 self-declaration before showing signup details. New accounts and optional demographic profiles are offered only to adults for now; a verified parental-consent flow is not yet available. The declaration is not age verification or a guarantee of legal compliance. Provider-side signup and children’s privacy requirements still need release review.</p>
@@ -43,7 +50,7 @@ export default function PrivacyPage() {
       </section>
       <section className="rl-card">
         <h2>Questions</h2>
-        <p>Retention periods have not been finalised for this draft. For questions, contact support.</p>
+        <p>The Quick Match retention periods above describe its current safeguards. Other retention periods still need final review for this draft. For questions, contact support.</p>
         <SupportContact />
       </section>
     </ReleaseShell>

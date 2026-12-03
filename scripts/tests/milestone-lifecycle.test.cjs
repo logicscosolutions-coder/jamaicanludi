@@ -217,6 +217,7 @@ for (const platform of ["web", "mobile"]) {
       "@workspace/api-client-react": api,
       "@tanstack/react-query": { useQueryClient: () => qc },
       "@/hooks/use-milestone-announcements": { useMilestoneAnnouncements },
+      "@/lib/quick": { useAccountKey: () => env.user ? `u:${env.user}` : "guest" },
     };
     const ui = names => Object.fromEntries(names.map(name => [name, name]));
     if (platform === "web") Object.assign(deps, {
@@ -238,6 +239,10 @@ for (const platform of ["web", "mobile"]) {
       "@/components/room/recording-status": ui(["RecordingStatus"]),
       "@/components/open-mobile-room": ui(["OpenMobileRoom"]),
       "@/components/room/milestone-notice": ui(["MilestoneNotice"]),
+      // These fixtures exercise private-room delivery, not the public-table UI.
+      "@/components/quick/quick-table": ui(["QuickTable"]),
+      "@/components/quick/quick-finished": ui(["QuickFinishedPanel"]),
+      "@/quick.css": {},
     });
     else Object.assign(deps, {
       "react-native": { Share: {}, Linking: {} },
@@ -247,6 +252,7 @@ for (const platform of ["web", "mobile"]) {
       "@/components/ui": ui(["Button", "Card", "Copy", "Field", "Notice", "Page", "Row"]),
       "@/components/game-table": ui(["GameTable"]),
       "@/components/milestone-notice": ui(["MilestoneNotice"]),
+      "@/components/quick": ui(["QuickRoomPanel"]),
       "@/lib/device": {
         useDevice: () => ({ active: env.active, onlineReady: true, prefs: { name: "" }, remember: async () => {} }),
         errorText: e => e.message,

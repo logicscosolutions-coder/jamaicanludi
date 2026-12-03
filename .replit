@@ -105,5 +105,8 @@ timeoutMs = 120000
 FEEDBACK_OWNER_EMAIL = "davii00prinse@gmail.com"
 PUBLIC_SUPPORT_EMAIL = "info@logicsco.com"
 
+[userenv.development]
+QUICK_MATCH_ENABLED = "true"
+
 [nix]
 channel = "stable-25_05"

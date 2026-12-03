@@ -9,6 +9,285 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Read own matching state and safe choices; never joins a queue
+ */
+export const getQuickMatchResponseSavedSafetyCountMin = 0;
+
+export const getQuickMatchResponseAssignmentOneSeatsMax = 4;
+
+
+
+export const GetQuickMatchResponse = zod.object({
+  "enabled": zod.boolean(),
+  "photosEnabled": zod.literal(false),
+  "serverNow": zod.coerce.date(),
+  "aliasChoices": zod.array(zod.string()),
+  "avatars": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "savedSafetyCount": zod.int().min(getQuickMatchResponseSavedSafetyCountMin),
+  "assignment": zod.union([zod.object({
+  "roomCode": zod.string(),
+  "status": zod.enum(['waiting', 'countdown', 'playing', 'finished']),
+  "meId": zod.string(),
+  "startsAt": zod.coerce.date().nullable(),
+  "seats": zod.array(zod.object({
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "connected": zod.boolean(),
+  "color": zod.string()
+})).max(getQuickMatchResponseAssignmentOneSeatsMax)
+}),zod.null()])
+})
+
+
+export const joinQuickMatchBodyAliasMax = 50;
+
+
+
+export const JoinQuickMatchBody = zod.object({
+  "alias": zod.string().min(1).max(joinQuickMatchBodyAliasMax),
+  "avatarId": zod.enum(['sun', 'palm', 'bird', 'drum', 'star', 'kite', 'mountain', 'turtle']),
+  "useAccount": zod.boolean(),
+  "adultConfirmed": zod.boolean().optional()
+})
+
+export const joinQuickMatchResponseSavedSafetyCountMin = 0;
+
+export const joinQuickMatchResponseAssignmentOneSeatsMax = 4;
+
+
+
+export const JoinQuickMatchResponse = zod.object({
+  "enabled": zod.boolean(),
+  "photosEnabled": zod.literal(false),
+  "serverNow": zod.coerce.date(),
+  "aliasChoices": zod.array(zod.string()),
+  "avatars": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "savedSafetyCount": zod.int().min(joinQuickMatchResponseSavedSafetyCountMin),
+  "assignment": zod.union([zod.object({
+  "roomCode": zod.string(),
+  "status": zod.enum(['waiting', 'countdown', 'playing', 'finished']),
+  "meId": zod.string(),
+  "startsAt": zod.coerce.date().nullable(),
+  "seats": zod.array(zod.object({
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "connected": zod.boolean(),
+  "color": zod.string()
+})).max(joinQuickMatchResponseAssignmentOneSeatsMax)
+}),zod.null()])
+})
+
+
+export const HeartbeatQuickMatchBody = zod.object({
+
+})
+
+export const heartbeatQuickMatchResponseSavedSafetyCountMin = 0;
+
+export const heartbeatQuickMatchResponseAssignmentOneSeatsMax = 4;
+
+
+
+export const HeartbeatQuickMatchResponse = zod.object({
+  "enabled": zod.boolean(),
+  "photosEnabled": zod.literal(false),
+  "serverNow": zod.coerce.date(),
+  "aliasChoices": zod.array(zod.string()),
+  "avatars": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string()
+})),
+  "savedSafetyCount": zod.int().min(heartbeatQuickMatchResponseSavedSafetyCountMin),
+  "assignment": zod.union([zod.object({
+  "roomCode": zod.string(),
+  "status": zod.enum(['waiting', 'countdown', 'playing', 'finished']),
+  "meId": zod.string(),
+  "startsAt": zod.coerce.date().nullable(),
+  "seats": zod.array(zod.object({
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "connected": zod.boolean(),
+  "color": zod.string()
+})).max(heartbeatQuickMatchResponseAssignmentOneSeatsMax)
+}),zod.null()])
+})
+
+
+export const cancelQuickMatchBodyConfirmForfeitDefault = false;
+
+export const CancelQuickMatchBody = zod.object({
+  "confirmForfeit": zod.boolean().default(cancelQuickMatchBodyConfirmForfeitDefault)
+})
+
+export const CancelQuickMatchResponse = zod.object({
+  "outcome": zod.enum(['cancelled', 'already_started', 'left']),
+  "roomCode": zod.string().nullable()
+})
+
+
+/**
+ * @summary Clear only your own saved public-mode mutes and blocks
+ */
+export const ResetQuickSafetyResponse = zod.void()
+
+
+export const getQuickChatPathCodeMax = 64;
+
+
+
+export const GetQuickChatParams = zod.object({
+  "code": zod.coerce.string().min(1).max(getQuickChatPathCodeMax)
+})
+
+export const getQuickChatResponseMessagesMax = 40;
+
+
+
+export const GetQuickChatResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "presetId": zod.enum(['good_luck', 'nice_move', 'your_turn', 'well_played', 'thanks', 'good_game']),
+  "createdAt": zod.coerce.date()
+})).max(getQuickChatResponseMessagesMax),
+  "muteAll": zod.boolean(),
+  "mutedPlayerIds": zod.array(zod.string()),
+  "blockedPlayerIds": zod.array(zod.string())
+})
+
+
+export const sendQuickChatPathCodeMax = 64;
+
+
+
+export const SendQuickChatParams = zod.object({
+  "code": zod.coerce.string().min(1).max(sendQuickChatPathCodeMax)
+})
+
+export const SendQuickChatBody = zod.object({
+  "requestId": zod.uuid(),
+  "presetId": zod.enum(['good_luck', 'nice_move', 'your_turn', 'well_played', 'thanks', 'good_game'])
+})
+
+export const SendQuickChatResponse = zod.object({
+  "id": zod.uuid(),
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "presetId": zod.enum(['good_luck', 'nice_move', 'your_turn', 'well_played', 'thanks', 'good_game']),
+  "createdAt": zod.coerce.date()
+})
+
+
+export const updateQuickSafetyPathCodeMax = 64;
+
+
+
+export const UpdateQuickSafetyParams = zod.object({
+  "code": zod.coerce.string().min(1).max(updateQuickSafetyPathCodeMax)
+})
+
+export const UpdateQuickSafetyBody = zod.object({
+  "targetPlayerId": zod.string().optional(),
+  "muted": zod.boolean().optional(),
+  "blocked": zod.boolean().optional(),
+  "muteAll": zod.boolean().optional()
+})
+
+export const updateQuickSafetyResponseMessagesMax = 40;
+
+
+
+export const UpdateQuickSafetyResponse = zod.object({
+  "messages": zod.array(zod.object({
+  "id": zod.uuid(),
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "presetId": zod.enum(['good_luck', 'nice_move', 'your_turn', 'well_played', 'thanks', 'good_game']),
+  "createdAt": zod.coerce.date()
+})).max(updateQuickSafetyResponseMessagesMax),
+  "muteAll": zod.boolean(),
+  "mutedPlayerIds": zod.array(zod.string()),
+  "blockedPlayerIds": zod.array(zod.string())
+})
+
+
+export const reportQuickPlayerPathCodeMax = 64;
+
+
+
+export const ReportQuickPlayerParams = zod.object({
+  "code": zod.coerce.string().min(1).max(reportQuickPlayerPathCodeMax)
+})
+
+export const ReportQuickPlayerBody = zod.object({
+  "requestId": zod.uuid(),
+  "targetPlayerId": zod.string(),
+  "reason": zod.enum(['spam', 'unfriendly', 'safety'])
+})
+
+export const ReportQuickPlayerResponse = zod.object({
+  "id": zod.uuid(),
+  "received": zod.literal(true)
+})
+
+
+export const GetQuickModerationAccessResponse = zod.object({
+  "canRead": zod.boolean()
+})
+
+
+export const getQuickReportsResponseReportsItemEvidenceMax = 5;
+
+
+
+export const GetQuickReportsResponse = zod.object({
+  "reports": zod.array(zod.object({
+  "id": zod.uuid(),
+  "reporterAlias": zod.string(),
+  "targetAlias": zod.string(),
+  "reason": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "resolvedAt": zod.coerce.date().nullable(),
+  "evidence": zod.array(zod.object({
+  "id": zod.uuid(),
+  "playerId": zod.string(),
+  "alias": zod.string(),
+  "avatarId": zod.string(),
+  "presetId": zod.enum(['good_luck', 'nice_move', 'your_turn', 'well_played', 'thanks', 'good_game']),
+  "createdAt": zod.coerce.date()
+})).max(getQuickReportsResponseReportsItemEvidenceMax)
+}))
+})
+
+
+export const ReviewQuickReportParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const ReviewQuickReportBody = zod.object({
+  "resolved": zod.literal(true)
+})
+
+export const ReviewQuickReportResponse = zod.object({
+  "id": zod.uuid(),
+  "received": zod.literal(true)
+})
+
+
+/**
  * @summary Public opted-in adult aliases and verified lifetime first-place wins only
  */
 export const getLeaderboardQueryOffsetDefault = 0;
@@ -568,12 +847,15 @@ export const linkRoomAccountResponseRevisionMin = 0;
 
 
 export const LinkRoomAccountResponse = zod.object({
+  "mode": zod.enum(['private', 'quick']).optional(),
+  "quickStartAt": zod.string().nullish(),
   "code": zod.string(),
   "capacity": zod.int(),
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
   "players": zod.array(zod.object({
+  "avatarId": zod.string().optional(),
   "id": zod.string(),
   "name": zod.string(),
   "cornerName": zod.string().max(linkRoomAccountResponsePlayersItemCornerNameMax).optional(),
@@ -665,12 +947,15 @@ export const createRoomResponseRevisionMin = 0;
 
 
 export const CreateRoomResponse = zod.object({
+  "mode": zod.enum(['private', 'quick']).optional(),
+  "quickStartAt": zod.string().nullish(),
   "code": zod.string(),
   "capacity": zod.int(),
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
   "players": zod.array(zod.object({
+  "avatarId": zod.string().optional(),
   "id": zod.string(),
   "name": zod.string(),
   "cornerName": zod.string().max(createRoomResponsePlayersItemCornerNameMax).optional(),
@@ -750,12 +1035,15 @@ export const getRoomResponseRevisionMin = 0;
 
 
 export const GetRoomResponse = zod.object({
+  "mode": zod.enum(['private', 'quick']).optional(),
+  "quickStartAt": zod.string().nullish(),
   "code": zod.string(),
   "capacity": zod.int(),
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
   "players": zod.array(zod.object({
+  "avatarId": zod.string().optional(),
   "id": zod.string(),
   "name": zod.string(),
   "cornerName": zod.string().max(getRoomResponsePlayersItemCornerNameMax).optional(),
@@ -847,12 +1135,15 @@ export const joinRoomResponseRevisionMin = 0;
 
 
 export const JoinRoomResponse = zod.object({
+  "mode": zod.enum(['private', 'quick']).optional(),
+  "quickStartAt": zod.string().nullish(),
   "code": zod.string(),
   "capacity": zod.int(),
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
   "players": zod.array(zod.object({
+  "avatarId": zod.string().optional(),
   "id": zod.string(),
   "name": zod.string(),
   "cornerName": zod.string().max(joinRoomResponsePlayersItemCornerNameMax).optional(),
@@ -953,12 +1244,15 @@ export const roomActionResponseRevisionMin = 0;
 
 
 export const RoomActionResponse = zod.object({
+  "mode": zod.enum(['private', 'quick']).optional(),
+  "quickStartAt": zod.string().nullish(),
   "code": zod.string(),
   "capacity": zod.int(),
   "status": zod.enum(['lobby', 'playing', 'finished']),
   "hostId": zod.string(),
   "meId": zod.string().nullable(),
   "players": zod.array(zod.object({
+  "avatarId": zod.string().optional(),
   "id": zod.string(),
   "name": zod.string(),
   "cornerName": zod.string().max(roomActionResponsePlayersItemCornerNameMax).optional(),

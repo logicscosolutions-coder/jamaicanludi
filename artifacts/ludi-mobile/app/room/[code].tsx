@@ -10,13 +10,17 @@ import { GameTable } from "@/components/game-table";
 import { MilestoneNotice } from "@/components/milestone-notice";
 import { useMilestoneAnnouncements } from "@/hooks/use-milestone-announcements";
 import { useDevice, errorText } from "@/lib/device";
+import { QuickRoomPanel } from "@/components/quick";
+import { useAccountKey } from "@/lib/quick";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 export default function RoomScreen() {
   const params=useLocalSearchParams<{code:string}>(),code=(params.code??"").toUpperCase();
   const d=useDevice(),router=useRouter(),qc=useQueryClient(),{userId,isSignedIn}=useAuth();
   const key=[...getGetRoomQueryKey(code),userId??"guest"],owner=useRef(userId);owner.current=userId;
-  const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&/^[A-Z0-9]{6}$/.test(code),refetchInterval:d.active?1000:false,
+  // Private codes are six characters; Quick Match codes are server-assigned Q + 16 hex. Seat authorization stays server-side.
+  const quickCode=/^Q[0-9A-F]{16}$/.test(code),validCode=quickCode||/^[A-Z0-9]{6}$/.test(code);
+  const query=useGetRoom(code,{query:{queryKey:key,enabled:d.onlineReady&&validCode,refetchInterval:d.active?1000:false,
     retry:1,structuralSharing:(a,b)=>newer(a as Room|undefined,b as Room)}});
   const mutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
   const [error,setError]=useState<string|null>(null),[name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
@@ -32,7 +36,9 @@ export default function RoomScreen() {
     }return next;}
     catch(err){setError(errorText(err));return null;}finally{lock.current=false;}
   },[code,qc,JSON.stringify(key),mutation.mutateAsync,milestones.receive]);
-  useEffect(()=>{if(joined)void d.remember(code).catch(()=>{});},[joined,code]);
+  useEffect(()=>{if(joined&&!quickCode&&room?.mode!=="quick")void d.remember(code).catch(()=>{});},[joined,code,quickCode,room?.mode]);
+  const accountKey=useAccountKey(),quick=room?.mode==="quick";
+  useEffect(()=>{if(quick&&room?.status==="lobby")router.replace("/quick-match");},[quick,room?.status]);
   useEffect(()=>{
     if(!joined||!d.active||room?.status!=="playing"||room.paused)return;
     const timer=setInterval(()=>{if(!lock.current)void act({type:"game_tick"});},900);
@@ -41,7 +47,7 @@ export default function RoomScreen() {
   const join=async()=>{
     if(joining.isPending||!name.trim())return;
     try{setError(null);const next=await joining.mutateAsync({code,data:{name:name.trim(),cornerName:corner?.trim()||undefined}});
-      qc.setQueryData(key,next);void d.remember(code).catch(()=>{});
+      qc.setQueryData(key,next);if(!quickCode&&next.mode!=="quick")void d.remember(code).catch(()=>{});
     }catch(err){setError(errorText(err));}
   };
   const share=async()=>{
@@ -53,8 +59,22 @@ export default function RoomScreen() {
     try{await d.remember(code);router.replace("/");}
     catch(err){setError(errorText(err));}
   };
-  if(!room)return <Page title={`Room ${code}`} back><Notice>{d.onlineReady?query.isLoading?"Finding your table…":query.isError?errorText(query.error):"Enter a valid six-character room code.":"Restoring your secure device connection…"}</Notice>
+  if(!room)return <Page title={quickCode?"Quick Match table":`Room ${code}`} back><Notice>{d.onlineReady?query.isLoading?"Finding your table…":query.isError?errorText(query.error):quickCode?"This Quick Match table could not be opened.":"Enter a valid six-character room code.":"Restoring your secure device connection…"}</Notice>
     <Button title="Retry" secondary onPress={()=>{d.retry();void query.refetch();}}/></Page>;
+  if(quick){
+    // Public tables: no invites, codes, CPU, colour, corner, timer, pause or rematch. The internal host has no privileges.
+    const publicView:Room={...room,hostId:""};
+    return <Page title="Quick Match table" back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
+      {d.error&&<Notice error>{d.error}</Notice>}
+      {!joined&&<Notice>This public table is for its four seated players.</Notice>}
+      {room.status==="lobby"?<Notice>Taking you to your Quick Match seat…</Notice>:<GameTable room={publicView} act={act} busy={mutation.isPending} error={error} stale={query.isError}
+        milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
+      {accountKey&&<QuickRoomPanel key={`${accountKey}:${code}`} room={room} accountKey={accountKey} active={d.active}/>}
+      {joined&&<LeaveControl onLeave={async()=>{
+        const next=await act({type:"leave"});if(next){void d.forget(code).catch(()=>{});router.replace("/");}
+      }} busy={mutation.isPending}/>}
+    </Page>;
+  }
   const host=room.hostId===room.meId,me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError;
   return <Page title={`Table ${code}`} back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
     <Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
