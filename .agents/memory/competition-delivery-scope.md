@@ -9,6 +9,14 @@ The owner now explicitly wants working Apple Game Center, superseding the earlie
 
 **How to apply:** Treat functional integration as the goal, while establishing a supported native build path before promising delivery. Do not describe entitlement preparation as completed integration.
 
+## Signing identity caution
+
+Do not infer the registered Apple app identity solely from local Expo configuration. A captured Expo Launch archive used `app.jamaicanludi` in its provisioning mapping while the workspace declared `com.logicsco.jamaicanludi`.
+
+**Why:** Adding the Game Center entitlement exposed an existing profile without that capability, and the failed archive showed this identity difference. Renaming the local bundle identifier without checking the existing Apple app risks targeting the wrong listing.
+
+**How to apply:** Match the actual Apple app, Launch-selected identifier and signed profile before changing identity or regenerating provisioning. Keep requested capabilities; do not silently remove Game Center to hide a signing failure.
+
 The earlier delivery decision was to deliver the in-game leaderboard first, independently of Apple Game Center.
 The owner explicitly chose “Build in-game leaderboard first” after being told
 that Apple syncing requires a supported native GameKit integration.
