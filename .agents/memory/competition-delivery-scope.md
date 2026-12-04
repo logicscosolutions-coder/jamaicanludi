@@ -4,6 +4,7 @@ description: Owner-approved separation of the shared in-game leaderboard from na
 ---
 
 Deliver the in-game leaderboard first, independently of Apple Game Center.
+The owner later approved “Add entitlement only” as preparation; this does not authorize enabling native Game Center features or changing Apple account settings.
 The owner explicitly chose “Build in-game leaderboard first” after being told
 that Apple syncing requires a supported native GameKit integration.
 
