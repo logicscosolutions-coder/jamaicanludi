@@ -3,8 +3,13 @@ name: Competition delivery scope
 description: Owner-approved separation of the shared in-game leaderboard from native Apple Game Center.
 ---
 
-Deliver the in-game leaderboard first, independently of Apple Game Center.
-The owner later approved “Add entitlement only” as preparation; this does not authorize enabling native Game Center features or changing Apple account settings.
+The owner now explicitly wants working Apple Game Center, superseding the earlier entitlement-only scope. Do not ask again whether actual Game Center is wanted.
+
+**Why:** After the entitlement preparation, the owner clarified: “But I want to enable Game Center.”
+
+**How to apply:** Treat functional integration as the goal, while establishing a supported native build path before promising delivery. Do not describe entitlement preparation as completed integration.
+
+The earlier delivery decision was to deliver the in-game leaderboard first, independently of Apple Game Center.
 The owner explicitly chose “Build in-game leaderboard first” after being told
 that Apple syncing requires a supported native GameKit integration.
 
