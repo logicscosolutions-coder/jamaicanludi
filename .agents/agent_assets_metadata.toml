@@ -230,13 +230,13 @@ id = "tH_Rg9MUYHvMm78Z2-t1S"
 uri = "file://artifacts/ludi-mobile/assets/images/icon.png"
 type = "image"
 title = "Approved Jamaican Ludi app icon"
-description = "The approved board-and-two-dice logo, already configured in the mobile app. Apple-ready 1024×1024 opaque PNG; this file has not been uploaded to Apple by this action."
+description = "The authentic board logo with two dice and cream-and-gold lettering, already configured as the native icon and splash image. Opaque 1024×1024 PNG."
 logical_id = "e8a81cf7-6dd9-4b2c-879e-6f401e42cc66"
-content_hash = "sha256:334382bf5df79dd0c278d2ec1d5f05564628cb124b6a8f09f60ee7e6aa259c29"
-size = 92918
-mtime_ms = 1796249178550
-storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e8a81cf7-6dd9-4b2c-879e-6f401e42cc66/eb70a7df-f9cf-4148-a500-028571cb5aa2"
-storage_version_token = "1796254255533409"
+content_hash = "sha256:f7ec473d124dd7f18b760fc77c496f18caa5959a938b4ef67d2626fb354fb281"
+size = 111453
+mtime_ms = 1796261405859
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e8a81cf7-6dd9-4b2c-879e-6f401e42cc66/caea7de5-93ee-4392-a3d2-75c24aab768a"
+storage_version_token = "1796414625165786"
 content_type = "image/png"
 
 [[outputs]]
