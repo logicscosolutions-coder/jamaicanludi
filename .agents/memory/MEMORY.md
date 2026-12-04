@@ -16,6 +16,7 @@
 - [Competition delivery scope](competition-delivery-scope.md) — owner approved in-game leaderboard first; prepared Apple assets are not working Game Center syncing.
 - [JSON-native snapshot dates](snapshot-date-contracts.md) — generated validation and client models must agree on serialized timestamp types shared with the game engine.
 - [Store report automation](store-reporting-scope.md) — the owner chose Apple automation and manual Google reports; installs must not be substituted for downloads.
+- [Store app identity](store-identity.md) — owner confirmed the Android package used for Jamaican Ludi in Google Play; preserve the existing app.
 - [Lifecycle test isolation](lifecycle-test-isolation.md) — mock each browser global once per test; repeated property mocks can hang teardown.
 - [Browser storage policy tests](browser-storage-policy-tests.md) — opaque-origin fixtures can fail local-network policy before storage assertions; probe operations, not factory access.
 - [Computer balance experiments](balance-experiment-scope.md) — descriptive results do not authorize Standard tuning or predictable production dice.
