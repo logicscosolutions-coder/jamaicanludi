@@ -10,9 +10,6 @@
     "ios": {
       "bundleIdentifier": "com.logicsco.jamaicanludi",
       "buildNumber": "1",
-      "entitlements": {
-        "com.apple.developer.game-center": true
-      },
       "config": { "usesNonExemptEncryption": false },
       "supportsTablet": false
     },

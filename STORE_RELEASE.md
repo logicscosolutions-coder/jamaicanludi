@@ -6,6 +6,23 @@ The existing web game remains at `/`. The separate Expo companion is registered 
 
 The user has supplied a TestFlight listing and an installed-iPhone recording, confirming that an iOS test build exists. App Store public availability and the latest uploaded build number have not been independently verified. The original registration checklist below is historical preparation, not the current Apple account status.
 
+### Current release: without native Game Center
+
+After Expo Launch failed because its provisioning profile lacked Game Center,
+the owner explicitly approved removing the Game Center entitlement for this
+release. The in-game leaderboard, accomplishments, online play, approved icon
+and repeated-loading fix remain unchanged. Prepared Apple artwork/catalogs are
+retained for a future supported GameKit integration.
+
+Expo configuration must resolve without `com.apple.developer.game-center`.
+Republish this changed source before starting a fresh Expo Launch attempt.
+This removes the requested capability responsible for the captured signing
+mismatch; only a new signed build can confirm the archive succeeds.
+No Apple capability, certificate, provisioning profile or listing was changed.
+Launch previously used `app.jamaicanludi` while the workspace declares
+`com.logicsco.jamaicanludi`; preserve and verify the existing Apple app identity
+in Launch rather than changing identifiers or creating a replacement listing.
+
 ## TestFlight loading-fix update — December 3, 2026
 
 The user approved preparing an updated TestFlight build. The mobile room screen now separates automatic clock/CPU requests from player-action loading. Untimed human turns no longer send unnecessary clock requests. Background updates no longer trigger the dice loading state or block player actions.

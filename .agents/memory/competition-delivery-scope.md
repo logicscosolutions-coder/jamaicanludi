@@ -9,6 +9,14 @@ The owner now explicitly wants working Apple Game Center, superseding the earlie
 
 **How to apply:** Treat functional integration as the goal, while establishing a supported native build path before promising delivery. Do not describe entitlement preparation as completed integration.
 
+## Current-release exception
+
+The owner approved releasing without Game Center for now and removing its entitlement, while keeping in-game competition and the loading fix. Working Game Center remains a future goal.
+
+**Why:** The owner accepted the recommendation to deliver the loading fix without the provisioning-profile blocker.
+
+**How to apply:** Do not re-add Game Center to this release automatically. Retain prepared assets and the future integration requirements; this approval does not change Apple account settings.
+
 ## Signing identity caution
 
 Do not infer the registered Apple app identity solely from local Expo configuration. A captured Expo Launch archive used `app.jamaicanludi` in its provisioning mapping while the workspace declared `com.logicsco.jamaicanludi`.
