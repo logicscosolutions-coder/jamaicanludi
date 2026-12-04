@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Jamaican Ludi",
-    "slug": "ludi-mobile",
+    "slug": "jamaican-ludi",
+    "owner": "logicscosol",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -30,6 +31,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d024e755-7b4b-4ce1-a485-ec677ccee89f"
+      }
     }
   }
 }
