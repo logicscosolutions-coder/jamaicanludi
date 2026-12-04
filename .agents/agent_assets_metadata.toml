@@ -448,3 +448,45 @@ mtime_ms = 1796395647607
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/09dd52a0-38c0-47bd-a37c-faaaeaf7c774/6d75610e-a1b5-4836-9e48-3a4d87d0e93b"
 storage_version_token = "1796395656276373"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "KZ1GFE_liqbW8Gc6GB6Ro"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/jamaican-ludi-google-play-listing-package.zip"
+type = "unspecified"
+title = "Google Play listing package"
+description = "Approved icon, feature graphic, listing copy, three clearly labeled promotional references and a release checklist. No Android binary included."
+logical_id = "e3f81f88-1011-450f-9031-0f6edc113100"
+content_hash = "sha256:121fb9590ebf379bc67e03ab919e3e5b92eb6223b44e3a1edfa1e7022b16bc78"
+size = 3139061
+mtime_ms = 1796415740446
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e3f81f88-1011-450f-9031-0f6edc113100/b7c42490-ffb3-46f6-bd41-ceef87875b12"
+storage_version_token = "1796415762744181"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "HYNCvJGmb2Yx3wsPnyyOp"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/feature-graphic-1024x500.png"
+type = "image"
+title = "Google Play feature graphic"
+description = "1024×500 opaque PNG using the approved Jamaican Ludi branding."
+logical_id = "ee9d3178-7026-45c4-9c17-644b165d1d26"
+content_hash = "sha256:c9d42b92e5f3d0d715376eec16284add4b7e23b455481296831a663562f9de42"
+size = 147640
+mtime_ms = 1796415735166
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ee9d3178-7026-45c4-9c17-644b165d1d26/47b2ce03-e4c0-4596-bae3-c46b969a3ffb"
+storage_version_token = "1796415763196112"
+content_type = "image/png"
+
+[[outputs]]
+id = "m1xVxzNVm7Vs2t3IwoHW2"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/app-icon-512x512.png"
+type = "image"
+title = "Google Play app icon"
+description = "Approved board logo exported as a 512×512 32-bit PNG."
+logical_id = "a2ca63c1-dde0-4bb1-ba8b-4d45e993d5cd"
+content_hash = "sha256:c637e00748d23ed0ea4edf941666879ebefe0ebf2333ad35cb46dc0124bf3ca1"
+size = 91070
+mtime_ms = 1796415734386
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a2ca63c1-dde0-4bb1-ba8b-4d45e993d5cd/a4a6f711-b25d-4cf9-9de2-4b2929339999"
+storage_version_token = "1796415763679616"
+content_type = "image/png"
