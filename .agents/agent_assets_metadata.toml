@@ -420,3 +420,31 @@ mtime_ms = 1796307961062
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ccb0e499-2fdf-49b2-a9e7-4f13332554eb/d3200631-38c9-4c9e-b3ab-93bcc9c7982a"
 storage_version_token = "1796308013040937"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "yAZtjNVJhvwO30X-KGCoy"
+uri = "file://generated-artifacts/game-center-handoff/developer-handoff.html"
+type = "html"
+title = "Game Center developer handoff"
+description = "Implementation requirements, current app state, security rules and TestFlight acceptance checklist. Open in a browser; print to PDF if needed."
+logical_id = "e2e022ba-e4fc-42b2-b937-5d39d78cf167"
+content_hash = "sha256:cad790a0e0d3e610a1f28e8b39898256c4b7fa03923e1b6eeeb5b3e2e9ffe118"
+size = 16200
+mtime_ms = 1796395635583
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e2e022ba-e4fc-42b2-b937-5d39d78cf167/1bedb684-c5df-46bd-9c93-b17bdf03ee10"
+storage_version_token = "1796395655726121"
+content_type = "text/html"
+
+[[outputs]]
+id = "LMjDgUGNiFi7CEtBNlSbJ"
+uri = "file://generated-artifacts/game-center-handoff/jamaican-ludi-game-center-developer-handoff.zip"
+type = "unspecified"
+title = "Game Center handoff and Apple artwork"
+description = "Developer brief plus prepared catalogs, eight achievement images, two challenge images and editable SVG masters. No credentials or private app source included."
+logical_id = "09dd52a0-38c0-47bd-a37c-faaaeaf7c774"
+content_hash = "sha256:d207c193f41c538992d82415161cca4cb16a1e1c597e0b5b3e37fbb6d661d15f"
+size = 1877041
+mtime_ms = 1796395647607
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/09dd52a0-38c0-47bd-a37c-faaaeaf7c774/6d75610e-a1b5-4836-9e48-3a4d87d0e93b"
+storage_version_token = "1796395656276373"
+content_type = "application/octet-stream"
