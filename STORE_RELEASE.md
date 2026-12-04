@@ -4,7 +4,30 @@
 
 The existing web game remains at `/`. The separate Expo companion is registered as **Jamaican Ludi Mobile** in this workspace and displays **Jamaican Ludi** in the app.
 
-**Nothing has been submitted to, approved by, or published in either store.** Both developer accounts are ready according to the user; neither store app was registered when this preparation began.
+The user has supplied a TestFlight listing and an installed-iPhone recording, confirming that an iOS test build exists. App Store public availability and the latest uploaded build number have not been independently verified. The original registration checklist below is historical preparation, not the current Apple account status.
+
+## TestFlight loading-fix update — December 3, 2026
+
+The user approved preparing an updated TestFlight build. The mobile room screen now separates automatic clock/CPU requests from player-action loading. Untimed human turns no longer send unnecessary clock requests. Background updates no longer trigger the dice loading state or block player actions.
+
+Release evidence:
+- Mobile TypeScript check and iOS JavaScript export passed after the latest dependency-fix merge.
+- The loading fix previously passed the 205-check lifecycle suite and Android JavaScript export before that dependency merge.
+- These checks do not constitute a signed native build or physical-iPhone verification.
+- The app name remains **Jamaican Ludi**, with bundle identifier `com.logicsco.jamaicanludi`. Do not create a replacement Apple listing.
+- No build was uploaded or submitted during this preparation. The installed TestFlight app remains unchanged.
+
+Next steps:
+1. Republish the updated Replit project so Expo Launch receives the source checkpoint containing the fix.
+2. After publishing succeeds, start a new Expo Launch session from Publish for the existing iOS app. Do not reuse a session based on old source.
+3. Confirm the existing Apple app identity and let the guided flow manage build numbering, signing and upload. Do not manually guess the next build number from `app.json`.
+4. After Apple processes the build, make it available to the intended TestFlight testers through the guided/Apple controls.
+5. Verify on the iPhone 15 Pro Max: an untimed table with CPUs does not repeatedly flash loading during a human turn; roll/move input works; CPU turns advance; timed turns, pause/resume and leaving/returning to the screen work.
+6. Check scrolling separately on the device. The recording did not establish an independent automatic scroll-reset cause, and this change does not claim to fix one.
+
+Suggested TestFlight “What to Test” text:
+
+> Fixed repeated dice-loading flashes during online play. Automatic table updates now run separately from your rolls and moves. Please check untimed games with computer players, timed turns, pause/resume, scrolling, and returning to a table after switching screens or apps.
 
 Initial native configuration:
 - App name: Jamaican Ludi
