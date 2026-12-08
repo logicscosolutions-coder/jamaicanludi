@@ -7,7 +7,9 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "pnpm": "10.26.1",
       "android": {
+        "image": "sdk-58",
         "buildType": "apk"
       },
       "env": {
@@ -17,7 +19,9 @@
     "production": {
       "autoIncrement": true,
       "environment": "production",
+      "pnpm": "10.26.1",
       "android": {
+        "image": "sdk-58",
         "buildType": "app-bundle"
       },
       "env": {
