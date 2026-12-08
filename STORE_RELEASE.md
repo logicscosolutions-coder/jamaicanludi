@@ -75,7 +75,12 @@ Replit does **not currently support publishing to Google Play**. Android source 
 - Confirm production authentication through the supported Clerk/Replit setup. Development-key warnings are not proof of production readiness.
 - Verify email verification, sign-in, sign-out, optional Google/Apple provider availability and account deletion in the actual native release environment. Provider buttons do not mean the tenant's external provider is configured.
 - Test the supported Expo Go/cloud-simulator previews on both operating systems, then physical devices: SecureStore continuity through restart, keyboard/back navigation, direct piece moves, CPU turns, backgrounded practice restoration, live-table return, private feedback and owner-only access.
-- Test room-code invitations and the `jamaicanludi://room/CODE` scheme in an installed app. A code is an honest fallback; it never transfers a seat. Verified universal/app links require the real published domain and its association files; they are not claimed by this initial scheme setup.
+- Test room-code invitations and the `jamaicanludi://room/CODE` scheme in an installed app. A code is an honest fallback; it never transfers a seat.
+- **Universal Links (iOS) & App Links (Android) for `https://playjamaicanludi.com/room/CODE`:**
+  - Verified production host: `https://playjamaicanludi.com`.
+  - Registered iOS App ID (confirmed from App Store Connect and TestFlight): `D8WXTKX3Y2.app.jamaicanludi`. `artifacts/loodie/public/.well-known/apple-app-site-association` scopes Universal Links to six-character private room URLs (`/room/??????` and `/room/??????/`) so Quick Match, `/download`, `/privacy`, `/support`, `/delete-account`, and `/api/*` remain in the browser. `artifacts/ludi-mobile/app.json` declares `ios.associatedDomains: ["applinks:playjamaicanludi.com"]` without changing `ios.bundleIdentifier`.
+  - Android package confirmed as `com.logicsco.jamaicanludi`. `artifacts/ludi-mobile/app.json` prepares the HTTPS `/room/` `intentFilters` entry, while `/.well-known/assetlinks.json` is intentionally withheld until a real Android Play App Signing SHA-256 certificate fingerprint exists (never fabricate a fingerprint).
+  - After merging and republishing the website and installing a new signed iPhone build with the Associated Domains entitlement, verify all four paths on a physical iPhone: app installed vs. not installed, and signed-in vs. signed-out, confirming that opening an invitation never transfers a browser or other-device seat.
 - Capture current, store-sized screenshots from the actual native app. Browser-reference screenshots are not native store screenshots.
 - Review icon, app metadata, descriptions, encryption declaration and final build/version numbers in the guided flow.
 

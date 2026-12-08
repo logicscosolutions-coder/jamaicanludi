@@ -1,0 +1,21 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "D8WXTKX3Y2.app.jamaicanludi"
+        ],
+        "components": [
+          {
+            "/": "/room/??????",
+            "comment": "Matches six-character private room invitation URLs."
+          },
+          {
+            "/": "/room/??????/",
+            "comment": "Matches six-character private room invitation URLs with a trailing slash."
+          }
+        ]
+      }
+    ]
+  }
+}

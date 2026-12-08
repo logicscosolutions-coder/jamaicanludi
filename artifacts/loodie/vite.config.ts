@@ -27,9 +27,30 @@ if (!basePath) {
   );
 }
 
+const wellKnownJsonHeaders = {
+  name: 'well-known-json-headers',
+  configureServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url?.split('?')[0] === '/.well-known/apple-app-site-association') {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      next();
+    });
+  },
+  configurePreviewServer(server: { middlewares: { use: (fn: (req: { url?: string }, res: { setHeader: (k: string, v: string) => void }, next: () => void) => void) => void } }) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url?.split('?')[0] === '/.well-known/apple-app-site-association') {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      next();
+    });
+  },
+};
+
 export default defineConfig({
   base: basePath,
   plugins: [
+    wellKnownJsonHeaders,
     react(),
     tailwindcss({ optimize: false }),
     runtimeErrorOverlay(),

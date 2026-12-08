@@ -19,6 +19,11 @@ build = [ "pnpm", "--filter", "@workspace/loodie", "run", "build" ]
 serve = "static"
 publicDir = "artifacts/loodie/dist/public"
 
+[[services.production.headers]]
+path = "/.well-known/apple-app-site-association"
+name = "Content-Type"
+value = "application/json; charset=utf-8"
+
 [[services.production.rewrites]]
 from = "/*"
 to = "/index.html"

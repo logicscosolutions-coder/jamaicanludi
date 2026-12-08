@@ -1,6 +1,8 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import type { Request } from "express";
 import { eq, inArray } from "drizzle-orm";
 import { db, pool, roomsTable, gameRoundsTable, roundResultsTable, seatAccountsTable, deletedAccountsTable } from "@workspace/db";
@@ -100,4 +102,27 @@ test("deletion and an in-flight room write serialize without restoring a deleted
   const [row]=await db.select().from(roomsTable).where(eq(roomsTable.code,code));
   assert.equal(JSON.stringify(row.state).includes("Must not survive"),false);
   assert.equal((await db.select().from(seatAccountsTable).where(eq(seatAccountsTable.userId,user))).length,0);
+});
+test("universal link association and native link config target only private rooms on the verified host",()=>{
+  const root=path.resolve(process.cwd(),"../..");
+  const aasaPath=path.join(root,"artifacts/loodie/public/.well-known/apple-app-site-association");
+  const assetlinksPath=path.join(root,"artifacts/loodie/public/.well-known/assetlinks.json");
+  const appJsonPath=path.join(root,"artifacts/ludi-mobile/app.json");
+  const aasa=JSON.parse(readFileSync(aasaPath,"utf8")) as {
+    applinks:{details:Array<{appIDs:string[];components:Array<{"/":string}>}>};
+  };
+  assert.deepEqual(aasa.applinks.details[0]?.appIDs,["D8WXTKX3Y2.app.jamaicanludi"]);
+  const paths=aasa.applinks.details[0]?.components.map(c=>c["/"])??[];
+  assert.deepEqual(paths,["/room/??????","/room/??????/"]);
+  // Android assetlinks.json must remain absent until a real Play App Signing SHA-256 fingerprint is available.
+  assert.equal(existsSync(assetlinksPath),false);
+  const appJson=JSON.parse(readFileSync(appJsonPath,"utf8")) as {
+    expo:{scheme:string;ios:{bundleIdentifier:string;associatedDomains:string[]};android:{package:string;intentFilters:Array<{action:string;autoVerify:boolean;data:Array<{scheme:string;host:string;pathPrefix:string}>}>}};
+  };
+  assert.equal(appJson.expo.scheme,"jamaicanludi");
+  assert.equal(appJson.expo.ios.bundleIdentifier,"com.logicsco.jamaicanludi");
+  assert.deepEqual(appJson.expo.ios.associatedDomains,["applinks:playjamaicanludi.com"]);
+  assert.equal(appJson.expo.android.package,"com.logicsco.jamaicanludi");
+  assert.equal(appJson.expo.android.intentFilters[0]?.autoVerify,true);
+  assert.deepEqual(appJson.expo.android.intentFilters[0]?.data,[{scheme:"https",host:"playjamaicanludi.com",pathPrefix:"/room/"}]);
 });

@@ -11,12 +11,29 @@
     "ios": {
       "bundleIdentifier": "com.logicsco.jamaicanludi",
       "buildNumber": "1",
+      "associatedDomains": [
+        "applinks:playjamaicanludi.com"
+      ],
       "config": { "usesNonExemptEncryption": false },
       "supportsTablet": false
     },
     "android": {
       "package": "com.logicsco.jamaicanludi",
       "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "playjamaicanludi.com",
+              "pathPrefix": "/room/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.CAMERA", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.READ_CONTACTS", "android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"]
     },
     "web": {

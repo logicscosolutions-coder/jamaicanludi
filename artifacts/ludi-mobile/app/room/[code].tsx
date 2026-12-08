@@ -16,7 +16,9 @@ import { useRoomVisit } from "@/hooks/use-room-visit";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 export default function RoomScreen() {
-  const params=useLocalSearchParams<{code:string}>(),code=(params.code??"").toUpperCase();
+  const params=useLocalSearchParams<{code?:string|string[]}>();
+  const rawCode=Array.isArray(params.code)?params.code[0]:params.code;
+  const code=(rawCode??"").trim().toUpperCase();
   const d=useDevice(),router=useRouter(),qc=useQueryClient(),{userId,isSignedIn}=useAuth();
   const focused=useIsFocused();
   const key=[...getGetRoomQueryKey(code),userId??"guest"];
