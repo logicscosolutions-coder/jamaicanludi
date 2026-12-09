@@ -9,6 +9,7 @@ import { db, pool, roomsTable, gameRoundsTable, roundResultsTable, seatAccountsT
 import { createGame, join, applyAction, type Game } from "@workspace/ludi-engine";
 import { mobileIdentity, issueMobileCredential, isAppRequest } from "../src/lib/mobile-guest";
 import { publicDownloadUrl, releaseConfig, storeUrl } from "../src/lib/release";
+import { VERIFIED_PRODUCTION_ORIGIN, mobileRoomInviteMessage, mobileRoomInviteUrl } from "../../ludi-mobile/lib/invite";
 import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
 import { linkSeat, myRecord, roomView } from "../src/lib/records";
@@ -125,4 +126,25 @@ test("universal link association and native link config target only private room
   assert.equal(appJson.expo.android.package,"com.logicsco.jamaicanludi");
   assert.equal(appJson.expo.android.intentFilters[0]?.autoVerify,true);
   assert.deepEqual(appJson.expo.android.intentFilters[0]?.data,[{scheme:"https",host:"playjamaicanludi.com",pathPrefix:"/room/"}]);
+});
+test("mobile invite shares always include the verified production room URL independently of PUBLIC_DOWNLOAD_URL",()=>{
+  assert.equal(releaseConfig({}).downloadUrl,null);
+  assert.equal(VERIFIED_PRODUCTION_ORIGIN,"https://playjamaicanludi.com");
+  assert.equal(mobileRoomInviteUrl("abc123"),"https://playjamaicanludi.com/room/ABC123");
+  assert.equal(
+    mobileRoomInviteMessage("abc123"),
+    "Join my Jamaican Ludi table. Room code: ABC123 — https://playjamaicanludi.com/room/ABC123"
+  );
+  // Never emit links for Quick Match or invalid room codes.
+  assert.equal(mobileRoomInviteUrl("Q0123456789ABCDEF"),null);
+  assert.equal(mobileRoomInviteUrl(""),null);
+  assert.equal(mobileRoomInviteUrl("ABC123/evil"),null);
+  assert.equal(mobileRoomInviteMessage("Q0123456789ABCDEF"),"Join my Jamaican Ludi table. Room code: Q0123456789ABCDEF");
+  // Verify the mobile room screen wires Invite friends through mobileRoomInviteMessage and keeps downloadUrl for the download page button.
+  const root=path.resolve(process.cwd(),"../..");
+  const roomScreen=readFileSync(path.join(root,"artifacts/ludi-mobile/app/room/[code].tsx"),"utf8");
+  assert.match(roomScreen,/Share\.share\(\{message:mobileRoomInviteMessage\(code\)\}\)/);
+  assert.equal(roomScreen.includes("exp://"),false);
+  assert.equal(roomScreen.includes(".replit.dev"),false);
+  assert.match(roomScreen,/!!release\.data\?\.downloadUrl&&<Button secondary title="Public download page"/);
 });

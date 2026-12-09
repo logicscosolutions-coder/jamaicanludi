@@ -311,6 +311,7 @@ for (const platform of ["web", "mobile"]) {
           forget: async code => { forgotten.push(code); } }),
         errorText: e => e.message,
       },
+      "@/lib/invite": load(`${dir}/lib/invite.ts`, {}, localRequire),
     });
     if (platform === "web" && env.surface) {
       if (env.surface === "join") {

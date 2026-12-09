@@ -10,6 +10,7 @@ import { GameTable } from "@/components/game-table";
 import { MilestoneNotice } from "@/components/milestone-notice";
 import { useMilestoneAnnouncements } from "@/hooks/use-milestone-announcements";
 import { useDevice, errorText } from "@/lib/device";
+import { mobileRoomInviteMessage } from "@/lib/invite";
 import { QuickRoomPanel } from "@/components/quick";
 import { useAccountKey } from "@/lib/quick";
 import { useRoomVisit } from "@/hooks/use-room-visit";
@@ -77,8 +78,7 @@ export default function RoomScreen() {
   };
   const share=async()=>{
     const isCurrent=capture();
-    try{const base=release.data?.downloadUrl?new URL(release.data.downloadUrl).origin:null;
-      await Share.share({message:`Join my Jamaican Ludi table. Room code: ${code}${base?` — ${base}/room/${code}`:""}`});}
+    try{await Share.share({message:mobileRoomInviteMessage(code)});}
     catch{setError("The share sheet could not open. You can still send your friend the room code.",isCurrent);}
   };
   const saveReturn=async()=>{
