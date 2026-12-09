@@ -11,5 +11,5 @@ export function mobileRoomInviteUrl(code: string): string | null {
 export function mobileRoomInviteMessage(code: string): string {
   const normalized = code.trim().toUpperCase();
   const url = mobileRoomInviteUrl(normalized);
-  return `Join my Jamaican Ludi table. Room code: ${normalized}${url ? ` — ${url}` : ""}`;
+  return `Join my Jamaican Ludi table. Room code: ${normalized}${url ? `\n${url}` : ""}`;
 }

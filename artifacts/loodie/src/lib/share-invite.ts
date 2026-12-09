@@ -7,7 +7,7 @@ export function inviteUrl(code: string) {
 export async function shareInvite(code: string, url: string, share?: Navigator['share']) {
   if (!share) { reportInvitationEvent('ludi_invite_share', 'unsupported'); return 'unsupported' as const; }
   try {
-    await share({ title: 'Jamaican Ludi', text: `Join my Jamaican Ludi table. Room code: ${code}`, url });
+    await share({ title: 'Jamaican Ludi', text: `Join my Jamaican Ludi table. Room code: ${code}\n${url}`, url });
     reportInvitationEvent('ludi_invite_share', 'shared');
     return 'shared' as const;
   } catch (e) {
