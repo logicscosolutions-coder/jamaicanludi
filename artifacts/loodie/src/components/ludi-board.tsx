@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { getLayout, heavenRadius, heavenTriangle, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
@@ -69,8 +69,44 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
   }, [players, layout, count]);
 
   const pad = layout.kind === 'classic' ? 32 : 0;
-  const viewBox = `${-pad} ${-pad} ${layout.size + pad * 2} ${layout.size + pad * 2}`;
+  const fullSpan = layout.size + pad * 2;
+  const viewBox = `${-pad} ${-pad} ${fullSpan} ${fullSpan}`;
   const radius = layout.cell * .34;
+  const [zoomDismissed, setZoomDismissed] = useState(false);
+  useEffect(() => { setZoomDismissed(false); }, [selected?.seat, selected?.piece, destinations.length]);
+
+  const zoom = useMemo(() => {
+    if (zoomDismissed || !selected || destinations.length === 0 || !players[selected.seat]) {
+      return { active: false, scale: 1, txPct: 0, tyPct: 0 };
+    }
+    const pieceProgress = players[selected.seat].pieces[selected.piece];
+    if (pieceProgress === undefined) return { active: false, scale: 1, txPct: 0, tyPct: 0 };
+    const pts = [
+      piecePoint(layout, selected.seat, count, selected.piece, pieceProgress),
+      ...destinations.map(d => piecePoint(layout, selected.seat, count, selected.piece, d.progress)),
+    ];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const pt of pts) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+    const margin = layout.cell * 2.4;
+    const span = Math.max(maxX - minX, maxY - minY) + margin * 2;
+    const maxZoom = 1.75;
+    const rawScale = fullSpan / Math.max(span, fullSpan / maxZoom);
+    const scale = rawScale < 1.18 ? 1 : Math.min(maxZoom, rawScale);
+    if (scale <= 1) return { active: false, scale: 1, txPct: 0, tyPct: 0 };
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    const center = layout.size / 2;
+    const maxPct = ((scale - 1) / 2) * 100;
+    const clamp = (v: number) => Math.max(-maxPct, Math.min(maxPct, v));
+    const txPct = clamp(((center - cx) / fullSpan) * 100 * scale);
+    const tyPct = clamp(((center - cy) / fullSpan) * 100 * scale);
+    return { active: true, scale, txPct, tyPct };
+  }, [zoomDismissed, selected, destinations, players, layout, count, fullSpan]);
   const ownerColor = (sector: number) => {
     const owner = sectorOwner.get(sector);
     return owner === undefined ? null : colorOf(players[owner].color).fill;
@@ -210,7 +246,17 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     </g>;
   };
 
-  return <svg viewBox={viewBox} className={`jm-board ${className ?? ''}`} role="group" aria-label={`${count}-player Jamaican Ludi board`} data-testid="board-svg">
+  return <div className="relative overflow-hidden rounded-[26px]">
+    <svg viewBox={viewBox} className={`jm-board ${className ?? ''}`} role="group" aria-label={`${count}-player Jamaican Ludi board`} data-testid="board-svg"
+      style={zoom.active ? {
+        transform: `translate(${zoom.txPct}%, ${zoom.tyPct}%) scale(${zoom.scale})`,
+        transformOrigin: 'center center',
+        transition: prefersReducedMotion ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+      } : {
+        transform: 'translate(0%, 0%) scale(1)',
+        transformOrigin: 'center center',
+        transition: prefersReducedMotion ? 'none' : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+      }}>
     <defs>
       <radialGradient id={`${svgId}-piece-gloss`} cx=".3" cy=".2" r=".85">
         <stop offset="0" stopColor="#fff" stopOpacity=".7" /><stop offset=".45" stopColor="#fff" stopOpacity=".15" /><stop offset="1" stopColor="#112c22" stopOpacity=".28" />
@@ -299,7 +345,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         <circle r={radius} fill={`url(#${svgId}-piece-gloss)`} />
         <text className="jm-piece-label" y={radius * .04} fill={color.ink}>{token.piece + 1}</text>
         {symbolAt(token.seat, { x: radius * .78, y: -radius * .78 }, `piece-${token.piece}`, radius * 1.25)}
-        {isClickable && <circle r={radius * 1.5} fill="transparent" />}
+        {isClickable && <circle r={layout.cell * .85} fill="transparent" />}
       </motion.g>;
     })}
     {selected && destinations.map(destination => {
@@ -321,9 +367,21 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
           }
         }}>
         <title>{destination.description}</title>
-        <circle r={layout.cell * .59} fill="#fff9e6" fillOpacity=".96" stroke={GOLD} strokeWidth="4" />
+        <circle r={layout.cell * .88} fill="transparent" />
+        <circle r={layout.cell * .62} fill="#fff9e6" fillOpacity=".96" stroke={GOLD} strokeWidth="4" />
         <text textAnchor="middle" dominantBaseline="central" fontSize={layout.cell * (destination.label.length > 2 ? .34 : .46)} fontWeight="900" fill={DARK}>{destination.label}</text>
       </g>;
     })}
-  </svg>;
+  </svg>
+  {zoom.active && (
+    <button
+      type="button"
+      onClick={() => setZoomDismissed(true)}
+      data-testid="button-board-zoom-out"
+      className="absolute top-3 right-3 z-10 rounded-full border-2 border-[#163b30] bg-[#fff9e6]/95 px-3 py-1 text-xs font-bold text-[#163b30] shadow-md hover:bg-[#fff9e6]"
+    >
+      Full board
+    </button>
+  )}
+  </div>;
 }
