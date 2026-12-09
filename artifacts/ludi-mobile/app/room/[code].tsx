@@ -108,7 +108,8 @@ export default function RoomScreen() {
       {room.status==="lobby"?<Notice>Taking you to your Quick Match seat…</Notice>:<GameTable room={publicView} act={act} busy={mutation.isPending} error={error} stale={query.isError}
         milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
       {accountKey&&<QuickRoomPanel key={`${accountKey}:${code}`} room={room} accountKey={accountKey} active={d.active}/>}
-      {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending}/>}
+      {room.status==="finished"&&<Button title="Back home" icon="home-outline" onPress={()=>router.replace("/")}/>}
+      {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending} finished={room.status==="finished"} placed={!!room.finishOrder?.includes(room.meId??"")}/>}
     </Page>;
   }
   const host=room.hostId===room.meId,hostPlayer=room.players.find(p=>p.id===room.hostId),me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError,canStart=room.players.length>=2&&room.players.length<=6;
@@ -153,16 +154,26 @@ export default function RoomScreen() {
     </Card>}
     {joined&&<Notice>{room.recordingStatus==="recording"?"This round is recording eligible results for your account.":room.recordingStatus==="linked"?"Your seat is linked. Your next round can count toward records.":"Only eligible account-linked online rounds count. Practice never changes your record."}</Notice>}
     {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void link()}/>}
-    {host&&room.status==="finished"&&<Button title="Arrange rematch" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
+    {room.status==="finished"&&<Card>
+      <Copy large>Game finished</Copy>
+      <Copy muted>{host?"Your result is recorded. Start a rematch, or head back home anytime without forfeiting.":`Your result is recorded. Head back home anytime without forfeiting, or wait for ${hostPlayer?.name??"the host"} to start a rematch.`}</Copy>
+      {host&&<Button title="Arrange rematch" icon="refresh-outline" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
+      <Button title="Back home" icon="home-outline" secondary={host} onPress={()=>void saveReturn()}/>
+    </Card>}
     {room.status==="lobby"&&error&&<Notice error>{error}</Notice>}
-    {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending}/>}
+    {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending} finished={room.status==="finished"} placed={!!room.finishOrder?.includes(room.meId??"")}/>}
     <Button secondary title="Private feedback" onPress={()=>router.push("/feedback")}/>
     {!!release.data?.downloadUrl&&<Button secondary title="Public download page" onPress={()=>void openDownload()}/>}
   </Page>;
 }
-function LeaveControl({onLeave,busy}:{onLeave:()=>Promise<void>;busy:boolean}) {
+function LeaveControl({onLeave,busy,finished=false,placed=false}:{onLeave:()=>Promise<void>;busy:boolean;finished?:boolean;placed?:boolean}) {
   const [confirm,setConfirm]=useState(false);
-  return confirm?<Card><Copy>Permanently leave? You forfeit this seat. A link or account cannot reclaim it. Earned placings stay; this is not Save & return.</Copy>
-    <Row><Button title="Keep my seat" secondary onPress={()=>setConfirm(false)}/><Button title="Forfeit and leave" danger busy={busy} onPress={()=>void onLeave()}/></Row></Card>:
+  if (finished) {
+    return confirm?<Card><Copy>Leave this finished table? Your recorded result stays saved, and you won’t be seated if the host starts a rematch.</Copy>
+      <Row><Button title="Stay" secondary onPress={()=>setConfirm(false)}/><Button title="Leave table" busy={busy} onPress={()=>void onLeave()}/></Row></Card>:
+      <Button title="Leave table" secondary onPress={()=>setConfirm(true)}/>;
+  }
+  return confirm?<Card><Copy>{placed?"Leave this table? Your earned placing stays, but you give up your seat for the next game.":"Permanently leave? You forfeit this seat. A link or account cannot reclaim it. Earned placings stay; this is not Save & return."}</Copy>
+    <Row><Button title="Keep my seat" secondary onPress={()=>setConfirm(false)}/><Button title={placed?"Leave table":"Forfeit and leave"} danger busy={busy} onPress={()=>void onLeave()}/></Row></Card>:
     <Button title="Permanently leave table" secondary onPress={()=>setConfirm(true)}/>;
 }

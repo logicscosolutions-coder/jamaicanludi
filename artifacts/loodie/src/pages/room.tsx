@@ -100,8 +100,12 @@ export default function RoomPage() {
 
   const leave = async () => {
     const isCurrent = capture();
-    const placed = room?.finishOrder?.includes(room.meId ?? '') || room?.status === 'finished';
-    if (!window.confirm(`Permanently leave this table? ${placed ? 'Your recorded result stays, but you give up your seat for the next game.' : 'You forfeit this seat and your pieces.'} During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.`)) return;
+    const finished = room?.status === 'finished';
+    const placed = room?.finishOrder?.includes(room.meId ?? '') || finished;
+    const prompt = finished
+      ? 'Leave this finished table? Your recorded result stays, and you will not be seated if the host starts a rematch.'
+      : `Permanently leave this table? ${placed ? 'Your recorded result stays, but you give up your seat for the next game.' : 'You forfeit this seat and your pieces.'} During a game you cannot reclaim the seat by reopening its link. This is NOT Save & return.`;
+    if (!window.confirm(prompt)) return;
     const r = await act({ type: 'leave' });
     if (r && isCurrent()) {
       if (room?.mode !== 'quick') try { forgetRoom(code); }

@@ -42,9 +42,14 @@ export function WinnerPanel({ room, act, busy, onLeave }: Props) {
           <p className="text-center text-xs text-foreground/60">Waiting on the host for a rematch.</p>
         )}
         {joined ? (
-          <button onClick={onLeave} disabled={busy} className="inline-flex items-center justify-center gap-2 text-sm font-semibold py-2 min-h-[44px] hover:text-[#d9342b]" data-testid="button-leave-finished">
-            <LogOut className="w-4 h-4" /> Leave table
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/" className="inline-flex items-center justify-center gap-2 text-sm font-semibold py-2 min-h-[44px]" data-testid="link-winner-home">
+              <Home className="w-4 h-4" /> Home
+            </Link>
+            <button onClick={onLeave} disabled={busy} className="inline-flex items-center justify-center gap-2 text-sm font-semibold py-2 min-h-[44px] hover:text-[#d9342b]" data-testid="button-leave-finished">
+              <LogOut className="w-4 h-4" /> Leave table
+            </button>
+          </div>
         ) : (
           <Link href="/" className="inline-flex items-center justify-center gap-2 text-sm font-semibold py-2 min-h-[44px]" data-testid="link-winner-home">
             <Home className="w-4 h-4" /> Home
