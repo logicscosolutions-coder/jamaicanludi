@@ -252,6 +252,7 @@ for (const platform of ["web", "mobile"]) {
       "@workspace/api-client-react": api,
       "@tanstack/react-query": { useQueryClient: () => qc },
       "@/hooks/use-milestone-announcements": { useMilestoneAnnouncements },
+      "@/hooks/use-lobby-arrivals": { useLobbyArrivals: () => ({ banner: null, recentIds: new Set(), tabAlert: null, dismiss: () => {} }) },
       "@/lib/quick": { useAccountKey: () => env.user ? `u:${env.user}` : "guest" },
     };
     const accountDeps = {

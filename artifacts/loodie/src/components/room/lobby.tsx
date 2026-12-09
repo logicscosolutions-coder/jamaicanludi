@@ -1,4 +1,4 @@
-import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, X } from 'lucide-react';
+import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, UserCheck, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
@@ -9,6 +9,7 @@ import { ColorPicker } from '@/components/room/color-picker';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
 import { PlayerSymbol } from '@/components/player-symbol';
 import { usePlayerSymbols } from '@/hooks/use-player-symbols';
+import type { LobbyArrivals } from '@/hooks/use-lobby-arrivals';
 
 interface Props {
   room: Room;
@@ -16,11 +17,13 @@ interface Props {
   busy: boolean;
   error: string | null;
   onLeave: () => void;
+  arrivals?: LobbyArrivals;
 }
 
-export function Lobby({ room, act, busy, error, onLeave }: Props) {
+export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
   const { enabled: symbols } = usePlayerSymbols();
   const isHost = room.meId === room.hostId;
+  const host = room.players.find(p => p.id === room.hostId);
   const overLimit = room.players.length > MAX_PLAYERS;
   const canStart = room.players.length >= 2 && !overLimit;
   const newCapacity = Math.min(room.capacity, MAX_PLAYERS);
@@ -29,6 +32,17 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
   const opensSeat = room.players.length >= room.capacity;
   const expanded = room.capacity > 4 || room.players.length > 4;
 
+  const inviteCard = (
+    <div className="rounded-2xl bg-foreground text-[#f6e9c9] p-5 sticker">
+      <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#f6e9c9]/60">Room code</p>
+      <div className="flex items-end justify-between gap-3 mt-1">
+        <span className="font-display text-6xl tracking-wider text-[#f6c218]" data-testid="text-lobby-code">
+          {room.code}
+        </span>
+      </div>
+      <div className="mt-3"><ShareInvite code={room.code} /></div>
+    </div>
+  );
 
   return (
     <div className="grid lg:grid-cols-[1fr_420px] gap-8 lg:gap-12 pt-4 lg:pt-8 items-start">
@@ -43,23 +57,56 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
       </div>
 
       <div className="order-1 lg:order-2 space-y-5 rise">
-        <div className="rounded-2xl bg-foreground text-[#f6e9c9] p-5 sticker">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#f6e9c9]/60">Room code</p>
-          <div className="flex items-end justify-between gap-3 mt-1">
-            <span className="font-display text-6xl tracking-wider text-[#f6c218]" data-testid="text-lobby-code">
-              {room.code}
+        {arrivals?.banner && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="banner-player-joined"
+            className="rounded-2xl border-2 border-[#0f8a43] bg-[#eaf7ee] text-[#113d27] p-4 sticker flex items-start gap-3"
+          >
+            <span className="mt-0.5 w-8 h-8 rounded-full bg-[#0f8a43] text-[#fff6e6] grid place-items-center shrink-0">
+              <UserCheck className="w-4 h-4" aria-hidden="true" />
             </span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-sm leading-snug">{arrivals.banner.headline}</p>
+              <p className="text-xs text-[#113d27]/80 mt-0.5">
+                {room.players.length}/{newCapacity} seated
+                {isHost && canStart ? ' · Ready whenever you want to start.' : host ? ` · Waiting for ${host.name} to start.` : '.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={arrivals.dismiss}
+              aria-label="Dismiss join notification"
+              className="p-1 rounded-lg text-[#113d27]/60 hover:text-[#113d27]"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <div className="mt-3"><ShareInvite code={room.code} /></div>
-        </div>
+        )}
+
+        {isHost ? inviteCard : (
+          <div className="rounded-2xl border-2 border-[#0f8a43] bg-[#eaf7ee] text-[#113d27] p-4 text-sm font-semibold flex items-center gap-3" data-testid="text-waiting-host">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#0f8a43] animate-pulse shrink-0" aria-hidden="true" />
+            <span>You’re seated. Waiting for {host ? host.name : 'the host'} to start. Everyone stays in base until they roll their own six.</span>
+          </div>
+        )}
 
         <div className="rounded-2xl bg-card sticker p-5">
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-display text-2xl">At the table</h2>
             <span className="font-mono text-sm text-foreground/60" data-testid="text-seat-count">
               {room.players.length}/{newCapacity}
             </span>
           </div>
+          {isHost && (
+            <p className="mt-1.5 flex items-center gap-2 text-xs font-semibold text-foreground/70" data-testid="text-lobby-live-status">
+              <span className={`w-2 h-2 rounded-full shrink-0 ${canStart ? 'bg-[#0f8a43]' : 'bg-[#f6c218] animate-pulse'}`} aria-hidden="true" />
+              {canStart
+                ? `${room.players.length} players ready. Start now or wait for more friends.`
+                : 'Waiting for friends to join… They will appear here automatically.'}
+            </p>
+          )}
           <ul className="mt-4 space-y-2">
             {Array.from({ length: Math.max(newCapacity, room.players.length) }, (_, i) => {
               const p = room.players[i];
@@ -71,8 +118,15 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
                   </li>
                 );
               const c = colorOf(p.color);
+              const justJoined = arrivals?.recentIds.has(p.id) ?? false;
               return (
-                <li key={p.id} className="flex items-center gap-3 rounded-xl border-2 border-foreground px-3 py-2.5 bg-[#fffaf0]" data-testid={`row-player-${p.id}`}>
+                <li
+                  key={p.id}
+                  className={`flex items-center gap-3 rounded-xl border-2 px-3 py-2.5 transition-colors ${
+                    justJoined ? 'border-[#0f8a43] bg-[#eaf7ee]' : 'border-foreground bg-[#fffaf0]'
+                  }`}
+                  data-testid={`row-player-${p.id}`}
+                >
                   <span className="w-8 h-8 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold" style={{ background: c.fill, color: c.ink }}>
                     {symbols ? <PlayerSymbol color={p.color} /> : p.name.slice(0, 1).toUpperCase()}
                   </span>
@@ -102,6 +156,7 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
                     ) : <span className="block text-xs capitalize text-foreground/60">{p.cpuDifficulty ?? 'standard'} difficulty</span>)}
                   </span>
                   <span className="font-mono text-[11px] uppercase text-foreground/55">{c.label}</span>
+                  {justJoined && <span className="rounded-full bg-[#f6c218] text-[#1a1410] text-[10px] font-bold px-2 py-0.5" data-testid={`badge-joined-${p.id}`}>JOINED</span>}
                   {p.isCpu && <span className="jm-cpu-badge" aria-label="Computer player, takes automatic turns" data-testid={`badge-cpu-${p.id}`}><Bot size={12} aria-hidden="true" /> CPU</span>}
                   {p.id === room.hostId && <Crown className="w-4 h-4 text-[#b88a00]" aria-label="Host" />}
                   {p.id === room.meId && <span className="rounded-full bg-[#0f8a43] text-[#fff6e6] text-[10px] font-bold px-2 py-0.5">YOU</span>}
@@ -110,6 +165,17 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
               );
             })}
           </ul>
+
+          {isHost && (
+            <div className="mt-4">
+              {error && <div className="mb-3"><ErrorNote testId="text-lobby-error">{error}</ErrorNote></div>}
+              <PaintButton tone="green" className="w-full text-lg py-4" disabled={!canStart || busy} onClick={() => act({ type: 'start' })} data-testid="button-start">
+                {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
+                {overLimit ? 'Six-player maximum for new rounds' : canStart ? `Start with ${room.players.length} players` : 'Invite a friend or add a computer'}
+              </PaintButton>
+            </div>
+          )}
+
           {isHost && (canAddCpu || cpuCount > 0) && <div className="jm-cpu-panel" data-testid="panel-cpu">
             {canAddCpu ? <button type="button" className="jm-cpu-add" disabled={busy} onClick={() => act({ type: 'add_cpu' })} data-testid="button-add-cpu">
               <Plus size={16} aria-hidden="true" /> Add computer player{opensSeat ? ' (opens an extra seat)' : ''}
@@ -136,22 +202,13 @@ export function Lobby({ room, act, busy, error, onLeave }: Props) {
         {room.capacity > MAX_PLAYERS && <p role="status" className="rounded-xl border border-foreground/20 bg-card p-4 text-sm" data-testid="text-legacy-lobby">
           This is an older table. New rounds have a six-player maximum. {overLimit ? 'Nobody has been removed. Ask players to leave voluntarily, or create another room before starting.' : 'Starting a new round will use at most six seats; your players and colours stay the same.'}
         </p>}
-        {error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}
-
-        {isHost ? (
-          <PaintButton tone="green" className="w-full text-lg py-4" disabled={!canStart || busy} onClick={() => act({ type: 'start' })} data-testid="button-start">
-            {busy ? <Loader2 className="w-5 h-5 animate-spin" /> : <Play className="w-5 h-5" />}
-            {overLimit ? 'Six-player maximum for new rounds' : canStart ? `Start with ${room.players.length} players` : 'Invite a friend or add a computer'}
-          </PaintButton>
-        ) : (
-          <div className="rounded-xl border-2 border-dashed border-foreground/30 p-4 text-center text-sm font-semibold text-foreground/70" data-testid="text-waiting-host">
-            Waiting for the host to start. Everyone stays in base until they roll their own six.
-          </div>
-        )}
+        {!isHost && error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}
 
         <div className="rounded-2xl bg-card sticker p-5" data-testid="panel-corner">
           <CornerEditor room={room} act={act} busy={busy} />
         </div>
+
+        {!isHost && inviteCard}
 
         <button onClick={onLeave} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground/60 hover:text-[#d9342b] py-2" data-testid="button-leave-lobby">
           <LogOut className="w-4 h-4" /> Leave room

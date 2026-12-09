@@ -24,6 +24,7 @@ import { useAccount } from '@/hooks/use-account';
 import { useRoomVisit } from '@/hooks/use-room-visit';
 import { MilestoneNotice } from '@/components/room/milestone-notice';
 import { useMilestoneAnnouncements } from '@/hooks/use-milestone-announcements';
+import { useLobbyArrivals } from '@/hooks/use-lobby-arrivals';
 import { QuickTable } from '@/components/quick/quick-table';
 import { QuickFinishedPanel } from '@/components/quick/quick-finished';
 import { useAccountKey } from '@/lib/quick';
@@ -59,6 +60,7 @@ export default function RoomPage() {
   const mutateRef = action.mutateAsync;
   const room = roomQ.data;
   const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId);
+  const arrivals = useLobbyArrivals(joined ? room : undefined);
   const search = useSearch();
   const continuing = new URLSearchParams(search).get('continue') === '1';
   useInvitationVisit(code, continuing, roomQ);
@@ -69,11 +71,11 @@ export default function RoomPage() {
   }, [code, joined, room?.mode]);
 
   useEffect(() => {
-    document.title = `Room ${code} | Jamaican Ludi`;
+    document.title = arrivals.tabAlert ? `● ${arrivals.tabAlert} · Room ${code}` : `Room ${code} | Jamaican Ludi`;
     return () => {
       document.title = 'Jamaican Ludi — Play with friends';
     };
-  }, [code]);
+  }, [code, arrivals.tabAlert]);
 
   const act = useCallback(
     async (data: ActionInput) => {
@@ -182,7 +184,7 @@ export default function RoomPage() {
     return (
       <Shell>
         {tools}
-        <Lobby room={room} act={act} busy={action.isPending} error={actionError} onLeave={leave} />
+        <Lobby room={room} act={act} busy={action.isPending} error={actionError} onLeave={leave} arrivals={arrivals} />
       </Shell>
     );
   }

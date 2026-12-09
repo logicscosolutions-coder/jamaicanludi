@@ -14,6 +14,7 @@ import { mobileRoomInviteMessage } from "@/lib/invite";
 import { QuickRoomPanel } from "@/components/quick";
 import { useAccountKey } from "@/lib/quick";
 import { useRoomVisit } from "@/hooks/use-room-visit";
+import { useLobbyArrivals } from "@/hooks/use-lobby-arrivals";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 export default function RoomScreen() {
@@ -35,6 +36,7 @@ export default function RoomScreen() {
   const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
     retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
   const milestones=useMilestoneAnnouncements(userId?`${userId}:${code}`:null,d.active,settings.data?.milestoneMessagesEnabled===true,focused);
+  const arrivals=useLobbyArrivals(joined?room:undefined,d.active&&focused);
   const act=useCallback(async(data:ActionInput)=>{
     const isCurrent=capture();
     const background=data.type==="game_tick"||data.type==="cpu_tick";
@@ -109,23 +111,32 @@ export default function RoomScreen() {
       {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending}/>}
     </Page>;
   }
-  const host=room.hostId===room.meId,me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError;
+  const host=room.hostId===room.meId,hostPlayer=room.players.find(p=>p.id===room.hostId),me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError,canStart=room.players.length>=2&&room.players.length<=6;
   return <Page title={`Table ${code}`} back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
-    <Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
-      <Button title="Save & return" secondary onPress={()=>void saveReturn()}/></Row>
+    {arrivals.banner&&<Card>
+      <Notice>{arrivals.banner.headline} — {room.players.length}/{room.capacity} seated{host&&canStart?". Ready to start whenever you are.":hostPlayer?`. Waiting for ${hostPlayer.name} to start.`:"."}</Notice>
+      <Row>
+        {host&&canStart&&<Button title={`Start with ${room.players.length} players`} disabled={busy} onPress={()=>void act({type:"start"})}/>}
+        <Button title="Dismiss" secondary onPress={arrivals.dismiss}/>
+      </Row>
+    </Card>}
+    {joined&&<Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
+      <Button title="Save & return" secondary onPress={()=>void saveReturn()}/></Row>}
     {d.error&&<Notice error>{d.error}</Notice>}
-    {!joined&&room.status==="lobby"?<Card><Copy large>Join this table</Copy>
-      <Copy muted>A link or an account does not transfer an existing browser seat.</Copy>
+    {!joined&&room.status==="lobby"?<Card><Copy large>{hostPlayer?`Join ${hostPlayer.name}'s table`:"Join this table"}</Copy>
+      <Copy muted>{room.players.length}/{room.capacity} seated. A link or an account does not transfer an existing browser seat.</Copy>
       <Field label="Your name" value={name} onChangeText={setName} maxLength={24}/>
       <Field label="Corner name · optional" value={corner??""} onChangeText={setCorner} maxLength={24}/>
       <Button title="Join table" onPress={()=>void join()} disabled={!name.trim()} busy={joining.isPending}/></Card>:null}
     {!joined&&room.status!=="lobby"&&<Notice>This game has already started. You can watch; new seats wait for the next lobby.</Notice>}
     {room.status==="lobby"?<Card><Copy large>{room.players.length}/{room.capacity} seated</Copy>
+      {joined&&<Notice>{host?(canStart?`${room.players.length} players ready. Tap Start game whenever you are ready.`:"Waiting for friends to join… They will appear here automatically."):`You’re seated. Waiting for ${hostPlayer?.name??"the host"} to start the game.`}</Notice>}
       {room.players.length>6&&<Notice>This older table can keep its existing history, but new rounds support at most six. Nobody is removed automatically; players may voluntarily leave before starting again.</Notice>}
-      {room.players.map(p=><Row key={p.id}><Copy>{p.name}{p.id===room.meId?" · You":""}{p.isCpu?" · CPU":""}</Copy>
+      {room.players.map(p=><Row key={p.id}><Copy>{p.name}{p.id===room.meId?" · You":""}{p.isCpu?" · CPU":""}{arrivals.recentIds.has(p.id)?" · Just joined":""}</Copy>
         {host&&p.isCpu&&<><Button secondary title="Remove CPU" disabled={busy} onPress={()=>void act({type:"remove_cpu",playerId:p.id})}/>
           {(["easy","standard","hard"] as const).map(value=><Button key={value} title={value} secondary={p.cpuDifficulty!==value}
             disabled={busy} onPress={()=>void act({type:"set_cpu_difficulty",playerId:p.id,cpuDifficulty:value})}/>)}</>}</Row>)}
+      {host&&<Button title={canStart?`Start with ${room.players.length} players`:"Start game"} disabled={busy||!canStart} onPress={()=>void act({type:"start"})}/>}
       {joined&&<><Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
         <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
         <Row>{COLORS.slice(0,Math.max(4,room.capacity)).map((color,i)=><Button key={color} title={["Red","Green","Gold","Black","Purple","Orange"][i]??`Colour ${i+1}`}
@@ -133,8 +144,7 @@ export default function RoomScreen() {
       {host&&<><Button secondary title="Add computer" icon="hardware-chip-outline" disabled={busy||room.players.length>=4} onPress={()=>void act({type:"add_cpu"})}/>
         <Copy muted>Computers are optional and keep online tables to four participants. Remove them before inviting a larger human group.</Copy>
         <Row><Button title="No turn timer" secondary={room.turnSeconds===60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:0})}/>
-          <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row>
-        <Button title="Start game" disabled={busy||room.players.length<2||room.players.length>6} onPress={()=>void act({type:"start"})}/></>}
+          <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row></>}
     </Card>:<GameTable room={room} act={act} busy={mutation.isPending} error={error} stale={query.isError}
       milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
     {joined&&room.status!=="lobby"&&<Card>
