@@ -17,6 +17,7 @@ export interface ActionInput {
   playerId?: string;
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
+  homeEntranceBlock?: boolean;
   /** @maxLength 24 */
   cornerName?: string;
   /**

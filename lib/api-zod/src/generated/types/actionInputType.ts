@@ -23,6 +23,7 @@ export const ActionInputType = {
   cpu_tick: 'cpu_tick',
   game_tick: 'game_tick',
   timer: 'timer',
+  home_entrance_block: 'home_entrance_block',
   pause: 'pause',
   resume: 'resume',
 } as const;

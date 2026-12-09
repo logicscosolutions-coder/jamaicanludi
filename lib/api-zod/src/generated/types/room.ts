@@ -50,6 +50,7 @@ export interface Room {
   extraTurn: boolean;
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
+  homeEntranceBlock?: boolean;
   /**
      * @minimum 0
      * @nullable

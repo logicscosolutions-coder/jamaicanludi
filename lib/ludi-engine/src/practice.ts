@@ -15,6 +15,7 @@ const snapshot=z.object({
     actorId:z.string().optional(),targetId:z.string().optional(),piece:z.number().int().min(0).max(3).optional()}).strict()).max(40),
   trackLength:z.number().int(),winnerId:z.string().nullable(),finishOrder:z.array(z.string()).max(10).optional(),
   extraTurn:z.boolean(),openingRolls:z.array(z.number().int().min(1).max(6)).max(10),turnSeconds:z.union([z.literal(0),z.literal(60)]),
+  homeEntranceBlock:z.boolean().optional(),
   pausedRemainingMs:number.max(60_000).nullable(),cpuPausedRemainingMs:number.max(60_000).optional(),revision:number,turnSerial:number,
 }).strict().superRefine((s,ctx)=>{
   const ids=new Set(s.players.map(p=>p.id)),order=s.finishOrder;
@@ -46,7 +47,9 @@ export function encodePractice(source:Game,now=Date.now()):string {
   if(g.status==="playing"&&!g.paused)applyAction(g,PRACTICE_HUMAN,{type:"pause"},now);
   const state={code:g.code,capacity:g.capacity,status:g.status,hostId:g.hostId,players:g.players,turnIndex:g.turnIndex,
     dice:g.dice,remainingDice:g.remainingDice,events:g.events,trackLength:g.trackLength,winnerId:g.winnerId,finishOrder:g.finishOrder,
-    extraTurn:g.extraTurn,openingRolls:g.openingRolls,turnSeconds:g.turnSeconds??0,pausedRemainingMs:g.pausedRemainingMs??null,
+    extraTurn:g.extraTurn,openingRolls:g.openingRolls,turnSeconds:g.turnSeconds??0,
+    ...(g.homeEntranceBlock ? { homeEntranceBlock: true } : {}),
+    pausedRemainingMs:g.pausedRemainingMs??null,
     cpuPausedRemainingMs:g.cpuPausedRemainingMs,revision:g.revision??0,turnSerial:g.turnSerial??0};
   return JSON.stringify(envelope.parse({version:1,savedAt:now,state}));
 }

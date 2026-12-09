@@ -40,9 +40,10 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
   {
     title: 'Heaven · the Jamaican flag',
     body: [
-      "After completing a lap, a piece follows its own arrow directly into its home lane toward the Jamaican flag. No partner or entrance block is required, and you do not have to stop on the arrow: keep counting the same die or ordered combination of both dice. You must use the exact count to finish in Heaven; you cannot overshoot the flag.",
+      "After completing a lap, a piece follows its own arrow directly into its home lane toward the Jamaican flag. In standard play, no partner or entrance block is required, and you do not have to stop on the arrow: keep counting the same die or ordered combination of both dice. You must use the exact count to finish in Heaven; you cannot overshoot the flag.",
+      "Optional House Rule — Home Entrance Block: Hosts can turn on the Home Entrance Block rule in the lobby before starting. When enabled, you must stack at least two of your own pieces on the entrance square to your home path before any of your pieces can move into your home lane. Once that block is formed, your home lane is unlocked for all of your pieces (exact count into Heaven still applies).",
     ],
-    note: 'No partner needed. Follow your own arrow after a lap and finish at the flag with an exact count.',
+    note: 'Standard play needs no entrance block; hosts can optionally enable the Home Entrance Block house rule in the lobby.',
   },
   { title: 'Winning and placings', body: ['Bring all four pieces into your own coloured Heaven triangle to claim a place. The first player home takes 1st, then the remaining players keep playing for 2nd and 3rd. In a four-player game, the last remaining player takes 4th without having to finish every piece. Expanded games continue the same way for all remaining places.'] },
 ];

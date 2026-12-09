@@ -1,4 +1,4 @@
-import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, UserCheck, X } from 'lucide-react';
+import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, Shield, UserCheck, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
@@ -191,6 +191,17 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
               60-second turns
             </label>
             <p>{room.turnSeconds === 60 ? 'Each turn, including both dice, gets one minute. Unused dice are skipped when time runs out.' : 'No limit. Casual, take your time.'}{!isHost && ' The host sets this.'}{isHost && ' The host can pause the table any time.'}</p>
+          </div>
+          <div className="jm-timer-opt" data-testid="panel-home-entrance-block">
+            <label className="flex items-center gap-2 font-bold text-[#163b30]">
+              <Shield size={15} aria-hidden="true" />
+              <input type="checkbox" className="w-4 h-4 accent-[#176a4b]" checked={room.homeEntranceBlock === true} disabled={!isHost || busy || room.status !== 'lobby'}
+                onChange={e => void act({ type: 'home_entrance_block', homeEntranceBlock: e.target.checked })} data-testid="input-home-entrance-block" />
+              Home Entrance Block rule
+            </label>
+            <p>{room.homeEntranceBlock
+              ? 'Form a block of at least two pieces on your home entrance square first to unlock your home lane. Exact count still required for Heaven.'
+              : 'Off (standard): any piece can turn straight into its home lane after a lap.'}{!isHost && ' The host sets this.'}</p>
           </div>
           {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
         </div>

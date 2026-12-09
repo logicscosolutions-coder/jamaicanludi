@@ -145,7 +145,11 @@ export default function RoomScreen() {
       {host&&<><Button secondary title="Add computer" icon="hardware-chip-outline" disabled={busy||room.players.length>=4} onPress={()=>void act({type:"add_cpu"})}/>
         <Copy muted>Computers are optional and keep online tables to four participants. Remove them before inviting a larger human group.</Copy>
         <Row><Button title="No turn timer" secondary={room.turnSeconds===60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:0})}/>
-          <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row></>}
+          <Button title="60-second turns" secondary={room.turnSeconds!==60} disabled={busy} onPress={()=>void act({type:"timer",turnSeconds:60})}/></Row>
+        <Row><Button title="Standard home entry" secondary={room.homeEntranceBlock===true} disabled={busy} onPress={()=>void act({type:"home_entrance_block",homeEntranceBlock:false})}/>
+          <Button title="Home Entrance Block" secondary={room.homeEntranceBlock!==true} disabled={busy} onPress={()=>void act({type:"home_entrance_block",homeEntranceBlock:true})}/></Row>
+        <Copy muted>{room.homeEntranceBlock?"House rule on: stack 2 of your pieces on your home entrance square to unlock your home lane. Exact roll still applies for Heaven.":"House rule off: any piece can enter your home lane straight after a lap."}</Copy></>}
+      {!host&&room.homeEntranceBlock&&<Notice>Home Entrance Block rule is on: stack 2 of your pieces on your home entrance square before entering your home lane.</Notice>}
     </Card>:<GameTable room={room} act={act} busy={mutation.isPending} error={error} stale={query.isError}
       milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss}/>}/>}
     {joined&&room.status!=="lobby"&&<Card>

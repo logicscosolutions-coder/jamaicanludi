@@ -28,7 +28,7 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfe
   turnSerial?: number;
 };
 type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; cpuDifficulty?: CpuDifficulty };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; homeEntranceBlock?: boolean; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
 // Keep the shared-track coordinate frame (including legacy position 0) intact.
 // New pieces are born one square along it; the home entrance stays at L - 1.
@@ -54,7 +54,7 @@ export function createGame(code: string, name: string, capacity: number, guest: 
     players: [{ id, name, cornerName: cornerName.trim(), color: firstAvailableColor(capacity, [], preferredColor), pieces: [-1, -1, -1, -1], homeUnlocked: false }],
     turnIndex: 0, dice: [], remainingDice: [], events: [], trackLength: 52,
     winnerId: null, finishOrder: [], extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
-    turnSeconds: 0, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
+    turnSeconds: 0, homeEntranceBlock: false, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
   };
   event(game, `${name} created the room.`);
   return game;
@@ -104,6 +104,7 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
     } else {
       destination = from + steps;
       if (destination > copy.trackLength + 5) return null;
+      if (copy.homeEntranceBlock && !player.homeUnlocked && destination >= copy.trackLength) return null;
     }
     // A release lands directly on the birth square; it does not pass through
     // the preceding corner square, even when an opponent has a block there.
@@ -124,9 +125,13 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
     if (destination < copy.trackLength && player.pieces.filter(pos => pos === destination).length === 2) {
       event(copy, `${player.name} formed a block. No passing!`, { kind: "block", actorId: player.id, piece });
     }
-    // The old flag is retained for saved-room compatibility, not permission.
-    // A lone piece continues through its arrow with the same die/ordered dice.
-    if (destination >= copy.trackLength) {
+    if (copy.homeEntranceBlock) {
+      if (!player.homeUnlocked && destination === copy.trackLength - 1 && player.pieces.filter(pos => pos === copy.trackLength - 1).length >= 2) {
+        player.homeUnlocked = true;
+        event(copy, `${player.name} formed a Home Entrance Block! Home lane unlocked.`);
+      }
+    } else if (destination >= copy.trackLength) {
+      // Standard play: no entrance block required; flag retained for saved-room compatibility.
       player.homeUnlocked = true;
     }
     if (destination === copy.trackLength + 5) {
@@ -155,7 +160,7 @@ export function publicGame(game: Game, guest: string, now = Date.now()): PublicR
   const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock,
     cpuPausedRemainingMs: _cpuPausedClock, turnSerial: _serial, ...state } = game;
   const me = playerFor(game, guest);
-  return { ...state, turnSeconds: game.turnSeconds ?? 0, paused: game.paused ?? false,
+  return { ...state, turnSeconds: game.turnSeconds ?? 0, homeEntranceBlock: game.homeEntranceBlock ?? false, paused: game.paused ?? false,
     turnDeadline: game.turnDeadline ?? null, pausedBy: game.pausedBy ?? null,
     pausedRemainingMs: game.pausedRemainingMs ?? null, serverNow: now, revision: game.revision ?? 0,
     forfeitedIds: game.departed.filter(id => !game.finishOrder?.includes(id)),
@@ -450,6 +455,16 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
     if (action.turnSeconds !== 0 && action.turnSeconds !== 60) throw new GameError("Choose no time limit or 60 seconds.");
     game.turnSeconds = action.turnSeconds;
     event(game, action.turnSeconds ? "The host enabled 60-second turns." : "The host chose casual play with no time limit.");
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "home_entrance_block") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can change house rules.", 403);
+    if (game.status !== "lobby") throw new GameError("Choose house rules before starting.");
+    if (typeof action.homeEntranceBlock !== "boolean") throw new GameError("Choose whether the Home Entrance Block rule is enabled.");
+    game.homeEntranceBlock = action.homeEntranceBlock;
+    event(game, action.homeEntranceBlock
+      ? "The host enabled the Home Entrance Block rule."
+      : "The host set standard home entry (no entrance block required).");
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (action.type === "pause" || action.type === "resume") {

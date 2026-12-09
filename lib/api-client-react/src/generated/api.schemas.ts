@@ -584,6 +584,7 @@ export const ActionInputType = {
   cpu_tick: 'cpu_tick',
   game_tick: 'game_tick',
   timer: 'timer',
+  home_entrance_block: 'home_entrance_block',
   pause: 'pause',
   resume: 'resume',
 } as const;
@@ -634,6 +635,7 @@ export interface ActionInput {
   playerId?: string;
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
+  homeEntranceBlock?: boolean;
   /** @maxLength 24 */
   cornerName?: string;
   /**
@@ -809,6 +811,7 @@ export interface Room {
   extraTurn: boolean;
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
+  homeEntranceBlock?: boolean;
   /**
      * @minimum 0
      * @nullable

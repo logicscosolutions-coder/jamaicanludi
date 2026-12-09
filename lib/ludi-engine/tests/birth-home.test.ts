@@ -135,3 +135,50 @@ test("existing position-zero pieces, seats, CPU settings and paused clock surviv
   assert.equal(game.turnDeadline, null);
   assert.deepEqual(game.remainingDice, before.remainingDice);
 });
+
+test("optional Home Entrance Block rule requires 2 pieces stacked on entrance before unlocking home lane", () => {
+  let game = createGame("BLOCK1", "Host", 2, "seat-0");
+  join(game, "Guest", "seat-1");
+  assert.equal(game.homeEntranceBlock, false);
+
+  // Only host can toggle in lobby
+  assert.throws(() => applyAction(game, "seat-1", { type: "home_entrance_block", homeEntranceBlock: true }));
+  game = applyAction(game, "seat-0", { type: "home_entrance_block", homeEntranceBlock: true });
+  assert.equal(game.homeEntranceBlock, true);
+  game = applyAction(game, "seat-0", { type: "start" });
+  // Cannot toggle after starting
+  assert.throws(() => applyAction(game, "seat-0", { type: "home_entrance_block", homeEntranceBlock: false }));
+
+  // Piece 0 is at the entrance (51) alone; piece 1 is 3 squares back (48); piece 2 is at 49.
+  game.players[0].pieces = [51, 48, 49, -1];
+  game.players[0].homeUnlocked = false;
+  game.turnIndex = 0;
+  game.dice = [3, 2];
+  game.remainingDice = [0, 1];
+
+  // Piece 0 cannot enter home lane (52..57) yet while homeUnlocked is false
+  const beforeUnlock = legalMoves(game);
+  assert.equal(beforeUnlock.some(m => m.piece === 0 && m.destination >= 52), false);
+  // Piece 1 can land on entrance (48 + 3 = 51) to form the block
+  assert.equal(beforeUnlock.some(m => m.piece === 1 && m.destination === 51), true);
+  // Combined move [0, 1] on piece 1 (48 + 3 = 51 forms block, then +2 = 53 enters home lane!) is legal
+  assert.equal(beforeUnlock.some(m => m.piece === 1 && m.destination === 53), true);
+
+  // Move piece 1 onto entrance (51) using die 0 (3) -> unlocks home lane!
+  game = applyAction(game, "seat-0", { type: "move", piece: 1, dice: [0] });
+  assert.equal(game.players[0].homeUnlocked, true);
+  assert.equal(game.players[0].pieces[1], 51);
+
+  // Now with remaining die 1 (2), piece 0 (at 51) AND piece 2 (at 49 -> 51) or piece 1 (at 51 -> 53) can enter home lane!
+  const afterUnlock = legalMoves(game);
+  assert.equal(afterUnlock.some(m => m.piece === 0 && m.destination === 53), true);
+  assert.equal(afterUnlock.some(m => m.piece === 1 && m.destination === 53), true);
+
+  // Exact count into Heaven (57) still applies after unlocking
+  game.players[0].pieces = [55, 51, 49, -1];
+  game.dice = [3, 2];
+  game.remainingDice = [0, 1];
+  const exactCheck = legalMoves(game);
+  assert.equal(exactCheck.some(m => m.piece === 0 && m.destination === 57 && m.dice.length === 1 && m.dice[0] === 1), true);
+  assert.equal(exactCheck.some(m => m.piece === 0 && m.dice.length === 1 && m.dice[0] === 0), false);
+});
