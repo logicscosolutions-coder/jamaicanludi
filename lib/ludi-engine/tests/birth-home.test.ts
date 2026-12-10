@@ -182,3 +182,42 @@ test("optional Home Entrance Block rule requires 2 pieces stacked on entrance be
   assert.equal(exactCheck.some(m => m.piece === 0 && m.destination === 57 && m.dice.length === 1 && m.dice[0] === 1), true);
   assert.equal(exactCheck.some(m => m.piece === 0 && m.dice.length === 1 && m.dice[0] === 0), false);
 });
+
+test("private room preset taunts, cooldowns, and personal Kill/Heaven catchphrases", () => {
+  let game = createGame("TAUNT1", "Host", 2, "seat-0");
+  join(game, "Guest", "seat-1");
+
+  // Save personal catchphrases in lobby
+  game = applyAction(game, "seat-0", { type: "taunt_phrase", killTaunt: "Go siddung!", heavenTaunt: "Yard champion!" }, 1000);
+  assert.equal(game.players[0].killTaunt, "Go siddung!");
+  assert.equal(game.players[0].heavenTaunt, "Yard champion!");
+  // Reject overlong catchphrase
+  assert.throws(() => applyAction(game, "seat-0", { type: "taunt_phrase", killTaunt: "x".repeat(37) }, 1000));
+  // Taunts rejected in lobby
+  assert.throws(() => applyAction(game, "seat-0", { type: "taunt", tauntId: "lick_shot" }, 1000));
+
+  game = applyAction(game, "seat-0", { type: "start" }, 2000);
+
+  // Send a valid preset taunt
+  game = applyAction(game, "seat-0", { type: "taunt", tauntId: "lick_shot" }, 5000);
+  const lastEvent = game.events[game.events.length - 1];
+  assert.equal(lastEvent?.kind, "taunt");
+  assert.equal(lastEvent?.tauntId, "lick_shot");
+  assert.match(lastEvent?.text ?? "", /Lick shot!/);
+
+  // Cooldown blocks immediate spam, succeeds after 3s
+  assert.throws(() => applyAction(game, "seat-0", { type: "taunt", tauntId: "back_to_base" }, 6500));
+  game = applyAction(game, "seat-0", { type: "taunt", tauntId: "back_to_base" }, 8100);
+  assert.equal(game.events[game.events.length - 1]?.tauntId, "back_to_base");
+
+  // Unknown tauntId rejected
+  assert.throws(() => applyAction(game, "seat-1", { type: "taunt", tauntId: "not_a_real_taunt" }, 9000));
+
+  // Heaven event includes personal heavenTaunt
+  game.players[0].pieces = [55, -1, -1, -1];
+  game.turnIndex = 0;
+  game.dice = [2, 1];
+  game.remainingDice = [0, 1];
+  game = applyAction(game, "seat-0", { type: "move", piece: 0, dice: [0] }, 10000);
+  assert.equal(game.events.some(e => e.kind === "heaven" && e.text.includes("Yard champion!")), true);
+});

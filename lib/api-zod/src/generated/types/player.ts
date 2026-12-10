@@ -16,6 +16,10 @@ export interface Player {
   color: string;
   pieces: number[];
   homeUnlocked: boolean;
+  /** @maxLength 36 */
+  killTaunt?: string;
+  /** @maxLength 36 */
+  heavenTaunt?: string;
   isCpu?: boolean;
   cpuDifficulty?: CpuDifficulty;
 }

@@ -1,7 +1,7 @@
 import type { GameEvent, Room } from '@workspace/api-client-react';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
 
-export type MomentKind = NonNullable<GameEvent['kind']>;
+export type MomentKind = 'kill' | 'block' | 'heaven' | 'win';
 export interface GameMoment {
   id: string;
   kind: MomentKind;

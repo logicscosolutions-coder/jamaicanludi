@@ -14,6 +14,8 @@ import { groupBoardMoves } from '@/lib/board-moves';
 import { BoardDice3D } from '@/components/board-dice-3d';
 import { MomentBoardEffect, MomentNotice, MomentPreviewTools, MomentFeedbackControls, momentAnnouncement } from '@/components/game-moments';
 import { useGameMoments } from '@/hooks/use-game-moments';
+import { useTableTaunts } from '@/hooks/use-table-taunts';
+import { TauntBar } from '@/components/room/taunt-bar';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
@@ -44,6 +46,7 @@ interface Props {
 
 export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false, sidePanel }: Props & { sidePanel?: import('react').ReactNode }) {
   const { moment, preview, dismiss, feedback } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
+  const taunts = useTableTaunts(room);
   const secondsLeft = useTurnClock(room);
   const paused = !!room.paused;
   const L = room.trackLength;
@@ -183,6 +186,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             onDestinationHover={progress => setHover(groups.find(g => g.destination === progress)?.moves[0] ?? null)}
             currentSeat={playing ? room.turnIndex : null}
             homeGuideSeat={mySeat >= 0 ? mySeat : undefined}
+            reaction={taunts.reaction}
             className="w-full drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]"
           />
           {enable3DPreview && show3D && playing && <div className="absolute inset-0 pointer-events-none" aria-hidden={selPiece !== null} style={{ visibility: selPiece === null ? 'visible' : 'hidden' }}>
@@ -207,6 +211,19 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
 
       <aside className="space-y-4">
         {sidePanel}
+        {mySeat >= 0 && room.mode !== 'quick' && !allowMomentPreview && (
+          <TauntBar
+            suggested={taunts.suggested}
+            coolingDown={taunts.coolingDown}
+            cooldownSec={taunts.cooldownSec}
+            busy={busy}
+            onDismissSuggestion={taunts.dismissSuggestion}
+            onSend={tauntId => {
+              taunts.markSent();
+              void act({ type: 'taunt', tauntId });
+            }}
+          />
+        )}
         {mySeat < 0 && (
           <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm font-semibold flex gap-2" data-testid="text-spectator">
             <Eye className="w-4 h-4 mt-0.5 shrink-0" /> This game started without you. You're watching from the verandah.

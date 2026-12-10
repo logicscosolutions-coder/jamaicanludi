@@ -24,6 +24,8 @@ export const ActionInputType = {
   game_tick: 'game_tick',
   timer: 'timer',
   home_entrance_block: 'home_entrance_block',
+  taunt: 'taunt',
+  taunt_phrase: 'taunt_phrase',
   pause: 'pause',
   resume: 'resume',
 } as const;

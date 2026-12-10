@@ -7,6 +7,8 @@ import { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
 export { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
 export { committedStarts, committedCompletions, type CompletionEvent } from "./completion.ts";
 export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
+export { TAUNT_PRESETS, TAUNT_COOLDOWN_MS, TAUNT_PHRASE_MAX, findTauntPreset, presetsForContext, type TauntPreset, type TauntCategory } from "./taunts.ts";
+import { TAUNT_COOLDOWN_MS, TAUNT_PHRASE_MAX, findTauntPreset } from "./taunts.ts";
 
 // Web Crypto is available in browsers and Node. Reject the biased tail, as
 // multiplayer and practice must both use uniformly distributed dice.
@@ -26,9 +28,10 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfe
   cpuNextActionAt?: number;
   cpuPausedRemainingMs?: number;
   turnSerial?: number;
+  tauntCooldowns?: Record<string, number>;
 };
 type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; homeEntranceBlock?: boolean; cpuDifficulty?: CpuDifficulty };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; homeEntranceBlock?: boolean; tauntId?: string; killTaunt?: string; heavenTaunt?: string; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
 // Keep the shared-track coordinate frame (including legacy position 0) intact.
 // New pieces are born one square along it; the home entrance stays at L - 1.
@@ -116,7 +119,8 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
       for (const occupant of occupancy(copy, square, copy.turnIndex)) {
         const opponent = copy.players[occupant.index]!;
         opponent.pieces = opponent.pieces.map(pos => pos >= 0 && pos < copy.trackLength && globalSquare(copy, occupant.index, pos) === square ? -1 : pos);
-        event(copy, `${player.name} killed a piece from ${opponent.name}. Back to base!`, {
+        const killLine = player.killTaunt?.trim();
+        event(copy, `${player.name} killed a piece from ${opponent.name}. ${killLine ? `“${killLine}”` : "Back to base!"}`, {
           kind: "kill", actorId: player.id, targetId: opponent.id, piece,
         });
       }
@@ -135,7 +139,8 @@ function simulate(game: Game, piece: number, dice: number[]): Game | null {
       player.homeUnlocked = true;
     }
     if (destination === copy.trackLength + 5) {
-      event(copy, `${player.name} reached Heaven at the Jamaican flag with piece ${piece + 1}!`, {
+      const heavenLine = player.heavenTaunt?.trim();
+      event(copy, `${player.name} reached Heaven at the Jamaican flag with piece ${piece + 1}!${heavenLine ? ` “${heavenLine}”` : ""}`, {
         kind: "heaven", actorId: player.id, piece,
       });
     }
@@ -158,7 +163,7 @@ export function legalMoves(game: Game): Move[] {
 }
 export function publicGame(game: Game, guest: string, now = Date.now()): PublicRoom {
   const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock,
-    cpuPausedRemainingMs: _cpuPausedClock, turnSerial: _serial, ...state } = game;
+    cpuPausedRemainingMs: _cpuPausedClock, turnSerial: _serial, tauntCooldowns: _taunts, ...state } = game;
   const me = playerFor(game, guest);
   return { ...state, turnSeconds: game.turnSeconds ?? 0, homeEntranceBlock: game.homeEntranceBlock ?? false, paused: game.paused ?? false,
     turnDeadline: game.turnDeadline ?? null, pausedBy: game.pausedBy ?? null,
@@ -465,6 +470,33 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
     event(game, action.homeEntranceBlock
       ? "The host enabled the Home Entrance Block rule."
       : "The host set standard home entry (no entrance block required).");
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "taunt_phrase") {
+    if (me.isCpu) throw new GameError("Only human players can set catchphrases.", 403);
+    if (action.killTaunt !== undefined) {
+      if (typeof action.killTaunt !== "string" || action.killTaunt.length > TAUNT_PHRASE_MAX) {
+        throw new GameError(`Kill catchphrase can have up to ${TAUNT_PHRASE_MAX} characters.`);
+      }
+      me.killTaunt = action.killTaunt.trim() || undefined;
+    }
+    if (action.heavenTaunt !== undefined) {
+      if (typeof action.heavenTaunt !== "string" || action.heavenTaunt.length > TAUNT_PHRASE_MAX) {
+        throw new GameError(`Heaven catchphrase can have up to ${TAUNT_PHRASE_MAX} characters.`);
+      }
+      me.heavenTaunt = action.heavenTaunt.trim() || undefined;
+    }
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "taunt") {
+    if (me.isCpu) throw new GameError("Only human players can send taunts.", 403);
+    if (game.status === "lobby") throw new GameError("Taunts are available once the game starts.");
+    const preset = findTauntPreset(action.tauntId);
+    if (!preset) throw new GameError("Choose one of the available taunts.");
+    const last = game.tauntCooldowns?.[me.id] ?? 0;
+    if (now - last < TAUNT_COOLDOWN_MS) throw new GameError("Wait a moment before sending another taunt.", 429);
+    game.tauntCooldowns = { ...(game.tauntCooldowns ?? {}), [me.id]: now };
+    event(game, `${me.name}: ${preset.label}`, { kind: "taunt", tauntId: preset.id, actorId: me.id });
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (action.type === "pause" || action.type === "resume") {

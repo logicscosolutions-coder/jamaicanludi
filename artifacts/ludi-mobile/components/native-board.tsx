@@ -8,9 +8,17 @@ import { useColors } from "@/hooks/useColors";
 
 const MAX_ZOOM = 1.85;
 
-export function NativeBoard({ players, room, selected, onSelect, onMove, disabled = false }: {
+export interface MobileBoardReaction {
+  id: string;
+  actorName: string;
+  badge: string;
+  text: string;
+  tone: "kill" | "heaven" | "block" | "taunt";
+}
+
+export function NativeBoard({ players, room, selected, onSelect, onMove, disabled = false, reaction = null }: {
   players: Player[]; room?: Room; selected?: number | null; onSelect?: (piece: number) => void;
-  onMove?: (move: LegalMove) => void; disabled?: boolean;
+  onMove?: (move: LegalMove) => void; disabled?: boolean; reaction?: MobileBoardReaction | null;
 }) {
   const c = useColors(), l = getLayout(players.length), n = players.length;
   const palette = [c.ink, COLORS[0]!, c.gold, COLORS[1]!, c.card];
@@ -135,6 +143,34 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
         })}
       </Svg>
     </Animated.View>
+    {reaction && (
+      <View
+        pointerEvents="none"
+        testID="floating-board-reaction"
+        style={{
+          position: "absolute", top: 12, left: 12, right: 12, alignItems: "center",
+        }}
+      >
+        <View style={{
+          backgroundColor: reaction.tone === "kill" ? c.destructive : reaction.tone === "heaven" ? c.gold : c.primary,
+          borderColor: reaction.tone === "heaven" ? c.primary : c.card,
+          borderWidth: 2, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, maxWidth: "92%",
+        }}>
+          <Text style={{
+            fontFamily: "BricolageGrotesque_800ExtraBold", fontSize: 15,
+            color: reaction.tone === "heaven" ? c.ink : c.primaryForeground,
+          }} numberOfLines={1}>
+            {reaction.badge} {reaction.text}
+          </Text>
+          <Text style={{
+            fontFamily: "BricolageGrotesque_600SemiBold", fontSize: 11,
+            color: reaction.tone === "heaven" ? c.ink : c.primaryForeground, opacity: 0.85,
+          }} numberOfLines={1}>
+            {reaction.actorName}
+          </Text>
+        </View>
+      </View>
+    )}
     {zoomTarget.zoomed && (
       <Pressable
         accessibilityRole="button"

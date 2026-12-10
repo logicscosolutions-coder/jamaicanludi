@@ -18,6 +18,12 @@ export interface ActionInput {
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** @maxLength 32 */
+  tauntId?: string;
+  /** @maxLength 36 */
+  killTaunt?: string;
+  /** @maxLength 36 */
+  heavenTaunt?: string;
   /** @maxLength 24 */
   cornerName?: string;
   /**

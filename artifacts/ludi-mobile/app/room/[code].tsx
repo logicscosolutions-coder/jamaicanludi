@@ -32,6 +32,7 @@ export default function RoomScreen() {
   // Background clocks/CPU work must not animate dice or disable player controls.
   const mutation=useRoomAction(),clockMutation=useRoomAction(),joining=useJoinRoom(),linking=useLinkRoomAccount(),release=useGetRelease();
   const [name,setName]=useState(d.prefs.name),[corner,setCorner]=useState<string|null>(null);
+  const [killTaunt,setKillTaunt]=useState<string|null>(null),[heavenTaunt,setHeavenTaunt]=useState<string|null>(null);
   const lock=useRef<(()=>boolean)|null>(null),clockLock=useRef<(()=>boolean)|null>(null),playerRequest=useRef(0),clockFailed=useRef(false),room=query.data,joined=!!room?.meId;
   const settings=useGetMySettings({query:{queryKey:[...getGetMySettingsQueryKey(),userId??null],enabled:!!isSignedIn&&d.onlineReady,
     retry:1,refetchOnMount:"always",refetchInterval:d.active?10000:false}});
@@ -140,6 +141,9 @@ export default function RoomScreen() {
       {host&&<Button title={canStart?`Start with ${room.players.length} players`:"Start game"} disabled={busy||!canStart} onPress={()=>void act({type:"start"})}/>}
       {joined&&<><Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
         <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
+        <Field label="Kill catchphrase · optional" value={killTaunt??me?.killTaunt??""} onChangeText={setKillTaunt} maxLength={36} placeholder="e.g. Back to base!"/>
+        <Field label="Heaven catchphrase · optional" value={heavenTaunt??me?.heavenTaunt??""} onChangeText={setHeavenTaunt} maxLength={36} placeholder="e.g. Gone a Heaven!"/>
+        <Button secondary title="Save catchphrases" disabled={busy} onPress={()=>void act({type:"taunt_phrase",killTaunt:(killTaunt??me?.killTaunt??"").trim(),heavenTaunt:(heavenTaunt??me?.heavenTaunt??"").trim()})}/>
         <Row>{COLORS.slice(0,Math.max(4,room.capacity)).map((color,i)=><Button key={color} title={["Red","Green","Gold","Black","Purple","Orange"][i]??`Colour ${i+1}`}
           secondary={me?.color!==color} disabled={busy||room.players.some(p=>p.id!==me?.id&&p.color===color)} onPress={()=>void act({type:"color",color})}/>)}</Row></>}
       {host&&<><Button secondary title="Add computer" icon="hardware-chip-outline" disabled={busy||room.players.length>=4} onPress={()=>void act({type:"add_cpu"})}/>

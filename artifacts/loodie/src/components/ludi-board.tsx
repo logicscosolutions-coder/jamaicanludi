@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { getLayout, heavenRadius, heavenTriangle, isBirthSquare, piecePoint, seatSector, type BoardLayout, type Pt } from '@/lib/board';
 import { colorOf } from '@/lib/game';
 import { cornerLabel, shorten } from '@/components/corner-name';
 import { PlayerSymbol } from '@/components/player-symbol';
 import { usePlayerSymbols } from '@/hooks/use-player-symbols';
 import { playerIdentifier } from '@/lib/player-identifiers';
+import type { BoardReaction } from '@/hooks/use-table-taunts';
 
 export interface BoardPlayer {
   id: string;
@@ -27,6 +28,7 @@ interface Props {
   onDestinationHover?: (progress: number | null) => void;
   currentSeat?: number | null;
   homeGuideSeat?: number;
+  reaction?: BoardReaction | null;
   className?: string;
 }
 
@@ -36,7 +38,7 @@ const PALE = '#f2ead3';
 const GOLD = '#e8b952';
 const CENTER_STRIPE = '#17724f';
 
-export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, homeGuideSeat, className }: Props) {
+export function LudiBoard({ players, clickable, selected, onPieceClick, highlights = [], destinations = [], onDestinationClick, onDestinationHover, currentSeat = null, homeGuideSeat, reaction = null, className }: Props) {
   const { enabled: symbols } = usePlayerSymbols();
   const svgId = useId().replace(/:/g, '');
   const prefersReducedMotion = useReducedMotion();
@@ -373,6 +375,39 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       </g>;
     })}
   </svg>
+  <AnimatePresence>
+    {reaction && (() => {
+      const sector = seatSector(reaction.seat, count);
+      const base = layout.baseCenters[sector] ?? { x: layout.size / 2, y: layout.size / 2 };
+      const leftPct = Math.max(16, Math.min(84, ((base.x + pad) / fullSpan) * 100));
+      const topPct = Math.max(14, Math.min(84, ((base.y + pad) / fullSpan) * 100));
+      const toneClass = reaction.tone === 'kill'
+        ? 'bg-[#d9342b] text-[#fff6e6] border-[#fff6e6]'
+        : reaction.tone === 'heaven'
+          ? 'bg-[#f6c218] text-[#1a1410] border-[#163b30]'
+          : 'bg-[#163b30] text-[#fff6e6] border-[#f6c218]';
+      return (
+        <motion.div
+          key={reaction.id}
+          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.85 }}
+          animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: -10, scale: 1 }}
+          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -24, scale: 0.92 }}
+          transition={{ duration: 0.25 }}
+          style={{ left: `${leftPct}%`, top: `${topPct}%`, transform: 'translate(-50%, -50%)' }}
+          role="status"
+          aria-live="polite"
+          data-testid="floating-board-reaction"
+          className={`pointer-events-none absolute z-20 max-w-[78%] rounded-2xl border-2 px-3.5 py-2 shadow-xl ${toneClass}`}
+        >
+          <p className="flex items-center gap-1.5 text-sm font-extrabold leading-tight whitespace-nowrap">
+            <span aria-hidden="true">{reaction.badge}</span>
+            <span className="truncate">{reaction.text}</span>
+          </p>
+          <p className="text-[10px] font-semibold opacity-80 truncate">{reaction.actorName}</p>
+        </motion.div>
+      );
+    })()}
+  </AnimatePresence>
   {zoom.active && (
     <button
       type="button"

@@ -897,12 +897,15 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch, corner, color, add_cpu, remove_cpu, set_cpu_difficulty, cpu_tick, game_tick, timer, home_entrance_block, pause, resume] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner, color, add_cpu, remove_cpu, set_cpu_difficulty, cpu_tick, game_tick, timer, home_entrance_block, taunt, taunt_phrase, pause, resume] }
         color: { type: string, enum: ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"], description: "Own corner colour; lobby only, and must not be occupied by another player." }
         playerId: { type: string }
         cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
         turnSeconds: { type: integer, enum: [0, 60] }
         homeEntranceBlock: { type: boolean }
+        tauntId: { type: string, maxLength: 32 }
+        killTaunt: { type: string, maxLength: 36 }
+        heavenTaunt: { type: string, maxLength: 36 }
         cornerName: { type: string, maxLength: 24 }
         piece: { type: integer, minimum: 0, maximum: 3 }
         dice: { type: array, items: { type: integer, minimum: 0, maximum: 1 } }
@@ -922,6 +925,8 @@ components:
         color: { type: string }
         pieces: { type: array, items: { type: integer } }
         homeUnlocked: { type: boolean }
+        killTaunt: { type: string, maxLength: 36 }
+        heavenTaunt: { type: string, maxLength: 36 }
         isCpu: { type: boolean }
         cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
     LegalMove:
@@ -937,7 +942,8 @@ components:
       properties:
         id: { type: string }
         text: { type: string }
-        kind: { type: string, enum: [kill, block, heaven, win] }
+        kind: { type: string, enum: [kill, block, heaven, win, taunt] }
+        tauntId: { type: string }
         actorId: { type: string }
         targetId: { type: string }
         piece: { type: integer, minimum: 0, maximum: 3 }

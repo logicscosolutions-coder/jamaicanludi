@@ -11,6 +11,7 @@ export interface GameEvent {
   id: string;
   text: string;
   kind?: GameEventKind;
+  tauntId?: string;
   actorId?: string;
   targetId?: string;
   /**

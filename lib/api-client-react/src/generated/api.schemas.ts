@@ -585,6 +585,8 @@ export const ActionInputType = {
   game_tick: 'game_tick',
   timer: 'timer',
   home_entrance_block: 'home_entrance_block',
+  taunt: 'taunt',
+  taunt_phrase: 'taunt_phrase',
   pause: 'pause',
   resume: 'resume',
 } as const;
@@ -636,6 +638,12 @@ export interface ActionInput {
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** @maxLength 32 */
+  tauntId?: string;
+  /** @maxLength 36 */
+  killTaunt?: string;
+  /** @maxLength 36 */
+  heavenTaunt?: string;
   /** @maxLength 24 */
   cornerName?: string;
   /**
@@ -659,6 +667,10 @@ export interface Player {
   color: string;
   pieces: number[];
   homeUnlocked: boolean;
+  /** @maxLength 36 */
+  killTaunt?: string;
+  /** @maxLength 36 */
+  heavenTaunt?: string;
   isCpu?: boolean;
   cpuDifficulty?: CpuDifficulty;
 }
@@ -677,12 +689,14 @@ export const GameEventKind = {
   block: 'block',
   heaven: 'heaven',
   win: 'win',
+  taunt: 'taunt',
 } as const;
 
 export interface GameEvent {
   id: string;
   text: string;
   kind?: GameEventKind;
+  tauntId?: string;
   actorId?: string;
   targetId?: string;
   /**

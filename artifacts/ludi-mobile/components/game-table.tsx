@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, View, Text } from "react-native";
+import { Animated, Platform, View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import type { ActionInput, Room, LegalMove, GameEvent } from "@workspace/api-client-react";
-import { ordinal } from "@workspace/ludi-engine";
+import { findTauntPreset, ordinal, presetsForContext, TAUNT_COOLDOWN_MS, TAUNT_PRESETS, type TauntCategory } from "@workspace/ludi-engine";
 import { useColors } from "@/hooks/useColors";
 import { Button, Card, Copy, Notice, Row } from "./ui";
-import { NativeBoard } from "./native-board";
+import { NativeBoard, type MobileBoardReaction } from "./native-board";
 
 function Dice({ value, used, rolling }: { value?: number; used: boolean; rolling: boolean }) {
   const c=useColors(), spin=useRef(new Animated.Value(0)).current;
@@ -27,9 +27,19 @@ function Dice({ value, used, rolling }: { value?: number; used: boolean; rolling
 }
 export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{room:Room;act:(action:ActionInput)=>Promise<unknown>;busy:boolean;error?:string|null;stale?:boolean;milestoneNotice?:ReactNode}) {
   const c=useColors(),[selected,setSelected]=useState<number|null>(null),[moment,setMoment]=useState<GameEvent|null>(null);
+  const [reaction,setReaction]=useState<MobileBoardReaction|null>(null);
+  const [suggestedTaunt,setSuggestedTaunt]=useState<TauntCategory|null>(null);
+  const [tauntsOpen,setTauntsOpen]=useState(false);
+  const [tauntCooldownUntil,setTauntCooldownUntil]=useState(0);
   const seen=useRef<Set<string>|null>(null),[now,setNow]=useState(Date.now());
   const momentTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
-  useEffect(()=>()=>{if(momentTimer.current)clearTimeout(momentTimer.current);},[]);
+  const reactionTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const suggestTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>()=>{
+    if(momentTimer.current)clearTimeout(momentTimer.current);
+    if(reactionTimer.current)clearTimeout(reactionTimer.current);
+    if(suggestTimer.current)clearTimeout(suggestTimer.current);
+  },[]);
   const offset=useRef((room.serverNow??Date.now())-Date.now());
   useEffect(()=>{offset.current=(room.serverNow??Date.now())-Date.now();},[room.serverNow]);
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),500);return()=>clearInterval(timer);},[]);
@@ -37,13 +47,45 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
     if(seen.current===null){seen.current=new Set(room.events.map(e=>e.id));return;}
     const incoming=room.events.filter(e=>!seen.current!.has(e.id));
     seen.current=new Set(room.events.map(e=>e.id));
-    const event=incoming.find(e=>e.kind==="win")??incoming.find(e=>e.kind==="heaven")??incoming.find(e=>e.kind);
-    if(!event)return;
-    setMoment(event);
-    void Haptics.notificationAsync(event.kind==="kill"?Haptics.NotificationFeedbackType.Warning:Haptics.NotificationFeedbackType.Success).catch(()=>{});
-    if(momentTimer.current)clearTimeout(momentTimer.current);
-    momentTimer.current=setTimeout(()=>setMoment(null),event.kind==="win"?5000:2800);
-  },[room.events]);
+    if(incoming.length===0)return;
+    const latest=[...incoming].reverse();
+    const event=latest.find(e=>e.kind==="win")??latest.find(e=>e.kind==="heaven")??latest.find(e=>e.kind==="kill")??latest.find(e=>e.kind==="block");
+    if(event){
+      setMoment(event);
+      if(Platform.OS!=="web")void Haptics.notificationAsync(event.kind==="kill"?Haptics.NotificationFeedbackType.Warning:Haptics.NotificationFeedbackType.Success).catch(()=>{});
+      if(momentTimer.current)clearTimeout(momentTimer.current);
+      momentTimer.current=setTimeout(()=>setMoment(null),event.kind==="win"?5000:2800);
+    }
+    if(room.mode!=="quick"){
+      const reacted=latest.find(e=>e.kind==="taunt")??latest.find(e=>e.kind==="heaven")??latest.find(e=>e.kind==="kill")??latest.find(e=>e.kind==="block");
+      if(reacted?.actorId){
+        const actor=room.players.find(p=>p.id===reacted.actorId);
+        if(actor){
+          let badge="🔥",text="",tone:MobileBoardReaction["tone"]="taunt";
+          if(reacted.kind==="taunt"){
+            const preset=findTauntPreset(reacted.tauntId);
+            badge=preset?.badge??"💬";
+            text=preset?.label??reacted.text.replace(`${actor.name}: `,"");
+            tone="taunt";
+            if(Platform.OS!=="web")void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(()=>{});
+          }else if(reacted.kind==="kill"){badge="💥";text=actor.killTaunt?.trim()||"Back to base!";tone="kill";}
+          else if(reacted.kind==="heaven"){badge="👑";text=actor.heavenTaunt?.trim()||"Gone a Heaven!";tone="heaven";}
+          else if(reacted.kind==="block"){badge="🛡️";text="Road block!";tone="block";}
+          if(text){
+            setReaction({id:reacted.id,actorName:actor.name,badge,text,tone});
+            if(reactionTimer.current)clearTimeout(reactionTimer.current);
+            reactionTimer.current=setTimeout(()=>setReaction(null),2800);
+          }
+        }
+      }
+      const myMoment=latest.find(e=>e.actorId===room.meId&&(e.kind==="kill"||e.kind==="heaven"||e.kind==="block"));
+      if(myMoment&&(myMoment.kind==="kill"||myMoment.kind==="heaven"||myMoment.kind==="block")){
+        setSuggestedTaunt(myMoment.kind);
+        if(suggestTimer.current)clearTimeout(suggestTimer.current);
+        suggestTimer.current=setTimeout(()=>setSuggestedTaunt(null),8500);
+      }
+    }
+  },[room.events,room.mode,room.players,room.meId]);
   const turn=room.players[room.turnIndex],mine=turn?.id===room.meId;
   const disabled=busy||stale||!!room.paused||room.status!=="playing"||!mine;
   const move=async(m:LegalMove)=>{if(disabled)return;setSelected(null);void Haptics.selectionAsync().catch(()=>{});await act({type:"move",piece:m.piece,dice:m.dice});};
@@ -76,7 +118,26 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
     </Card>}
     {error&&<Notice error>{error}</Notice>}
     {stale&&<Notice error>Connection interrupted. Moves are disabled until the table refreshes.</Notice>}
-    <NativeBoard players={room.players} room={room} selected={selected} onSelect={choose} onMove={m=>void move(m)} disabled={disabled}/>
+    <NativeBoard players={room.players} room={room} selected={selected} onSelect={choose} onMove={m=>void move(m)} disabled={disabled} reaction={reaction}/>
+    {room.mode!=="quick"&&!!room.meId&&<Card>
+      <Row>
+        <View style={{flex:1}}><Button secondary icon={suggestedTaunt?"flame-outline":"chatbubble-ellipses-outline"}
+          title={suggestedTaunt&&!tauntsOpen?(suggestedTaunt==="kill"?"Nice kill! Send a taunt":suggestedTaunt==="heaven"?"Heaven! Celebrate":"Block! React"):tauntsOpen?"Hide taunts":"Send a taunt"}
+          onPress={()=>setTauntsOpen(v=>!v)}/></View>
+        {tauntCooldownUntil>now&&<Copy muted>{Math.ceil((tauntCooldownUntil-now)/1000)}s</Copy>}
+      </Row>
+      {(tauntsOpen||suggestedTaunt!==null)&&<Row>
+        {(suggestedTaunt&&!tauntsOpen?presetsForContext(suggestedTaunt):TAUNT_PRESETS).map(preset=><Button key={preset.id} secondary
+          title={`${preset.badge} ${preset.label}`} disabled={busy||tauntCooldownUntil>now}
+          onPress={()=>{
+            setTauntCooldownUntil(Date.now()+TAUNT_COOLDOWN_MS);
+            setSuggestedTaunt(null);
+            setTauntsOpen(false);
+            if(Platform.OS!=="web")void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});
+            void act({type:"taunt",tauntId:preset.id});
+          }}/>)}
+      </Row>}
+    </Card>}
     {!disabled&&room.legalMoves.length>0&&<Row>
       {[...new Set(room.legalMoves.map(m=>m.piece))].map(piece=><Button key={piece} secondary={selected!==piece}
         title={`Piece ${piece+1}`} testID={`select-piece-${piece}`} onPress={()=>choose(piece)}/>)}

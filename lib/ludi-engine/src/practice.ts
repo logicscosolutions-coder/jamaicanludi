@@ -5,14 +5,14 @@ const number=z.number().int().nonnegative();
 const player=z.object({
   id:z.string().min(1).max(80),name:z.string().min(1).max(24),cornerName:z.string().max(24).optional(),
   color:z.string().regex(/^#[a-f0-9]{6}$/i),pieces:z.array(z.number().int().min(-1).max(135)).length(4),
-  homeUnlocked:z.boolean(),isCpu:z.boolean().optional(),cpuDifficulty:z.enum(["easy","standard","hard"]).optional(),
+  homeUnlocked:z.boolean(),killTaunt:z.string().max(36).optional(),heavenTaunt:z.string().max(36).optional(),isCpu:z.boolean().optional(),cpuDifficulty:z.enum(["easy","standard","hard"]).optional(),
 }).strict();
 const snapshot=z.object({
   code:z.literal("PRACTICE"),capacity:z.number().int().min(2).max(10),status:z.enum(["playing","finished"]),
   hostId:z.string(),players:z.array(player).min(2).max(10),turnIndex:number,
   dice:z.array(z.number().int().min(1).max(6)).max(2),remainingDice:z.array(z.number().int().min(0).max(1)).max(2),
-  events:z.array(z.object({id:z.string().min(1).max(100),text:z.string().max(500),kind:z.enum(["kill","block","heaven","win"]).optional(),
-    actorId:z.string().optional(),targetId:z.string().optional(),piece:z.number().int().min(0).max(3).optional()}).strict()).max(40),
+  events:z.array(z.object({id:z.string().min(1).max(100),text:z.string().max(500),kind:z.enum(["kill","block","heaven","win","taunt"]).optional(),
+    tauntId:z.string().optional(),actorId:z.string().optional(),targetId:z.string().optional(),piece:z.number().int().min(0).max(3).optional()}).strict()).max(40),
   trackLength:z.number().int(),winnerId:z.string().nullable(),finishOrder:z.array(z.string()).max(10).optional(),
   extraTurn:z.boolean(),openingRolls:z.array(z.number().int().min(1).max(6)).max(10),turnSeconds:z.union([z.literal(0),z.literal(60)]),
   homeEntranceBlock:z.boolean().optional(),

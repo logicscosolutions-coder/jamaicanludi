@@ -14,4 +14,5 @@ export const GameEventKind = {
   block: 'block',
   heaven: 'heaven',
   win: 'win',
+  taunt: 'taunt',
 } as const;

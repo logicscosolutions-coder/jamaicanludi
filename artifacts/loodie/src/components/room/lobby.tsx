@@ -4,6 +4,7 @@ import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
 import { colorOf } from '@/lib/game';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
+import { CatchphraseEditor } from '@/components/room/taunt-bar';
 import { ShareInvite } from '@/components/room/share-invite';
 import { ColorPicker } from '@/components/room/color-picker';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
@@ -218,6 +219,8 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
         <div className="rounded-2xl bg-card sticker p-5" data-testid="panel-corner">
           <CornerEditor room={room} act={act} busy={busy} />
         </div>
+
+        <CatchphraseEditor room={room} act={act} busy={busy} />
 
         {!isHost && inviteCard}
 

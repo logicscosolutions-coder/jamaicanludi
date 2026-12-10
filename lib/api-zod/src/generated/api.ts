@@ -846,6 +846,10 @@ export const LinkRoomAccountBody = zod.object({
 
 export const linkRoomAccountResponsePlayersItemCornerNameMax = 24;
 
+export const linkRoomAccountResponsePlayersItemKillTauntMax = 36;
+
+export const linkRoomAccountResponsePlayersItemHeavenTauntMax = 36;
+
 export const linkRoomAccountResponseEventsItemPieceMin = 0;
 export const linkRoomAccountResponseEventsItemPieceMax = 3;
 
@@ -881,6 +885,8 @@ export const LinkRoomAccountResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "killTaunt": zod.string().max(linkRoomAccountResponsePlayersItemKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(linkRoomAccountResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
@@ -895,7 +901,8 @@ export const LinkRoomAccountResponse = zod.object({
   "events": zod.array(zod.object({
   "id": zod.string(),
   "text": zod.string(),
-  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win', 'taunt']).optional(),
+  "tauntId": zod.string().optional(),
   "actorId": zod.string().optional(),
   "targetId": zod.string().optional(),
   "piece": zod.int().min(linkRoomAccountResponseEventsItemPieceMin).max(linkRoomAccountResponseEventsItemPieceMax).optional()
@@ -948,6 +955,10 @@ export const CreateRoomBody = zod.object({
 
 export const createRoomResponsePlayersItemCornerNameMax = 24;
 
+export const createRoomResponsePlayersItemKillTauntMax = 36;
+
+export const createRoomResponsePlayersItemHeavenTauntMax = 36;
+
 export const createRoomResponseEventsItemPieceMin = 0;
 export const createRoomResponseEventsItemPieceMax = 3;
 
@@ -983,6 +994,8 @@ export const CreateRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "killTaunt": zod.string().max(createRoomResponsePlayersItemKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(createRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
@@ -997,7 +1010,8 @@ export const CreateRoomResponse = zod.object({
   "events": zod.array(zod.object({
   "id": zod.string(),
   "text": zod.string(),
-  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win', 'taunt']).optional(),
+  "tauntId": zod.string().optional(),
   "actorId": zod.string().optional(),
   "targetId": zod.string().optional(),
   "piece": zod.int().min(createRoomResponseEventsItemPieceMin).max(createRoomResponseEventsItemPieceMax).optional()
@@ -1038,6 +1052,10 @@ export const GetRoomParams = zod.object({
 
 export const getRoomResponsePlayersItemCornerNameMax = 24;
 
+export const getRoomResponsePlayersItemKillTauntMax = 36;
+
+export const getRoomResponsePlayersItemHeavenTauntMax = 36;
+
 export const getRoomResponseEventsItemPieceMin = 0;
 export const getRoomResponseEventsItemPieceMax = 3;
 
@@ -1073,6 +1091,8 @@ export const GetRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "killTaunt": zod.string().max(getRoomResponsePlayersItemKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(getRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
@@ -1087,7 +1107,8 @@ export const GetRoomResponse = zod.object({
   "events": zod.array(zod.object({
   "id": zod.string(),
   "text": zod.string(),
-  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win', 'taunt']).optional(),
+  "tauntId": zod.string().optional(),
   "actorId": zod.string().optional(),
   "targetId": zod.string().optional(),
   "piece": zod.int().min(getRoomResponseEventsItemPieceMin).max(getRoomResponseEventsItemPieceMax).optional()
@@ -1140,6 +1161,10 @@ export const JoinRoomBody = zod.object({
 
 export const joinRoomResponsePlayersItemCornerNameMax = 24;
 
+export const joinRoomResponsePlayersItemKillTauntMax = 36;
+
+export const joinRoomResponsePlayersItemHeavenTauntMax = 36;
+
 export const joinRoomResponseEventsItemPieceMin = 0;
 export const joinRoomResponseEventsItemPieceMax = 3;
 
@@ -1175,6 +1200,8 @@ export const JoinRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "killTaunt": zod.string().max(joinRoomResponsePlayersItemKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(joinRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
@@ -1189,7 +1216,8 @@ export const JoinRoomResponse = zod.object({
   "events": zod.array(zod.object({
   "id": zod.string(),
   "text": zod.string(),
-  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win', 'taunt']).optional(),
+  "tauntId": zod.string().optional(),
   "actorId": zod.string().optional(),
   "targetId": zod.string().optional(),
   "piece": zod.int().min(joinRoomResponseEventsItemPieceMin).max(joinRoomResponseEventsItemPieceMax).optional()
@@ -1228,6 +1256,12 @@ export const RoomActionParams = zod.object({
   "code": zod.coerce.string()
 })
 
+export const roomActionBodyTauntIdMax = 32;
+
+export const roomActionBodyKillTauntMax = 36;
+
+export const roomActionBodyHeavenTauntMax = 36;
+
 export const roomActionBodyCornerNameMax = 24;
 
 export const roomActionBodyPieceMin = 0;
@@ -1239,18 +1273,25 @@ export const roomActionBodyDiceItemMax = 1;
 
 
 export const RoomActionBody = zod.object({
-  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'color', 'add_cpu', 'remove_cpu', 'set_cpu_difficulty', 'cpu_tick', 'game_tick', 'timer', 'home_entrance_block', 'pause', 'resume']),
+  "type": zod.enum(['start', 'roll', 'move', 'leave', 'rematch', 'corner', 'color', 'add_cpu', 'remove_cpu', 'set_cpu_difficulty', 'cpu_tick', 'game_tick', 'timer', 'home_entrance_block', 'taunt', 'taunt_phrase', 'pause', 'resume']),
   "color": zod.enum(['#e2493d', '#22965d', '#e8b936', '#242622', '#a16bd5', '#ef843e', '#d359a1', '#34a8ab', '#8d9b36', '#7958c6']).optional().describe('Own corner colour; lobby only, and must not be occupied by another player.'),
   "playerId": zod.string().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
   "turnSeconds": zod.union([zod.literal(0),zod.literal(60)]).optional(),
   "homeEntranceBlock": zod.boolean().optional(),
+  "tauntId": zod.string().max(roomActionBodyTauntIdMax).optional(),
+  "killTaunt": zod.string().max(roomActionBodyKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(roomActionBodyHeavenTauntMax).optional(),
   "cornerName": zod.string().max(roomActionBodyCornerNameMax).optional(),
   "piece": zod.int().min(roomActionBodyPieceMin).max(roomActionBodyPieceMax).optional(),
   "dice": zod.array(zod.int().min(roomActionBodyDiceItemMin).max(roomActionBodyDiceItemMax)).optional()
 })
 
 export const roomActionResponsePlayersItemCornerNameMax = 24;
+
+export const roomActionResponsePlayersItemKillTauntMax = 36;
+
+export const roomActionResponsePlayersItemHeavenTauntMax = 36;
 
 export const roomActionResponseEventsItemPieceMin = 0;
 export const roomActionResponseEventsItemPieceMax = 3;
@@ -1287,6 +1328,8 @@ export const RoomActionResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "killTaunt": zod.string().max(roomActionResponsePlayersItemKillTauntMax).optional(),
+  "heavenTaunt": zod.string().max(roomActionResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
   "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
 })),
@@ -1301,7 +1344,8 @@ export const RoomActionResponse = zod.object({
   "events": zod.array(zod.object({
   "id": zod.string(),
   "text": zod.string(),
-  "kind": zod.enum(['kill', 'block', 'heaven', 'win']).optional(),
+  "kind": zod.enum(['kill', 'block', 'heaven', 'win', 'taunt']).optional(),
+  "tauntId": zod.string().optional(),
   "actorId": zod.string().optional(),
   "targetId": zod.string().optional(),
   "piece": zod.int().min(roomActionResponseEventsItemPieceMin).max(roomActionResponseEventsItemPieceMax).optional()
