@@ -1,8 +1,25 @@
 const VOICE_PREF_KEY = 'ludi-voice-reactions-v1';
 
-// Drop recorded Jamaican voice clips into artifacts/loodie/public/audio/taunts/
-// and map each taunt id to its filename here (e.g. backside: 'backside.mp3').
-export const RECORDED_TAUNT_CLIPS: Readonly<Record<string, string>> = {};
+// Recorded Jamaican voice clips in artifacts/loodie/public/audio/taunts/
+export const RECORDED_TAUNT_CLIPS: Readonly<Record<string, string>> = {
+  backside: 'backside.mp3',
+  cocoafaat: 'cocoafaat.mp3',
+  back_to_base: 'back_to_base.mp3',
+  lick_shot: 'lick_shot.mp3',
+  go_siddung: 'go_siddung.mp3',
+  yuh_done: 'yuh_done.mp3',
+  too_slow: 'too_slow.mp3',
+  gone_a_heaven: 'gone_a_heaven.mp3',
+  wicked: 'wicked.mp3',
+  touch_down: 'touch_down.mp3',
+  catch_me: 'catch_me.mp3',
+  road_block: 'road_block.mp3',
+  no_passing: 'no_passing.mp3',
+  easy_nuh: 'easy_nuh.mp3',
+  big_up: 'big_up.mp3',
+  roll_six: 'roll_six.mp3',
+  watch_out: 'watch_out.mp3',
+};
 
 let activeAudio: HTMLAudioElement | null = null;
 

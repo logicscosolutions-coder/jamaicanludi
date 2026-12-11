@@ -497,3 +497,32 @@ uri = "file://attached_assets/generated_audio/test_backside.mp3"
 type = "audio"
 title = "test backside"
 description = "Text-to-speech audio: Backside!"
+logical_id = "b4961de1-9775-4020-8760-baa856294379"
+
+[[outputs]]
+id = "3xxTk1fbhrvQfsjJDF66E"
+uri = "file://artifacts/loodie/public/audio/taunts/backside.mp3"
+type = "audio"
+title = "Backside! (Jamaican voice clip)"
+description = "Sample generated Jamaican-accent voice reaction for Kills and taunts."
+logical_id = "f460d4b7-4614-423c-8511-6578f5bc5146"
+content_hash = "sha256:9ddc7269c725e41239e81d4e3d0ec19381522f12d3313f35cd744dc76ec1e565"
+size = 9189
+mtime_ms = 1796948295910
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/f460d4b7-4614-423c-8511-6578f5bc5146/02aeae3d-8e77-41c5-be78-fb21f38ff5b1"
+storage_version_token = "1796948339630698"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "-7zSAKPtV5f3iPiS1QVo_"
+uri = "file://artifacts/loodie/public/audio/taunts/cocoafaat.mp3"
+type = "audio"
+title = "Cocoafaat! (Jamaican voice clip)"
+description = "Sample generated Jamaican-accent voice reaction for teasing taunts."
+logical_id = "5d881589-ea79-440e-ad57-8beefdb010f6"
+content_hash = "sha256:42c1a93a800a174e0a6d38633f982f6aa83c9338ddc24c6cea5d16dafd3c2fb3"
+size = 11661
+mtime_ms = 1796948296110
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/5d881589-ea79-440e-ad57-8beefdb010f6/db49051a-0399-4201-b261-1de2311a1238"
+storage_version_token = "1796948340085342"
+content_type = "audio/mpeg"
