@@ -490,3 +490,10 @@ mtime_ms = 1796415734386
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a2ca63c1-dde0-4bb1-ba8b-4d45e993d5cd/a28bfc76-643f-4899-8049-a7a8e07bc5f9"
 storage_version_token = "1796771957378855"
 content_type = "image/png"
+
+[[outputs]]
+id = "xPUrfwy4ivsgAisylVmiW"
+uri = "file://attached_assets/generated_audio/test_backside.mp3"
+type = "audio"
+title = "test backside"
+description = "Text-to-speech audio: Backside!"
