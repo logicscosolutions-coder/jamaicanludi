@@ -9,6 +9,12 @@ Keep preferred corner colour optional and browser-local, separate from online id
 
 **How to apply:** Do not turn this into an account-synced setting or automatically reapply it to an existing table when extending room entry, account records, or rematches.
 
+All ten corner colours must be available at 2–4 player tables too, not restricted to expanded tables.
+
+**Why:** The user explicitly requested “Let player use all 10 on 2-4”.
+
+**How to apply:** Preserve this choice across web and phone colour selectors without changing seat counts or existing games.
+
 Colour-preference analytics measure preference fulfilment, not invitation completion or whole-game completion. Exclude player names, corner names, room codes, guest identity and practice data.
 
 **Why:** The user explicitly limited this measurement to privacy-safe preference saving and confirmed room-entry outcomes.

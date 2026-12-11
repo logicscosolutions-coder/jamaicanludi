@@ -11,8 +11,8 @@ export function colorIdentity(color: string): string {
   return aliases[key] ?? key;
 }
 
-export function cornerColors(capacity: number): CornerColor[] {
-  return capacity > 4 ? COLORS.slice() : COLORS.slice(0, 4);
+export function cornerColors(_capacity?: number): CornerColor[] {
+  return COLORS.slice();
 }
 
 export function firstAvailableColor(capacity: number, players: { color: string }[], preferredColor?: string): string {

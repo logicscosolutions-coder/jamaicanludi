@@ -34,11 +34,11 @@ test('malformed data and blocked storage are explicit and do not alter other sav
   assert.throws(() => writeColorPreference('', blocked), /blocked/);
   assert.equal(s.getItem('loodie:practice'), 'practice');
 });
-test('messages distinguish palette limits, taken colours, available preferences and fixed games', () => {
+test('messages distinguish taken colours, available preferences and fixed games', () => {
   const g = createGame('PREF', 'Host', 4, 'host');
   const room = publicGame(g, 'host');
   assert.match(colorPreferenceMessage('', 4, room), /No colour preference/);
-  assert.match(colorPreferenceMessage(COLORS[4], 4, room), /only available at expanded tables/);
+  assert.match(colorPreferenceMessage(COLORS[4], 4, room), /never changes an existing seat/);
   assert.match(colorPreferenceMessage(COLORS[0], 4, room), /matching your preference/);
   assert.match(colorPreferenceMessage(COLORS[1], 4, room), /never changes an existing seat/);
   assert.match(colorPreferenceMessage(COLORS[0], 4, publicGame(g, 'outsider')), /taken by Host/);
@@ -66,7 +66,8 @@ test('entry analytics use confirmed assignments and an explicit privacy allowlis
       { name: 'ludi_color_preference_changed', data: { action: 'cleared' } },
     ]);
     reportColorPreferenceEntry(COLORS[0], host, 'create');
-    reportColorPreferenceEntry(COLORS[4], host, 'create');
+    const expandedHost = publicGame(createGame('PREF-PURPLE', 'Purple host', 4, 'purple-guest', '', COLORS[4]), 'purple-guest') as Room;
+    reportColorPreferenceEntry(COLORS[4], expandedHost, 'create');
     join(g, 'Private joiner', 'joiner', 'Private second corner', COLORS[0]);
     const joined = { ...publicGame(g, 'joiner'), preferenceSeatPreserved: false } as Room;
     reportColorPreferenceEntry(COLORS[0], joined, 'home_join');
@@ -75,7 +76,7 @@ test('entry analytics use confirmed assignments and an explicit privacy allowlis
     reportColorPreferenceEntry(COLORS[1], { ...joined, preferenceSeatPreserved: true }, 'invite_join');
     assert.deepEqual(calls.splice(0), [
       { name: 'ludi_color_preference_entry', data: { entry_point: 'create', capacity: 4, outcome: 'preference_matched', preference_matched: true } },
-      { name: 'ludi_color_preference_entry', data: { entry_point: 'create', capacity: 4, outcome: 'palette_unavailable', preference_matched: false } },
+      { name: 'ludi_color_preference_entry', data: { entry_point: 'create', capacity: 4, outcome: 'preference_matched', preference_matched: true } },
       { name: 'ludi_color_preference_entry', data: { entry_point: 'home_join', capacity: 4, outcome: 'colour_taken', preference_matched: false } },
       { name: 'ludi_color_preference_entry', data: { entry_point: 'invite_join', capacity: 4, outcome: 'preference_matched', preference_matched: true } },
       { name: 'ludi_color_preference_entry', data: { entry_point: 'home_join', capacity: 4, outcome: 'existing_seat_preserved', preference_matched: false } },

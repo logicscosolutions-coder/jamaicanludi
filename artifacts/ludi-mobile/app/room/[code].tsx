@@ -144,7 +144,7 @@ export default function RoomScreen() {
         <Field label="Kill catchphrase · optional" value={killTaunt??me?.killTaunt??""} onChangeText={setKillTaunt} maxLength={36} placeholder="e.g. Back to base!"/>
         <Field label="Heaven catchphrase · optional" value={heavenTaunt??me?.heavenTaunt??""} onChangeText={setHeavenTaunt} maxLength={36} placeholder="e.g. Gone a Heaven!"/>
         <Button secondary title="Save catchphrases" disabled={busy} onPress={()=>void act({type:"taunt_phrase",killTaunt:(killTaunt??me?.killTaunt??"").trim(),heavenTaunt:(heavenTaunt??me?.heavenTaunt??"").trim()})}/>
-        <Row>{COLORS.slice(0,Math.max(4,room.capacity)).map((color,i)=><Button key={color} title={["Red","Green","Gold","Black","Purple","Orange"][i]??`Colour ${i+1}`}
+        <Row>{COLORS.map((color,i)=><Button key={color} title={["Red","Green","Gold","Black","Purple","Orange","Pink","Teal","Lime","Violet"][i]??`Colour ${i+1}`}
           secondary={me?.color!==color} disabled={busy||room.players.some(p=>p.id!==me?.id&&p.color===color)} onPress={()=>void act({type:"color",color})}/>)}</Row></>}
       {host&&<><Button secondary title="Add computer" icon="hardware-chip-outline" disabled={busy||room.players.length>=4} onPress={()=>void act({type:"add_cpu"})}/>
         <Copy muted>Computers are optional and keep online tables to four participants. Remove them before inviting a larger human group.</Copy>

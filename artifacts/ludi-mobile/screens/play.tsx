@@ -58,7 +58,7 @@ export default function PlayScreen() {
       {mode==="create"?<><Copy muted>Seats</Copy><Row>{[2,3,4,5,6].map(n=><Button key={n} title={`${n}`} secondary={size!==n} testID={`capacity-${n}`} onPress={()=>setSize(n)}/>)}</Row></>:
         <Field label="Room code" autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={v=>setCode(v.toUpperCase())} testID="input-native-code"/>}
       <Copy muted>Preferred corner colour · only for a new seat</Copy>
-      <Row>{COLORS.slice(0,mode==="create"?Math.max(4,size):6).map((value,i)=><Button key={value} title={["Red","Green","Gold","Black","Purple","Orange"][i]!}
+      <Row>{COLORS.map((value,i)=><Button key={value} title={["Red","Green","Gold","Black","Purple","Orange","Pink","Teal","Lime","Violet"][i]!}
         secondary={preferred!==value} onPress={()=>setColor(value)}/>)}</Row>
       <Button title={mode==="create"?"Set up a room":"Join your friends"} icon="arrow-forward-outline" testID="submit-native-room" busy={busy}
         disabled={!currentName.trim()||!d.onlineReady||(mode==="join"&&!/^[A-Z0-9]{6}$/.test(code.trim()))} onPress={()=>void submit()}/>

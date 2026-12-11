@@ -15,12 +15,11 @@ test('optional preference is validated without requiring old clients to send it'
   }
 });
 
-test('creation honours allowed preferences, with normal fallback on traditional tables', () => {
+test('creation honours all ten preferences at every table size', () => {
   for (let capacity = 2; capacity <= 6; capacity++) {
     for (const preferred of COLORS) {
       const g = createGame('PREF', 'Host', capacity, 'host', 'Jamaica', preferred);
-      assert.equal(g.players[0].color, capacity > 4 || COLORS.slice(0, 4).some(c => c === preferred)
-        ? preferred : COLORS[0]);
+      assert.equal(g.players[0].color, preferred);
       assert.equal(g.players[0].cornerName, 'Jamaica');
       assert.equal(g.members[g.hostId], 'host');
       assert.ok(!('preferredColor' in g), 'the hint must not be stored with online identity or game state');
@@ -41,7 +40,7 @@ test('new joins claim only their own free colour without modifying other players
   assert.equal(new Set(g.players.map(p => colorIdentity(p.color))).size, 3);
 });
 
-test('CPU and legacy colour ownership count as taken; out-of-palette preferences fall back', () => {
+test('CPU and legacy ownership count as taken; extra colours remain available', () => {
   const g = createGame('PREF', 'Host', 4, 'host');
   g.players[0].color = '#3480ce';
   applyAction(g, 'host', { type: 'add_cpu' });
@@ -50,7 +49,7 @@ test('CPU and legacy colour ownership count as taken; out-of-palette preferences
   join(g, 'Friend', 'friend', '', COLORS[3]);
   assert.equal(g.players[2].color, COLORS[1]);
   join(g, 'Fourth', 'fourth', '', COLORS[8]);
-  assert.equal(g.players[3].color, COLORS[2]);
+  assert.equal(g.players[3].color, COLORS[8]);
   assert.deepEqual(g.players.slice(0, 2), before);
 });
 

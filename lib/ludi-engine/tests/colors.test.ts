@@ -27,15 +27,31 @@ test("duplicate and stale colour claims fail clearly without overwriting the win
   assert.equal(new Set(game.players.map(p => colorIdentity(p.color))).size, 3);
 });
 
-test("traditional palettes have four choices; expanded tables offer all ten", () => {
+test("every preferred colour can be created, joined and selected at every supported size", () => {
+  for (const capacity of [2, 3, 4, 5, 6]) {
+    for (const color of COLORS) {
+      const game = createGame("COLOR", "Host", capacity, "host", "", color);
+      assert.equal(game.players[0].color, color);
+      join(game, "Friend", "friend", "", color);
+      assert.notEqual(game.players[1].color, color, "taken preferences never displace another player");
+      const available = COLORS.find(candidate => !game.players.some(p => p.color === candidate))!;
+      applyAction(game, "friend", { type: "color", color: available });
+      applyAction(game, "host", { type: "color", color: color });
+      assert.equal(game.players[1].color, available);
+      assert.equal(publicGame(game, "friend").players[0].color, color);
+      const fresh = createGame("JOIN", "Host", capacity, "host", "", available);
+      join(fresh, "Friend", "friend", "", color);
+      assert.equal(fresh.players[1].color, color);
+    }
+  }
+});
+
+test("all ten corner colours are available across 2–6 player tables", () => {
   for (let capacity = 2; capacity <= 6; capacity++) {
     const game = createGame("COLOR", "Host", capacity, "host");
-    assert.equal(cornerColors(capacity).length, capacity > 4 ? 10 : 4);
-    if (capacity <= 4) {
-      assert.throws(() => applyAction(game, "host", { type: "color", color: COLORS[9] }), /palette/);
-    } else {
-      applyAction(game, "host", { type: "color", color: COLORS[9] });
-    }
+    assert.equal(cornerColors(capacity).length, 10);
+    applyAction(game, "host", { type: "color", color: COLORS[9] });
+    assert.equal(game.players[0].color, COLORS[9]);
     for (let i = 1; i < capacity; i++) join(game, `Friend ${i}`, `friend-${i}`);
     assert.equal(new Set(game.players.map(p => colorIdentity(p.color))).size, capacity);
     assert.ok(game.players.every(p => cornerColors(capacity).some(color => color === p.color)));
@@ -75,7 +91,7 @@ test("start freezes colour choices, rematch allows them, and corner naming stays
 test("legacy blue reserves black without rewriting saved identities or creating duplicate CPUs", () => {
   const game = createGame("COLOR", "Host", 4, "host");
   game.players[0].color = "#3480ce";
-  assert.throws(() => applyAction(game, "host", { type: "color", color: COLORS[9] }), /palette/);
+  assert.throws(() => applyAction(game, "host", { type: "color", color: "#123456" }), /palette/);
   join(game, "Friend", "friend");
   assert.throws(() => applyAction(game, "friend", { type: "color", color: COLORS[3] }), /already taken/);
   applyAction(game, "host", { type: "add_cpu" });
