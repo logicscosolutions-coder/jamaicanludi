@@ -1,0 +1,196 @@
+import { Router, type IRouter, type Request, type Response } from "express";
+import { randomBytes } from "node:crypto";
+import { db, roomsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import {
+  applyDraftAction,
+  createDraftGame,
+  DraftError,
+  joinDraftGame,
+  publicDraftRoom,
+  type DraftAction,
+  type DraftCoord,
+  type DraftGame,
+} from "@workspace/ludi-engine/draft";
+import { guestIdentity as guest } from "../lib/seat-identity";
+
+const router: IRouter = Router();
+const DB_PREFIX = "DRAFT:";
+const dbKey = (code: string) => `${DB_PREFIX}${code.trim().toUpperCase()}`;
+
+function parseCode(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(trimmed) ? trimmed : null;
+}
+
+function parseName(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed.length >= 1 && trimmed.length <= 24 ? trimmed : null;
+}
+
+function parseCoord(raw: unknown): DraftCoord | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = (raw as Record<string, unknown>).r;
+  const c = (raw as Record<string, unknown>).c;
+  if (typeof r !== "number" || typeof c !== "number") return null;
+  if (!Number.isInteger(r) || !Number.isInteger(c) || r < 0 || r > 7 || c < 0 || c > 7) return null;
+  return { r, c };
+}
+
+function parseAction(raw: unknown): DraftAction | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  switch (obj.type) {
+    case "start":
+    case "rematch":
+    case "leave":
+      return { type: obj.type };
+    case "set_huff":
+      return typeof obj.huffRule === "boolean" ? { type: "set_huff", huffRule: obj.huffRule } : null;
+    case "move": {
+      const from = parseCoord(obj.from);
+      const to = parseCoord(obj.to);
+      return from && to ? { type: "move", from, to } : null;
+    }
+    case "huff": {
+      if (obj.target === undefined) return { type: "huff" };
+      const target = parseCoord(obj.target);
+      return target ? { type: "huff", target } : null;
+    }
+    case "taunt":
+      return typeof obj.tauntId === "string" && obj.tauntId.length >= 1 && obj.tauntId.length <= 40
+        ? { type: "taunt", tauntId: obj.tauntId }
+        : null;
+    default:
+      return null;
+  }
+}
+
+router.use("/draft-rooms", (_req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  res.vary("Cookie");
+  res.vary("Authorization");
+  res.vary("X-Ludi-Guest");
+  next();
+});
+
+router.use("/draft-rooms", (req, res, next) => {
+  if (req.method !== "GET" && req.get("sec-fetch-site") === "cross-site") {
+    res.status(403).json({ error: "Please open the game to perform this action." });
+    return;
+  }
+  const origin = req.get("origin");
+  if (req.method !== "GET" && origin) {
+    const hosts = [req.get("host"), req.get("x-forwarded-host")?.split(",")[0]?.trim()];
+    let valid = false;
+    try { valid = hosts.includes(new URL(origin).host); } catch { /* fail closed */ }
+    if (!valid) {
+      res.status(403).json({ error: "Please submit game actions from this app." });
+      return;
+    }
+  }
+  next();
+});
+
+function handleDraftError(res: Response, err: unknown) {
+  if (err instanceof DraftError) {
+    res.status(err.status).json({ error: err.message });
+    return;
+  }
+  res.status(500).json({ error: "Could not update the Draft table right now." });
+}
+
+async function mutateDraft(code: string, fn: (game: DraftGame) => void): Promise<DraftGame> {
+  const key = dbKey(code);
+  return db.transaction(async tx => {
+    const [row] = await tx.select().from(roomsTable).where(eq(roomsTable.code, key)).for("update");
+    if (!row) throw new DraftError("Draft table not found. Check your invite code.", 404);
+    const state = row.state as DraftGame;
+    fn(state);
+    await tx.update(roomsTable).set({ state, updatedAt: new Date() }).where(eq(roomsTable.code, key));
+    return state;
+  });
+}
+
+router.post("/draft-rooms", async (req: Request, res: Response): Promise<void> => {
+  const name = parseName((req.body as Record<string, unknown> | null)?.name);
+  const huffRule = Boolean((req.body as Record<string, unknown> | null)?.huffRule);
+  if (!name) {
+    res.status(400).json({ error: "Enter your name to open a Draft table." });
+    return;
+  }
+  const identity = guest(req, res);
+  let createdGame: DraftGame | undefined;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = Array.from(randomBytes(6), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
+    const candidate = createDraftGame(code, name, identity, { huffRule });
+    const inserted = await db.insert(roomsTable)
+      .values({ code: dbKey(code), state: candidate })
+      .onConflictDoNothing()
+      .returning({ code: roomsTable.code });
+    if (inserted.length > 0) {
+      createdGame = candidate;
+      break;
+    }
+  }
+  if (!createdGame) {
+    res.status(500).json({ error: "Could not allocate a Draft room code." });
+    return;
+  }
+  res.status(201).json(publicDraftRoom(createdGame, identity));
+});
+
+router.get("/draft-rooms/:code", async (req: Request, res: Response): Promise<void> => {
+  const code = parseCode(req.params.code);
+  if (!code) {
+    res.status(400).json({ error: "Enter a valid 6-character room code." });
+    return;
+  }
+  const identity = guest(req, res);
+  const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, dbKey(code)));
+  if (!record) {
+    res.status(404).json({ error: "Draft table not found. Check your invite code." });
+    return;
+  }
+  res.json(publicDraftRoom(record.state as DraftGame, identity));
+});
+
+router.post("/draft-rooms/:code/join", async (req: Request, res: Response): Promise<void> => {
+  const code = parseCode(req.params.code);
+  const name = parseName((req.body as Record<string, unknown> | null)?.name);
+  if (!code || !name) {
+    res.status(400).json({ error: "Enter your name and a valid room code." });
+    return;
+  }
+  const identity = guest(req, res);
+  try {
+    const updated = await mutateDraft(code, game => {
+      joinDraftGame(game, name, identity);
+    });
+    res.json(publicDraftRoom(updated, identity));
+  } catch (err) {
+    handleDraftError(res, err);
+  }
+});
+
+router.post("/draft-rooms/:code/actions", async (req: Request, res: Response): Promise<void> => {
+  const code = parseCode(req.params.code);
+  const action = parseAction(req.body);
+  if (!code || !action) {
+    res.status(400).json({ error: "Invalid Draft action." });
+    return;
+  }
+  const identity = guest(req, res);
+  try {
+    const updated = await mutateDraft(code, game => {
+      applyDraftAction(game, identity, action);
+    });
+    res.json(publicDraftRoom(updated, identity));
+  } catch (err) {
+    handleDraftError(res, err);
+  }
+});
+
+export default router;

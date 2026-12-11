@@ -48,6 +48,7 @@ export default function PlayScreen() {
       <Button title="Quick Match" icon="globe-outline" testID="open-quick-match" onPress={()=>router.push("/quick-match")}/>
     </Card>
     <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
+    <Button secondary title="Flip board · Play Draft" icon="swap-horizontal-outline" testID="open-draft" onPress={()=>router.push("/draft")}/>
     <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
     <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}><NativeBoard players={preview}/><Copy muted>{size}-player board preview · not a saved game</Copy></View>
     <Card>

@@ -22,6 +22,7 @@ import LeaderboardPage from '@/pages/leaderboard';
 import AdminAnalyticsPage from '@/pages/admin-analytics';
 import QuickMatchPage from '@/pages/quick-match';
 import AdminQuickMatchPage from '@/pages/admin-quick-match';
+import { DraftHubPage, DraftRoomPage, DraftSoloPage } from '@/pages/draft';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
@@ -80,6 +81,9 @@ function Router() {
         <Route path="/admin/analytics" component={AdminAnalyticsPage} />
         <Route path="/quick-match" component={QuickMatchPage} />
         <Route path="/admin/quick-match" component={AdminQuickMatchPage} />
+        <Route path="/draft" component={DraftHubPage} />
+        <Route path="/draft/solo" component={DraftSoloPage} />
+        <Route path="/draft/:code" component={DraftRoomPage} />
         <Route component={NotFound} />
       </Switch>
       <FeedbackSlot />

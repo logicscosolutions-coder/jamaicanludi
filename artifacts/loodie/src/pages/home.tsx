@@ -1,7 +1,7 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
 import '@/quick.css';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, CircleDot, Dices, Globe2, Loader2, Users } from 'lucide-react';
+import { ArrowUpRight, CircleDot, Dices, Globe2, Loader2, Repeat2, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
@@ -77,7 +77,13 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           </div>
           <div className="jm-stage-foot">
             <span><strong>One board.</strong> Plenty stories.</span>
-            <span>Kingston · Jamaica</span>
+            <Link
+              href="/draft"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#f6c218]/35 transition-colors"
+              data-testid="link-flip-draft"
+            >
+              <Repeat2 size={14} aria-hidden="true" /> Flip board · Play Draft
+            </Link>
           </div>
         </section>
 

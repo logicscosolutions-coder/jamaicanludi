@@ -1,0 +1,686 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation, useParams } from 'wouter';
+import { ArrowLeft, Bot, Check, Copy, Crown, Flame, RefreshCw, Repeat2, Share2, ShieldAlert, Users } from 'lucide-react';
+import {
+  applyDraftAction,
+  chooseDraftCpuMove,
+  countPieces,
+  createDraftGame,
+  executeDraftMove,
+  legalDraftMoves,
+  publicDraftRoom,
+  type DraftCoord,
+  type DraftDifficulty,
+  type DraftGame,
+  type DraftMove,
+  type PublicDraftRoom,
+} from '@workspace/ludi-engine/draft';
+import { SiteHeader } from '@/components/site-header';
+import { DraftBoardView, sideLabel } from '@/components/draft/draft-board';
+import { TauntBar } from '@/components/room/taunt-bar';
+import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
+import { createDraftRoom, getDraftRoom, joinDraftRoom, sendDraftAction } from '@/lib/draft-api';
+
+const NAME_KEY = 'loodie:name';
+
+function DraftRulesCard() {
+  return (
+    <details className="rounded-2xl bg-card sticker p-4 text-sm" data-testid="panel-draft-rules">
+      <summary className="cursor-pointer font-bold text-[#163b30] select-none">Jamaican Draft rules (quick guide)</summary>
+      <ul className="mt-3 space-y-1.5 text-xs text-foreground/80 list-disc pl-4">
+        <li><strong>8×8 dark squares:</strong> 12 pieces each; <strong>Dark (Black)</strong> moves first.</li>
+        <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
+        <li><strong>Mandatory &amp; Opportune Take:</strong> Captures are compulsory, and you may pick any legal capture path (no need to take the longest). Multi-jumps must finish in the same turn.</li>
+        <li><strong>Optional Huff rule:</strong> When turned on, skipping a jump leaves that piece open for your opponent to tap <strong>Huff!</strong> and remove it before their move.</li>
+        <li><strong>Flying Kings:</strong> Crowned only when finishing a move on the opponent’s back row (passing through mid-jump does not crown). Kings slide and capture diagonally across multiple open squares.</li>
+      </ul>
+    </details>
+  );
+}
+
+export function DraftHubPage() {
+  const [, nav] = useLocation();
+  const [name, setName] = useState(() => {
+    try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
+  });
+  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<'create' | 'join'>('create');
+  const [huffRule, setHuffRule] = useState(false);
+  const [difficulty, setDifficulty] = useState<DraftDifficulty>('standard');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submitRoom(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      try { localStorage.setItem(NAME_KEY, name.trim()); } catch { /* ignore */ }
+      const room = mode === 'create'
+        ? await createDraftRoom(name.trim(), huffRule)
+        : await joinDraftRoom(code.trim().toUpperCase(), name.trim());
+      nav(`/draft/${room.code}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not open Draft table.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="jm-shell">
+      <SiteHeader />
+      <main className="mx-auto max-w-4xl px-4 py-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#0f8a43]">Flip side of the board</p>
+            <h1 className="font-display text-3xl sm:text-4xl text-[#163b30]">Jamaican Draft</h1>
+            <p className="mt-1 text-sm text-foreground/75">8×8 dark squares · forward &amp; backward captures · flying kings.</p>
+          </div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-full border-2 border-[#163b30] bg-card px-4 py-2 text-sm font-bold text-[#163b30] hover:bg-[#eaf7ee]"
+            data-testid="link-flip-to-ludi"
+          >
+            <Repeat2 className="w-4 h-4" /> Flip back to Ludi
+          </Link>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          <section className="rounded-2xl bg-card sticker p-5 space-y-4" data-testid="card-draft-solo">
+            <div className="flex items-center gap-2 text-[#163b30]">
+              <Bot className="w-5 h-5 text-[#0f8a43]" />
+              <h2 className="font-display text-2xl">Play Solo vs Computer</h2>
+            </div>
+            <p className="text-sm text-foreground/75">Jump straight in as Dark against the computer. No room needed.</p>
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-foreground/65">Computer strength</p>
+              <div className="flex gap-2">
+                {(['easy', 'standard', 'hard'] as const).map(d => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDifficulty(d)}
+                    className={`flex-1 rounded-xl border-2 px-3 py-2 text-xs font-bold capitalize transition-colors ${
+                      difficulty === d
+                        ? 'border-[#163b30] bg-[#163b30] text-[#fff6e6]'
+                        : 'border-foreground/15 bg-[#fffaf0] text-[#163b30]'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#0f8a43]"
+                checked={huffRule}
+                onChange={e => setHuffRule(e.target.checked)}
+              />
+              Enable optional Huff rule (allow skipping a capture)
+            </label>
+            <button
+              type="button"
+              onClick={() => nav(`/draft/solo?difficulty=${difficulty}&huff=${huffRule ? '1' : '0'}`)}
+              data-testid="button-start-draft-solo"
+              className="w-full rounded-xl bg-[#163b30] px-4 py-3 text-sm font-extrabold text-[#fff6e6] hover:bg-[#1f5041] transition-colors"
+            >
+              Play Draft Solo
+            </button>
+          </section>
+
+          <section className="rounded-2xl bg-card sticker p-5 space-y-4" data-testid="card-draft-private">
+            <div className="flex items-center gap-2 text-[#163b30]">
+              <Users className="w-5 h-5 text-[#0f8a43]" />
+              <h2 className="font-display text-2xl">Private 2-Player Table</h2>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => { setMode('create'); setError(''); }}
+                className={`flex-1 rounded-xl border-2 px-3 py-2 text-xs font-bold ${
+                  mode === 'create' ? 'border-[#163b30] bg-[#163b30] text-[#fff6e6]' : 'border-foreground/15 bg-[#fffaf0] text-[#163b30]'
+                }`}
+              >
+                Create table
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode('join'); setError(''); }}
+                className={`flex-1 rounded-xl border-2 px-3 py-2 text-xs font-bold ${
+                  mode === 'join' ? 'border-[#163b30] bg-[#163b30] text-[#fff6e6]' : 'border-foreground/15 bg-[#fffaf0] text-[#163b30]'
+                }`}
+              >
+                Join by code
+              </button>
+            </div>
+            <form onSubmit={submitRoom} className="space-y-3">
+              <label className="block">
+                <span className="text-xs font-bold text-[#163b30]">Your name</span>
+                <input
+                  className="jm-control mt-1 w-full"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="What should we call you?"
+                  maxLength={24}
+                  required
+                  data-testid="input-draft-name"
+                />
+              </label>
+              {mode === 'join' ? (
+                <label className="block">
+                  <span className="text-xs font-bold text-[#163b30]">Room code</span>
+                  <input
+                    className="jm-control mt-1 w-full font-mono uppercase tracking-widest"
+                    value={code}
+                    onChange={e => setCode(e.target.value.toUpperCase())}
+                    placeholder="ABC123"
+                    maxLength={6}
+                    required
+                    data-testid="input-draft-code"
+                  />
+                </label>
+              ) : (
+                <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-[#0f8a43]"
+                    checked={huffRule}
+                    onChange={e => setHuffRule(e.target.checked)}
+                    data-testid="input-draft-huff"
+                  />
+                  Optional Huff rule (default off: strict mandatory capture)
+                </label>
+              )}
+              {error && <p role="alert" className="text-xs font-bold text-[#9e1f18]">{error}</p>}
+              <button
+                type="submit"
+                disabled={busy || !name.trim() || (mode === 'join' && code.trim().length < 6)}
+                data-testid="button-submit-draft-room"
+                className="w-full rounded-xl bg-[#f6c218] border-2 border-[#163b30] px-4 py-3 text-sm font-extrabold text-[#1a1410] hover:bg-[#ffd043] disabled:opacity-50"
+              >
+                {busy ? 'Opening table…' : mode === 'create' ? 'Create Draft room' : 'Join Draft room'}
+              </button>
+            </form>
+          </section>
+        </div>
+
+        <DraftRulesCard />
+      </main>
+    </div>
+  );
+}
+
+export function DraftSoloPage() {
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const initDiff = (['easy', 'standard', 'hard'].includes(params.get('difficulty') || '')
+    ? params.get('difficulty') : 'standard') as DraftDifficulty;
+  const initHuff = params.get('huff') === '1';
+
+  const [difficulty, setDifficulty] = useState<DraftDifficulty>(initDiff);
+  const [huffRule, setHuffRule] = useState<boolean>(initHuff);
+  const [game, setGame] = useState<DraftGame>(() =>
+    createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: initHuff, cpuDifficulty: initDiff }),
+  );
+  const [selected, setSelected] = useState<DraftCoord | null>(null);
+
+  const room = useMemo(() => publicDraftRoom(game, 'solo-human'), [game]);
+  const counts = useMemo(() => countPieces(room.board), [room.board]);
+  const myTurn = room.status === 'playing' && room.turn === 'dark';
+
+  // Auto-select piece when forced multi-jump is active
+  useEffect(() => {
+    if (myTurn && room.mustContinueAt) setSelected(room.mustContinueAt);
+  }, [myTurn, room.mustContinueAt]);
+
+  // Drive CPU turns cleanly
+  useEffect(() => {
+    if (game.status !== 'playing' || game.turn !== 'light') return;
+    const timer = window.setTimeout(() => {
+      setGame(prev => {
+        if (prev.status !== 'playing' || prev.turn !== 'light') return prev;
+        const next = structuredClone(prev);
+        const cpu = next.players.find(p => p.side === 'light')!;
+        const move = chooseDraftCpuMove(next, difficulty);
+        if (!move) return prev;
+        return executeDraftMove(next, cpu, move.from, move.to);
+      });
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [game, difficulty]);
+
+  function handleMove(move: DraftMove) {
+    if (!myTurn) return;
+    setSelected(null);
+    setGame(prev => applyDraftAction(structuredClone(prev), 'solo-human', { type: 'move', from: move.from, to: move.to }));
+  }
+
+  function handleHuff() {
+    setGame(prev => applyDraftAction(structuredClone(prev), 'solo-human', { type: 'huff' }));
+  }
+
+  function reset(newDiff = difficulty, newHuff = huffRule) {
+    setSelected(null);
+    setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
+  }
+
+  return (
+    <div className="jm-shell">
+      <SiteHeader />
+      <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href="/draft" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163b30] hover:underline">
+            <ArrowLeft className="w-4 h-4" /> Draft Hub
+          </Link>
+          <div className="flex items-center gap-2">
+            {(['easy', 'standard', 'hard'] as const).map(d => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => { setDifficulty(d); reset(d, huffRule); }}
+                className={`rounded-full px-3 py-1 text-xs font-bold capitalize border ${
+                  difficulty === d ? 'bg-[#163b30] text-[#fff6e6] border-[#163b30]' : 'bg-card text-[#163b30] border-foreground/20'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => reset()}
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/20 bg-card px-3 py-1 text-xs font-bold text-[#163b30]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> New game
+            </button>
+          </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
+              <div className="flex items-center gap-2">
+                <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
+                <span className="font-bold text-sm text-[#163b30]">
+                  {room.status === 'finished'
+                    ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
+                    : room.mustContinueAt && myTurn
+                      ? 'Multi-jump! Keep capturing with the highlighted piece.'
+                      : myTurn ? 'Your turn (Dark)' : 'Computer is thinking…'}
+                </span>
+              </div>
+              <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+            </div>
+
+            {room.canHuff && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
+                <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
+                  <ShieldAlert className="w-4 h-4 shrink-0" /> Missed capture! Call Huff before moving.
+                </p>
+                <button type="button" onClick={handleHuff} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
+                  Huff!
+                </button>
+              </div>
+            )}
+
+            <DraftBoardView
+              board={room.board}
+              legalMoves={myTurn ? room.legalMoves : []}
+              selected={selected}
+              mustContinueAt={room.mustContinueAt}
+              lastMove={room.lastMove}
+              huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+              disabled={!myTurn}
+              onSelect={setSelected}
+              onMove={handleMove}
+            />
+          </div>
+
+          <aside className="space-y-4">
+            <div className="rounded-2xl bg-card sticker p-4 space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-[#163b30]">Captures</span>
+                <span className="font-mono text-xs">You {room.captures.dark} · CPU {room.captures.light}</span>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-foreground/80">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[#0f8a43]"
+                  checked={huffRule}
+                  onChange={e => { setHuffRule(e.target.checked); reset(difficulty, e.target.checked); }}
+                />
+                Optional Huff rule
+              </label>
+            </div>
+
+            <div className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
+              <h2 className="font-display text-lg">Table talk</h2>
+              <ol className="mt-2 space-y-1 max-h-48 overflow-y-auto text-xs">
+                {[...room.events].reverse().slice(0, 15).map(e => (
+                  <li key={e.id} className="opacity-85">{e.text}</li>
+                ))}
+              </ol>
+            </div>
+
+            <DraftRulesCard />
+          </aside>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function DraftRoomPage() {
+  const { code = '' } = useParams<{ code: string }>();
+  const [room, setRoom] = useState<PublicDraftRoom | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<DraftCoord | null>(null);
+  const [joinName, setJoinName] = useState(() => {
+    try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
+  });
+  const [copied, setCopied] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => readVoicePreference());
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const seenEvents = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    const cleanup = installTauntAudioUnlock();
+    return () => {
+      cleanup();
+      stopTauntVoice();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return;
+    const t = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, [cooldownUntil]);
+
+  useEffect(() => {
+    let alive = true;
+    const poll = async () => {
+      try {
+        const next = await getDraftRoom(code);
+        if (!alive) return;
+        setRoom(next);
+        setError('');
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : 'Could not load Draft room.');
+      }
+    };
+    void poll();
+    const timer = window.setInterval(poll, 1400);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [code]);
+
+  // Play Jamaican voice clips when new taunt/capture/king events arrive
+  useEffect(() => {
+    if (!room) return;
+    const ids = new Set(room.events.map(e => e.id));
+    if (seenEvents.current === null) {
+      seenEvents.current = ids;
+      return;
+    }
+    const incoming = room.events.filter(e => !seenEvents.current!.has(e.id));
+    seenEvents.current = ids;
+    for (const ev of incoming) {
+      if (ev.kind === 'taunt' && ev.tauntId) playTauntVoice(ev.tauntId, voiceEnabled);
+      else if (ev.kind === 'king') playTauntVoice('wicked', voiceEnabled);
+    }
+  }, [room, voiceEnabled]);
+
+  const me = room?.players.find(p => p.id === room.meId) ?? null;
+  const isHost = Boolean(me && room && me.id === room.hostId);
+  const myTurn = Boolean(room && me && room.status === 'playing' && room.turn === me.side);
+
+  useEffect(() => {
+    if (myTurn && room?.mustContinueAt) setSelected(room.mustContinueAt);
+  }, [myTurn, room?.mustContinueAt]);
+
+  async function act(action: Parameters<typeof sendDraftAction>[1]) {
+    if (!room || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const updated = await sendDraftAction(room.code, action);
+      setRoom(updated);
+      if (action.type === 'move') setSelected(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not complete action.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitJoin(e: FormEvent) {
+    e.preventDefault();
+    if (!joinName.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      try { localStorage.setItem(NAME_KEY, joinName.trim()); } catch { /* ignore */ }
+      const updated = await joinDraftRoom(code, joinName.trim());
+      setRoom(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not join Draft table.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyInvite() {
+    const link = `${window.location.origin}${import.meta.env.BASE_URL}draft/${room?.code ?? code}`;
+    const msg = `Come play Jamaican Draft! Join room ${room?.code ?? code}: ${link}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Jamaican Draft', text: msg, url: link }); return; } catch { /* fallback */ }
+    }
+    try {
+      await navigator.clipboard.writeText(msg);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* ignore */ }
+  }
+
+  if (!room) {
+    return (
+      <div className="jm-shell">
+        <SiteHeader />
+        <main className="mx-auto max-w-xl px-4 py-12 text-center space-y-4">
+          {error ? <p className="font-bold text-[#9e1f18]">{error}</p> : <p className="text-sm text-foreground/70">Opening Draft table…</p>}
+          <Link href="/draft" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163b30] underline">Back to Draft Hub</Link>
+        </main>
+      </div>
+    );
+  }
+
+  const counts = countPieces(room.board);
+  const coolingDown = cooldownUntil > now;
+  const cooldownSec = coolingDown ? Math.ceil((cooldownUntil - now) / 1000) : 0;
+
+  return (
+    <div className="jm-shell">
+      <SiteHeader />
+      <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <Link href="/draft" className="inline-flex items-center gap-1 text-sm font-bold text-[#163b30] hover:underline">
+              <ArrowLeft className="w-4 h-4" /> Draft
+            </Link>
+            <span className="rounded-full bg-[#163b30] px-3 py-1 font-mono text-xs font-bold tracking-widest text-[#f6c218]">
+              {room.code}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void copyInvite()}
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-card px-3.5 py-1.5 text-xs font-bold text-[#163b30]"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-[#0f8a43]" /> : <Share2 className="w-3.5 h-3.5" />}
+            {copied ? 'Invite copied!' : 'Share invite link'}
+          </button>
+        </div>
+
+        {error && <p role="alert" className="rounded-xl border-2 border-[#d9342b] bg-[#fff3f2] px-4 py-2 text-xs font-bold text-[#9e1f18]">{error}</p>}
+
+        {!me && room.status === 'lobby' && (
+          <form onSubmit={submitJoin} className="rounded-2xl bg-card sticker p-5 max-w-md mx-auto space-y-3">
+            <h2 className="font-display text-2xl text-[#163b30]">Join this Draft table</h2>
+            <p className="text-xs text-foreground/70">{room.players[0]?.name} is waiting to play Jamaican Draft.</p>
+            <input
+              className="jm-control w-full"
+              value={joinName}
+              onChange={e => setJoinName(e.target.value)}
+              placeholder="Your name"
+              maxLength={24}
+              required
+            />
+            <button type="submit" disabled={busy || !joinName.trim()} className="w-full rounded-xl bg-[#163b30] px-4 py-2.5 text-sm font-bold text-[#fff6e6]">
+              Pull up a chair
+            </button>
+          </form>
+        )}
+
+        {room.status === 'lobby' ? (
+          <div className="rounded-2xl bg-card sticker p-5 max-w-lg mx-auto space-y-4">
+            <h2 className="font-display text-2xl text-[#163b30]">Waiting for players ({room.players.length}/2)</h2>
+            <ul className="space-y-2">
+              {room.players.map(p => (
+                <li key={p.id} className="flex items-center justify-between rounded-xl border border-foreground/15 px-3.5 py-2.5 text-sm font-bold">
+                  <span>{p.name}{p.id === room.meId ? ' (You)' : ''}</span>
+                  <span className="text-xs font-semibold text-foreground/65">{sideLabel(p.side)}</span>
+                </li>
+              ))}
+            </ul>
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#0f8a43]"
+                checked={room.huffRule}
+                disabled={!isHost || busy}
+                onChange={e => void act({ type: 'set_huff', huffRule: e.target.checked })}
+              />
+              Optional Huff rule (host setting)
+            </label>
+            {isHost ? (
+              <button
+                type="button"
+                disabled={busy || room.players.length < 2}
+                onClick={() => void act({ type: 'start' })}
+                className="w-full rounded-xl bg-[#163b30] px-4 py-3 text-sm font-extrabold text-[#fff6e6] disabled:opacity-45"
+              >
+                {room.players.length < 2 ? 'Share invite link for player 2…' : 'Start Jamaican Draft'}
+              </button>
+            ) : (
+              <p className="text-xs text-foreground/70">Waiting for {room.players[0]?.name} to start the game…</p>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
+                  <span className="font-bold text-sm text-[#163b30]">
+                    {room.status === 'finished'
+                      ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
+                      : room.mustContinueAt && myTurn
+                        ? 'Multi-jump! Keep capturing.'
+                        : myTurn ? 'Your turn' : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+              </div>
+
+              {room.canHuff && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
+                  <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
+                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent missed a capture! Tap Huff before moving.
+                  </p>
+                  <button type="button" disabled={busy} onClick={() => void act({ type: 'huff' })} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
+                    Huff!
+                  </button>
+                </div>
+              )}
+
+              <DraftBoardView
+                board={room.board}
+                legalMoves={myTurn ? room.legalMoves : []}
+                selected={selected}
+                mustContinueAt={room.mustContinueAt}
+                lastMove={room.lastMove}
+                huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+                flipped={me?.side === 'light'}
+                disabled={!myTurn || busy}
+                onSelect={setSelected}
+                onMove={m => void act({ type: 'move', from: m.from, to: m.to })}
+              />
+
+              {room.status === 'finished' && me && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f6c218]/30 border-2 border-[#163b30] p-4">
+                  <p className="font-bold text-sm text-[#163b30] flex items-center gap-1.5">
+                    <Crown className="w-4 h-4 text-[#0f8a43]" />
+                    {room.players.find(p => p.side === room.winner)?.name} takes the game!
+                  </p>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void act({ type: 'rematch' })}
+                    className="rounded-xl bg-[#163b30] px-4 py-2 text-xs font-extrabold text-[#fff6e6]"
+                  >
+                    Rematch (swap sides)
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <aside className="space-y-4">
+              {me && (
+                <TauntBar
+                  suggested={null}
+                  coolingDown={coolingDown}
+                  cooldownSec={cooldownSec}
+                  busy={busy}
+                  voiceEnabled={voiceEnabled}
+                  onToggleVoice={() => {
+                    setVoiceEnabled(prev => {
+                      const next = !prev;
+                      writeVoicePreference(next);
+                      if (next) unlockTauntAudio();
+                      else stopTauntVoice();
+                      return next;
+                    });
+                  }}
+                  onDismissSuggestion={() => {}}
+                  onSend={tauntId => {
+                    setCooldownUntil(Date.now() + 3000);
+                    setNow(Date.now());
+                    void act({ type: 'taunt', tauntId });
+                  }}
+                />
+              )}
+
+              <div className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
+                <h2 className="font-display text-lg flex items-center gap-1.5">
+                  <Flame className="w-4 h-4 text-[#f6c218]" /> Table talk
+                </h2>
+                <ol className="mt-2 space-y-1 max-h-56 overflow-y-auto text-xs">
+                  {[...room.events].reverse().slice(0, 20).map(e => (
+                    <li key={e.id} className="opacity-85">{e.text}</li>
+                  ))}
+                </ol>
+              </div>
+
+              <DraftRulesCard />
+            </aside>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
