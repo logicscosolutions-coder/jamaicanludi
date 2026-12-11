@@ -6,6 +6,7 @@ import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
 import { LudiBoard, type BoardPlayer } from '@/components/ludi-board';
+import { DraftBoardPreview } from '@/components/draft/draft-board';
 import { SiteHeader } from '@/components/site-header';
 import { errorMessage } from '@/lib/game';
 import { ContinueGames } from '@/components/continue-games';
@@ -30,6 +31,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
   const [inviteCode, setInviteCode] = useState('');
   const [error, setError] = useState('');
   const [boardSize, setBoardSize] = useState(4);
+  const [boardFlipped, setBoardFlipped] = useState(false);
   const players = useMemo<BoardPlayer[]>(() => Array.from({ length: boardSize }, (_, index) => ({
     id: `seat-${index}`,
     name: demoNames[index],
@@ -69,21 +71,83 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
       <main className="jm-main">
         <section className="jm-stage" aria-label="Game board preview">
           <div className="jm-stage-head">
-            <span className="jm-pill">The family table</span>
-            <span className="jm-count">{boardSize}-PLAYER BOARD PREVIEW</span>
+            <span className="jm-pill">{boardFlipped ? 'Flip side of the board' : 'The family table'}</span>
+            <span className="jm-count">
+              {boardFlipped ? 'JAMAICAN DRAFT · 8×8 PREVIEW' : `${boardSize}-PLAYER BOARD PREVIEW`}
+            </span>
           </div>
-          <div className="jm-board-wrap">
-            <LudiBoard players={players} currentSeat={0} className="jm-board-art" />
-          </div>
-          <div className="jm-stage-foot">
-            <span><strong>One board.</strong> Plenty stories.</span>
-            <Link
-              href="/draft"
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#f6c218]/35 transition-colors"
-              data-testid="link-flip-draft"
+          <div className="jm-board-wrap" style={{ perspective: '1400px' }}>
+            <div
+              data-testid="home-board-flipper"
+              data-flipped={boardFlipped ? 'true' : 'false'}
+              style={{
+                position: 'relative',
+                width: '100%',
+                transformStyle: 'preserve-3d',
+                transition: 'transform 720ms cubic-bezier(0.22, 1, 0.36, 1)',
+                transform: boardFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+              }}
             >
-              <Repeat2 size={14} aria-hidden="true" /> Flip board · Play Draft
-            </Link>
+              <div style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+                <LudiBoard players={players} currentSeat={0} className="jm-board-art" />
+              </div>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  transform: 'rotateY(180deg)',
+                }}
+              >
+                <DraftBoardPreview className="w-full" />
+              </div>
+            </div>
+          </div>
+          <div className="jm-stage-foot flex-wrap gap-2">
+            {boardFlipped ? (
+              <>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/draft/solo"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#163b30] px-3.5 py-1.5 text-xs font-extrabold text-[#fff6e6] hover:bg-[#1f5041] transition-colors"
+                    data-testid="link-flipped-draft-solo"
+                  >
+                    Play Draft Solo <ArrowUpRight size={13} aria-hidden="true" />
+                  </Link>
+                  <Link
+                    href="/draft"
+                    className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#f6c218] px-3 py-1 text-xs font-extrabold text-[#1a1410] hover:bg-[#ffd043] transition-colors"
+                    data-testid="link-flipped-draft-hub"
+                  >
+                    Private Room
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBoardFlipped(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#eaf7ee] transition-colors cursor-pointer"
+                  data-testid="button-flip-to-ludi"
+                >
+                  <Repeat2 size={14} aria-hidden="true" /> Flip back to Ludi
+                </button>
+              </>
+            ) : (
+              <>
+                <span><strong>One board.</strong> Plenty stories.</span>
+                <button
+                  type="button"
+                  onClick={() => setBoardFlipped(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#f6c218]/35 transition-colors cursor-pointer"
+                  data-testid="link-flip-draft"
+                >
+                  <Repeat2 size={14} aria-hidden="true" /> Flip board · Play Draft
+                </button>
+              </>
+            )}
           </div>
         </section>
 

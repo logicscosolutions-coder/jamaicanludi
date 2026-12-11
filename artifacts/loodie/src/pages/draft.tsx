@@ -16,7 +16,7 @@ import {
   type PublicDraftRoom,
 } from '@workspace/ludi-engine/draft';
 import { SiteHeader } from '@/components/site-header';
-import { DraftBoardView, sideLabel } from '@/components/draft/draft-board';
+import { DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 import { createDraftRoom, getDraftRoom, joinDraftRoom, sendDraftAction } from '@/lib/draft-api';
@@ -226,36 +226,102 @@ export function DraftSoloPage() {
     createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: initHuff, cpuDifficulty: initDiff }),
   );
   const [selected, setSelected] = useState<DraftCoord | null>(null);
+  const [activeAnimation, setActiveAnimation] = useState<ActiveDraftAnimation | null>(null);
+  const [justLandedAt, setJustLandedAt] = useState<DraftCoord | null>(null);
+  const [lastMoveWasCpu, setLastMoveWasCpu] = useState(false);
 
   const room = useMemo(() => publicDraftRoom(game, 'solo-human'), [game]);
   const counts = useMemo(() => countPieces(room.board), [room.board]);
   const myTurn = room.status === 'playing' && room.turn === 'dark';
+  const hasCapture = myTurn && room.legalMoves.some(m => Boolean(m.captured));
 
-  // Auto-select piece when forced multi-jump is active
+  // Auto-select piece when forced multi-jump is active OR only 1 piece on the board can move
   useEffect(() => {
-    if (myTurn && room.mustContinueAt) setSelected(room.mustContinueAt);
-  }, [myTurn, room.mustContinueAt]);
+    if (!myTurn) {
+      setSelected(null);
+      return;
+    }
+    if (room.mustContinueAt) {
+      setSelected(room.mustContinueAt);
+      return;
+    }
+    const uniqueOrigins = new Map<string, DraftCoord>();
+    for (const m of room.legalMoves) {
+      uniqueOrigins.set(`${m.from.r},${m.from.c}`, m.from);
+    }
+    if (uniqueOrigins.size === 1) {
+      setSelected(Array.from(uniqueOrigins.values())[0]);
+    }
+  }, [myTurn, room.mustContinueAt, room.legalMoves]);
 
-  // Drive CPU turns cleanly
+  // Dramatic 3-stage CPU turn: pause -> telegraph (720ms) -> smooth glide (460ms) -> commit + landing ripple
   useEffect(() => {
-    if (game.status !== 'playing' || game.turn !== 'light') return;
-    const timer = window.setTimeout(() => {
-      setGame(prev => {
-        if (prev.status !== 'playing' || prev.turn !== 'light') return prev;
-        const next = structuredClone(prev);
-        const cpu = next.players.find(p => p.side === 'light')!;
-        const move = chooseDraftCpuMove(next, difficulty);
-        if (!move) return prev;
-        return executeDraftMove(next, cpu, move.from, move.to);
-      });
-    }, 520);
-    return () => window.clearTimeout(timer);
+    if (game.status !== 'playing' || game.turn !== 'light') {
+      setActiveAnimation(null);
+      return;
+    }
+    let cancelled = false;
+    const timers: number[] = [];
+
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      const move = chooseDraftCpuMove(game, difficulty);
+      if (!move) return;
+      const piece = game.board[move.from.r][move.from.c];
+      if (!piece) return;
+
+      // Stage 1: Telegraph (spotlight piece + golden arrow + red target ring on any captured piece)
+      setActiveAnimation({ move, piece, phase: 'telegraph', isCpu: true });
+
+      const glideTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        // Stage 2: Smooth glide across the board
+        setActiveAnimation({ move, piece, phase: 'glide', isCpu: true });
+
+        const commitTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setActiveAnimation(null);
+          setLastMoveWasCpu(true);
+          setJustLandedAt(move.to);
+          const clearLand = window.setTimeout(() => setJustLandedAt(null), 950);
+          timers.push(clearLand);
+
+          setGame(prev => {
+            if (prev.status !== 'playing' || prev.turn !== 'light') return prev;
+            const next = structuredClone(prev);
+            const cpu = next.players.find(p => p.side === 'light')!;
+            const beforeKing = prev.board[move.from.r][move.from.c]?.king ?? false;
+            const updated = executeDraftMove(next, cpu, move.from, move.to);
+            const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
+            playDraftSound(!beforeKing && afterKing ? 'king' : move.captured ? 'capture' : 'move');
+            return updated;
+          });
+        }, 460);
+        timers.push(commitTimer);
+      }, 720);
+      timers.push(glideTimer);
+    }, 340);
+    timers.push(startTimer);
+
+    return () => {
+      cancelled = true;
+      timers.forEach(t => window.clearTimeout(t));
+    };
   }, [game, difficulty]);
 
   function handleMove(move: DraftMove) {
     if (!myTurn) return;
     setSelected(null);
-    setGame(prev => applyDraftAction(structuredClone(prev), 'solo-human', { type: 'move', from: move.from, to: move.to }));
+    setLastMoveWasCpu(false);
+    setJustLandedAt(move.to);
+    window.setTimeout(() => setJustLandedAt(null), 650);
+    setGame(prev => {
+      const beforeKing = prev.board[move.from.r][move.from.c]?.king ?? false;
+      const updated = applyDraftAction(structuredClone(prev), 'solo-human', { type: 'move', from: move.from, to: move.to });
+      const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
+      playDraftSound(!beforeKing && afterKing ? 'king' : move.captured ? 'capture' : 'move');
+      return updated;
+    });
   }
 
   function handleHuff() {
@@ -264,8 +330,25 @@ export function DraftSoloPage() {
 
   function reset(newDiff = difficulty, newHuff = huffRule) {
     setSelected(null);
+    setActiveAnimation(null);
+    setJustLandedAt(null);
+    setLastMoveWasCpu(false);
     setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
   }
+
+  const soloHint = room.status === 'finished'
+    ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
+    : activeAnimation?.isCpu
+      ? (activeAnimation.move.captured ? 'Computer is jumping your piece!' : 'Computer is moving…')
+      : !myTurn
+        ? 'Computer is thinking…'
+        : room.mustContinueAt
+          ? 'Multi-jump! Tap the red target square to keep capturing.'
+          : selected
+            ? (hasCapture ? 'Tap a red target square to capture (or tap piece again).' : 'Tap a glowing square to move (or tap piece again).')
+            : hasCapture
+              ? 'Capture available! Tap a pulsing piece to jump.'
+              : 'Your turn (Dark) — tap any glowing piece.';
 
   return (
     <div className="jm-shell">
@@ -304,11 +387,7 @@ export function DraftSoloPage() {
               <div className="flex items-center gap-2">
                 <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
                 <span className="font-bold text-sm text-[#163b30]">
-                  {room.status === 'finished'
-                    ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
-                    : room.mustContinueAt && myTurn
-                      ? 'Multi-jump! Keep capturing with the highlighted piece.'
-                      : myTurn ? 'Your turn (Dark)' : 'Computer is thinking…'}
+                  {soloHint}
                 </span>
               </div>
               <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
@@ -331,6 +410,9 @@ export function DraftSoloPage() {
               selected={selected}
               mustContinueAt={room.mustContinueAt}
               lastMove={room.lastMove}
+              lastMoveWasCpu={lastMoveWasCpu}
+              activeAnimation={activeAnimation}
+              justLandedAt={justLandedAt}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
               disabled={!myTurn}
               onSelect={setSelected}
@@ -438,10 +520,21 @@ export function DraftRoomPage() {
   const me = room?.players.find(p => p.id === room.meId) ?? null;
   const isHost = Boolean(me && room && me.id === room.hostId);
   const myTurn = Boolean(room && me && room.status === 'playing' && room.turn === me.side);
+  const roomHasCapture = Boolean(myTurn && room?.legalMoves.some(m => Boolean(m.captured)));
 
   useEffect(() => {
-    if (myTurn && room?.mustContinueAt) setSelected(room.mustContinueAt);
-  }, [myTurn, room?.mustContinueAt]);
+    if (!myTurn || !room) {
+      setSelected(null);
+      return;
+    }
+    if (room.mustContinueAt) {
+      setSelected(room.mustContinueAt);
+      return;
+    }
+    const origins = new Map<string, DraftCoord>();
+    for (const m of room.legalMoves) origins.set(`${m.from.r},${m.from.c}`, m.from);
+    if (origins.size === 1) setSelected(Array.from(origins.values())[0]);
+  }, [myTurn, room?.mustContinueAt, room?.legalMoves]);
 
   async function act(action: Parameters<typeof sendDraftAction>[1]) {
     if (!room || busy) return;
@@ -590,8 +683,12 @@ export function DraftRoomPage() {
                     {room.status === 'finished'
                       ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
                       : room.mustContinueAt && myTurn
-                        ? 'Multi-jump! Keep capturing.'
-                        : myTurn ? 'Your turn' : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
+                        ? 'Multi-jump! Tap the red target square to keep capturing.'
+                        : myTurn
+                          ? (selected
+                            ? (roomHasCapture ? 'Tap a red target square to capture (or tap piece again).' : 'Tap a glowing square to move (or tap piece again).')
+                            : roomHasCapture ? 'Capture available! Tap a pulsing piece to jump.' : 'Your turn — tap any glowing piece.')
+                          : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
                   </span>
                 </div>
                 <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
@@ -618,7 +715,10 @@ export function DraftRoomPage() {
                 flipped={me?.side === 'light'}
                 disabled={!myTurn || busy}
                 onSelect={setSelected}
-                onMove={m => void act({ type: 'move', from: m.from, to: m.to })}
+                onMove={m => {
+                  playDraftSound(m.captured ? 'capture' : 'move');
+                  void act({ type: 'move', from: m.from, to: m.to });
+                }}
               />
 
               {room.status === 'finished' && me && (

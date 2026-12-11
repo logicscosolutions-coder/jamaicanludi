@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
-import Svg, { Circle, G, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, G, Line, Marker, Path, Rect, Text as SvgText } from "react-native-svg";
 import * as Haptics from "expo-haptics";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -42,33 +42,54 @@ async function draftFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-function NativeDraftBoard({
-  board, legalMoves, selected, mustContinueAt, lastMove, huffSquares = [], flipped = false, disabled = false, onSelect, onMove,
+export function NativeDraftBoard({
+  board, legalMoves, selected, mustContinueAt, lastMove, pendingCpuMove = null, lastMoveWasCpu = false, huffSquares = [], flipped = false, disabled = false, preview = false, onSelect, onMove,
 }: {
   board: DraftBoard;
   legalMoves: DraftMove[];
   selected: DraftCoord | null;
   mustContinueAt: DraftCoord | null;
   lastMove: DraftMove | null;
+  pendingCpuMove?: DraftMove | null;
+  lastMoveWasCpu?: boolean;
   huffSquares?: DraftCoord[];
   flipped?: boolean;
   disabled?: boolean;
-  onSelect: (c: DraftCoord) => void;
-  onMove: (m: DraftMove) => void;
+  preview?: boolean;
+  onSelect?: (c: DraftCoord | null) => void;
+  onMove?: (m: DraftMove) => void;
 }) {
   const c = useColors();
   const cell = 44;
   const size = cell * 8;
   const selectable = new Set(legalMoves.map(m => `${m.from.r},${m.from.c}`));
-  const targets = new Map(
-    (selected ? legalMoves.filter(m => m.from.r === selected.r && m.from.c === selected.c) : [])
-      .map(m => [`${m.to.r},${m.to.c}`, m]),
-  );
+  const captureSources = new Set(legalMoves.filter(m => m.captured).map(m => `${m.from.r},${m.from.c}`));
+  const selMoves = selected ? legalMoves.filter(m => m.from.r === selected.r && m.from.c === selected.c) : [];
+  const targets = new Map(selMoves.map(m => [`${m.to.r},${m.to.c}`, m]));
+  const jumpedTargets = new Set(selMoves.filter(m => m.captured).map(m => `${m.captured!.r},${m.captured!.c}`));
+  if (pendingCpuMove?.captured) jumpedTargets.add(`${pendingCpuMove.captured.r},${pendingCpuMove.captured.c}`);
   const huffSet = new Set(huffSquares.map(s => `${s.r},${s.c}`));
+
+  const sqCenter = (coord: DraftCoord) => {
+    const vr = flipped ? 7 - coord.r : coord.r;
+    const vc = flipped ? 7 - coord.c : coord.c;
+    return { x: vc * cell + cell / 2, y: vr * cell + cell / 2 };
+  };
+  const arrowMove = pendingCpuMove ?? lastMove;
+  const arrowFrom = arrowMove ? sqCenter(arrowMove.from) : null;
+  const arrowTo = arrowMove ? sqCenter(arrowMove.to) : null;
 
   return (
     <View style={{ width: "100%", maxWidth: 380, aspectRatio: 1, alignSelf: "center", borderRadius: 20, borderWidth: 4, borderColor: c.primary, backgroundColor: c.primary, padding: 6 }}>
       <Svg viewBox={`0 0 ${size} ${size}`} width="100%" height="100%">
+        <Defs>
+          <Marker id="m-gold" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+            <Path d="M0,0.5 L5.5,3 L0,5.5 z" fill="#f6c218" />
+          </Marker>
+          <Marker id="m-red" markerWidth="6" markerHeight="6" refX="4.5" refY="3" orient="auto">
+            <Path d="M0,0.5 L5.5,3 L0,5.5 z" fill="#ff6b5f" />
+          </Marker>
+        </Defs>
         {Array.from({ length: 8 }, (_, vr) =>
           Array.from({ length: 8 }, (_, vc) => {
             const r = flipped ? 7 - vr : vr;
@@ -76,39 +97,55 @@ function NativeDraftBoard({
             const darkSq = isDarkSquare(r, col);
             const piece = board[r][col];
             const key = `${r},${col}`;
-            const target = !disabled ? targets.get(key) : undefined;
-            const canSel = !disabled && selectable.has(key);
+            const target = !disabled && !preview ? targets.get(key) : undefined;
+            const canSel = !disabled && !preview && selectable.has(key);
+            const isCapSrc = canSel && captureSources.has(key);
             const isSel = (selected?.r === r && selected?.c === col) || (mustContinueAt?.r === r && mustContinueAt?.c === col);
-            const isLast = (lastMove?.from.r === r && lastMove?.from.c === col) || (lastMove?.to.r === r && lastMove?.to.c === col);
+            const isCpuFrom = pendingCpuMove?.from.r === r && pendingCpuMove?.from.c === col;
+            const isLastFrom = !pendingCpuMove && lastMove?.from.r === r && lastMove?.from.c === col;
+            const isLastTo = !pendingCpuMove && lastMove?.to.r === r && lastMove?.to.c === col;
             const isHuff = huffSet.has(key);
+            const isJumped = jumpedTargets.has(key);
             const x = vc * cell;
             const y = vr * cell;
-            const fill = !darkSq ? "#f2ead3" : isLast ? "#1d5e47" : "#174838";
+            const fill = !darkSq ? "#f2ead3" : isLastTo ? "#21694f" : isLastFrom ? "#1b5440" : "#174838";
 
             return (
               <G key={key} onPress={() => {
-                if (target) onMove(target);
-                else if (canSel) onSelect({ r, c: col });
+                if (preview || disabled) return;
+                if (target) onMove?.(target);
+                else if (canSel) {
+                  if (isSel && selMoves.length === 1) onMove?.(selMoves[0]);
+                  else onSelect?.({ r, c: col });
+                } else if (selected && !mustContinueAt) onSelect?.(null);
               }}>
                 <Rect x={x} y={y} width={cell} height={cell} fill={fill} />
+                {isLastFrom && !piece && (
+                  <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.24} fill="rgba(246,194,24,0.16)" stroke="#f6c218" strokeWidth={2} strokeDasharray="3,3" />
+                )}
                 {isHuff && <Rect x={x + 2} y={y + 2} width={cell - 4} height={cell - 4} fill="none" stroke={c.gold} strokeWidth={2.5} strokeDasharray="4,3" />}
                 {target && (
                   <Circle
                     cx={x + cell / 2}
                     cy={y + cell / 2}
-                    r={target.captured ? cell * 0.34 : cell * 0.22}
-                    fill={target.captured ? c.destructive : c.gold}
-                    stroke="#fff6e6"
-                    strokeWidth={2}
+                    r={target.captured ? cell * 0.36 : cell * 0.28}
+                    fill={target.captured ? c.destructive : "rgba(246,194,24,0.65)"}
+                    stroke={target.captured ? "#fff6e6" : "#f6c218"}
+                    strokeWidth={2.5}
                   />
                 )}
                 {piece && (
                   <G>
-                    {isSel && <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.44} fill="none" stroke={c.gold} strokeWidth={3} />}
+                    {(isSel || isCpuFrom || isCapSrc) && (
+                      <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.45} fill="none" stroke="#f6c218" strokeWidth={isCpuFrom || isSel ? 3.5 : 2.5} />
+                    )}
+                    {!isSel && !isCapSrc && canSel && (
+                      <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.43} fill="none" stroke="rgba(246,194,24,0.65)" strokeWidth={1.8} />
+                    )}
                     <Circle
                       cx={x + cell / 2}
                       cy={y + cell / 2}
-                      r={cell * 0.37}
+                      r={isCpuFrom ? cell * 0.40 : cell * 0.37}
                       fill={piece.side === "dark" ? "#1e1b18" : "#d9342b"}
                       stroke={piece.side === "dark" ? "#e8b952" : "#fff6e6"}
                       strokeWidth={2.5}
@@ -120,9 +157,26 @@ function NativeDraftBoard({
                     )}
                   </G>
                 )}
+                {isJumped && (
+                  <G>
+                    <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.44} fill="rgba(217,52,43,0.28)" stroke="#ff5247" strokeWidth={2.5} />
+                    <SvgText x={x + cell / 2} y={y + cell * 0.62} textAnchor="middle" fontSize={18} fontWeight="bold" fill="#fff6e6">×</SvgText>
+                  </G>
+                )}
               </G>
             );
           }),
+        )}
+        {!preview && arrowFrom && arrowTo && (
+          <Line
+            x1={arrowFrom.x} y1={arrowFrom.y} x2={arrowTo.x} y2={arrowTo.y}
+            stroke={arrowMove?.captured ? "#ff6b5f" : "#f6c218"}
+            strokeWidth={pendingCpuMove || lastMoveWasCpu ? 4 : 2.5}
+            strokeOpacity={pendingCpuMove ? 0.95 : lastMoveWasCpu ? 0.85 : 0.45}
+            strokeDasharray={pendingCpuMove ? "6,4" : undefined}
+            strokeLinecap="round"
+            markerEnd={arrowMove?.captured ? "url(#m-red)" : "url(#m-gold)"}
+          />
         )}
       </Svg>
     </View>
@@ -142,24 +196,54 @@ export default function DraftScreen() {
   const [joinCode, setJoinCode] = useState("");
   const [name, setName] = useState(d.prefs.name || "");
   const [selected, setSelected] = useState<DraftCoord | null>(null);
+  const [pendingCpuMove, setPendingCpuMove] = useState<DraftMove | null>(null);
+  const [lastMoveWasCpu, setLastMoveWasCpu] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const soloRoom = useMemo(() => publicDraftRoom(soloGame, "solo-human"), [soloGame]);
 
-  // Drive solo CPU turns
+  // Auto-select piece when forced multi-jump or only 1 piece can move
   useEffect(() => {
-    if (view !== "solo" || soloGame.status !== "playing" || soloGame.turn !== "light") return;
+    if (view !== "solo") return;
+    if (soloRoom.status !== "playing" || soloRoom.turn !== "dark") { setSelected(null); return; }
+    if (soloRoom.mustContinueAt) { setSelected(soloRoom.mustContinueAt); return; }
+    const origins = new Map<string, DraftCoord>();
+    for (const m of soloRoom.legalMoves) origins.set(`${m.from.r},${m.from.c}`, m.from);
+    if (origins.size === 1) setSelected(Array.from(origins.values())[0]);
+  }, [view, soloRoom.status, soloRoom.turn, soloRoom.mustContinueAt, soloRoom.legalMoves]);
+
+  // Dramatic 2-stage CPU move: telegraph with golden arrow (750ms) -> commit with haptics & persistent arrow
+  useEffect(() => {
+    if (view !== "solo" || soloGame.status !== "playing" || soloGame.turn !== "light") {
+      setPendingCpuMove(null);
+      return;
+    }
+    let cancelled = false;
+    let commitTimer: ReturnType<typeof setTimeout> | null = null;
     const t = setTimeout(() => {
-      setSoloGame(prev => {
-        if (prev.status !== "playing" || prev.turn !== "light") return prev;
-        const next = structuredClone(prev);
-        const cpu = next.players.find(p => p.side === "light")!;
-        const mv = chooseDraftCpuMove(next, difficulty);
-        return mv ? executeDraftMove(next, cpu, mv.from, mv.to) : prev;
-      });
-    }, 520);
-    return () => clearTimeout(t);
+      if (cancelled) return;
+      const mv = chooseDraftCpuMove(soloGame, difficulty);
+      if (!mv) return;
+      setPendingCpuMove(mv);
+      commitTimer = setTimeout(() => {
+        if (cancelled) return;
+        setPendingCpuMove(null);
+        setLastMoveWasCpu(true);
+        if (Platform.OS !== "web") void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        setSoloGame(prev => {
+          if (prev.status !== "playing" || prev.turn !== "light") return prev;
+          const next = structuredClone(prev);
+          const cpu = next.players.find(p => p.side === "light")!;
+          return executeDraftMove(next, cpu, mv.from, mv.to);
+        });
+      }, 760);
+    }, 340);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+      if (commitTimer) clearTimeout(commitTimer);
+    };
   }, [view, soloGame, difficulty]);
 
   // Poll private Draft room
@@ -223,11 +307,23 @@ export default function DraftScreen() {
 
   if (view === "solo") {
     const myTurn = soloRoom.status === "playing" && soloRoom.turn === "dark";
+    const hasCap = myTurn && soloRoom.legalMoves.some(m => Boolean(m.captured));
     const counts = countPieces(soloRoom.board);
+    const statusText = soloRoom.status === "finished"
+      ? (soloRoom.winner === "dark" ? "You win!" : "Computer wins!")
+      : pendingCpuMove
+        ? (pendingCpuMove.captured ? "Computer is jumping!" : "Computer is moving…")
+        : !myTurn
+          ? "Computer thinking…"
+          : soloRoom.mustContinueAt
+            ? "Multi-jump! Tap the red target to keep capturing."
+            : selected
+              ? (hasCap ? "Tap a red target square to capture." : "Tap a glowing square to move (or tap piece again).")
+              : hasCap ? "Capture available! Tap a glowing piece." : "Your turn (Dark) — tap any glowing piece.";
     return (
       <Page title="Jamaican Draft · Solo" back>
         <Card>
-          <Copy large>{soloRoom.status === "finished" ? (soloRoom.winner === "dark" ? "You win!" : "Computer wins!") : myTurn ? (soloRoom.mustContinueAt ? "Multi-jump! Keep capturing." : "Your turn (Dark)") : "Computer thinking…"}</Copy>
+          <Copy large>{statusText}</Copy>
           <Copy muted>Dark {counts.dark} · Light {counts.light} · {huffRule ? "Huff rule on" : "Mandatory capture"}</Copy>
           {soloRoom.canHuff && <Button title="Huff! Remove missed piece" onPress={() => setSoloGame(p => applyDraftAction(structuredClone(p), "solo-human", { type: "huff" }))} />}
         </Card>
@@ -237,11 +333,14 @@ export default function DraftScreen() {
           selected={selected ?? soloRoom.mustContinueAt}
           mustContinueAt={soloRoom.mustContinueAt}
           lastMove={soloRoom.lastMove}
+          pendingCpuMove={pendingCpuMove}
+          lastMoveWasCpu={lastMoveWasCpu}
           huffSquares={soloRoom.canHuff ? soloRoom.pendingHuff?.squares : []}
           disabled={!myTurn}
           onSelect={setSelected}
           onMove={m => {
             setSelected(null);
+            setLastMoveWasCpu(false);
             if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
             setSoloGame(p => applyDraftAction(structuredClone(p), "solo-human", { type: "move", from: m.from, to: m.to }));
           }}

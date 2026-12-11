@@ -1,13 +1,17 @@
-import { useState } from "react";
-import { View, Text, Image } from "react-native";
+import { useRef, useState } from "react";
+import { Animated, View, Text, Image } from "react-native";
 import { useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { useCreateRoom, useJoinRoom, useGetRoom, getGetRoomQueryKey } from "@workspace/api-client-react";
 import { COLORS } from "@workspace/ludi-engine";
+import { createInitialDraftBoard } from "@workspace/ludi-engine/draft";
 import { useDevice, errorText } from "@/lib/device";
 import { useColors } from "@/hooks/useColors";
 import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { NativeBoard } from "@/components/native-board";
+import { NativeDraftBoard } from "@/app/draft";
+
+const DRAFT_PREVIEW_BOARD = createInitialDraftBoard();
 
 function ContinueRoom({code}:{code:string}) {
   const d=useDevice(),{userId}=useAuth(),router=useRouter();
@@ -21,6 +25,14 @@ export default function PlayScreen() {
   const [name,setName]=useState<string|null>(null),[corner,setCorner]=useState<string|null>(null);
   const [size,setSize]=useState(4),[mode,setMode]=useState<"create"|"join">("create"),[code,setCode]=useState("");
   const [color,setColor]=useState<string|null>(null),[error,setError]=useState<string|null>(null);
+  const [boardFlipped,setBoardFlipped]=useState(false);
+  const flipAnim=useRef(new Animated.Value(0)).current;
+  const toggleFlip=()=>{
+    const next=!boardFlipped;
+    setBoardFlipped(next);
+    Animated.timing(flipAnim,{toValue:next?1:0,duration:520,useNativeDriver:true}).start();
+  };
+  const flipScaleX=flipAnim.interpolate({inputRange:[0,0.5,1],outputRange:[1,0.02,1]});
   const create=useCreateRoom(),join=useJoinRoom(),busy=create.isPending||join.isPending;
   const currentName=name??d.prefs.name,currentCorner=corner??d.prefs.corner,preferred=color??d.prefs.color;
   const submit=async()=>{
@@ -48,9 +60,17 @@ export default function PlayScreen() {
       <Button title="Quick Match" icon="globe-outline" testID="open-quick-match" onPress={()=>router.push("/quick-match")}/>
     </Card>
     <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
-    <Button secondary title="Flip board · Play Draft" icon="swap-horizontal-outline" testID="open-draft" onPress={()=>router.push("/draft")}/>
+    <Button secondary title={boardFlipped?"Flip back to Ludi":"Flip board · Preview Draft"} icon="swap-horizontal-outline" testID="open-draft" onPress={toggleFlip}/>
     <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
-    <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}><NativeBoard players={preview}/><Copy muted>{size}-player board preview · not a saved game</Copy></View>
+    <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}>
+      <Animated.View style={{transform:[{scaleX:flipScaleX}]}}>
+        {boardFlipped
+          ? <NativeDraftBoard board={DRAFT_PREVIEW_BOARD} legalMoves={[]} selected={null} mustContinueAt={null} lastMove={null} preview />
+          : <NativeBoard players={preview}/>}
+      </Animated.View>
+      <Copy muted>{boardFlipped?"Jamaican Draft · 8×8 board preview (flip side)":`${size}-player board preview · not a saved game`}</Copy>
+      {boardFlipped&&<Button title="Play Jamaican Draft" icon="play-outline" testID="enter-draft" onPress={()=>router.push("/draft")}/>}
+    </View>
     <Card>
       <Row><Button title="Create room" secondary={mode!=="create"} onPress={()=>setMode("create")}/>
         <Button title="Join room" secondary={mode!=="join"} onPress={()=>setMode("join")}/></Row>
