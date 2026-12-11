@@ -1,7 +1,7 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
 import '@/quick.css';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, CircleDot, Dices, Globe2, Loader2, Repeat2, Users } from 'lucide-react';
+import { ArrowUpRight, Bot, CircleDot, Dices, Flame, Globe2, Loader2, Repeat2, Sparkles, Trophy, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
@@ -9,9 +9,11 @@ import { LudiBoard, type BoardPlayer } from '@/components/ludi-board';
 import { DraftBoardPreview } from '@/components/draft/draft-board';
 import { SiteHeader } from '@/components/site-header';
 import { errorMessage } from '@/lib/game';
+import { createDraftRoom, joinDraftRoom } from '@/lib/draft-api';
 import { ContinueGames } from '@/components/continue-games';
 import { playerName as rememberedName } from '@/lib/saved-games';
 import { COLORS as seatColors, MIN_PLAYERS, MAX_PLAYERS } from '@workspace/ludi-engine';
+import { DRAFT_DIFFICULTIES, type DraftDifficulty } from '@workspace/ludi-engine/draft';
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
 import { reportColorPreferenceEntry } from '@/lib/color-preference';
@@ -32,6 +34,34 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
   const [error, setError] = useState('');
   const [boardSize, setBoardSize] = useState(4);
   const [boardFlipped, setBoardFlipped] = useState(false);
+  const [draftMode, setDraftMode] = useState<'create' | 'join'>('create');
+  const [draftDifficulty, setDraftDifficulty] = useState<DraftDifficulty>('standard');
+  const [draftHuff, setDraftHuff] = useState(false);
+  const [draftCode, setDraftCode] = useState('');
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftError, setDraftError] = useState('');
+
+  const submitDraft = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (draftBusy) return;
+    setDraftError('');
+    const playerName = name.trim();
+    if (!playerName) { setDraftError('Tell the table your name first.'); return; }
+    const code = draftCode.trim().toUpperCase();
+    if (draftMode === 'join' && code.length < 6) { setDraftError('Enter the 6-character Draft room code.'); return; }
+    try { localStorage.setItem('loodie:name', playerName); } catch { /* ignore */ }
+    setDraftBusy(true);
+    try {
+      const room = draftMode === 'create'
+        ? await createDraftRoom(playerName, draftHuff)
+        : await joinDraftRoom(code, playerName);
+      navigate(`/draft/${room.code}`);
+    } catch (err) {
+      setDraftError(err instanceof Error ? err.message : 'Could not open Draft table.');
+    } finally {
+      setDraftBusy(false);
+    }
+  };
   const players = useMemo<BoardPlayer[]>(() => Array.from({ length: boardSize }, (_, index) => ({
     id: `seat-${index}`,
     name: demoNames[index],
@@ -110,26 +140,11 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           <div className="jm-stage-foot flex-wrap gap-2">
             {boardFlipped ? (
               <>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href="/draft/solo"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#163b30] px-3.5 py-1.5 text-xs font-extrabold text-[#fff6e6] hover:bg-[#1f5041] transition-colors"
-                    data-testid="link-flipped-draft-solo"
-                  >
-                    Play Draft Solo <ArrowUpRight size={13} aria-hidden="true" />
-                  </Link>
-                  <Link
-                    href="/draft"
-                    className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#f6c218] px-3 py-1 text-xs font-extrabold text-[#1a1410] hover:bg-[#ffd043] transition-colors"
-                    data-testid="link-flipped-draft-hub"
-                  >
-                    Private Room
-                  </Link>
-                </div>
+                <span><strong>Jamaican Draft.</strong> Flip side active.</span>
                 <button
                   type="button"
                   onClick={() => setBoardFlipped(false)}
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#eaf7ee] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-extrabold text-[#163b30] hover:bg-[#eaf7ee] transition-colors cursor-pointer"
                   data-testid="button-flip-to-ludi"
                 >
                   <Repeat2 size={14} aria-hidden="true" /> Flip back to Ludi
@@ -141,7 +156,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
                 <button
                   type="button"
                   onClick={() => setBoardFlipped(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#f6c218]/35 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3.5 py-1.5 text-xs font-extrabold text-[#163b30] hover:bg-[#f6c218]/35 transition-colors cursor-pointer"
                   data-testid="link-flip-draft"
                 >
                   <Repeat2 size={14} aria-hidden="true" /> Flip board · Play Draft
@@ -151,6 +166,110 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           </div>
         </section>
 
+        {boardFlipped ? (
+          <section className="jm-panel" data-testid="panel-home-draft">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#163b30] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#f6c218]">
+                Active board · Jamaican Draft
+              </span>
+              <button
+                type="button"
+                onClick={() => setBoardFlipped(false)}
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-[#fffaf0] px-3 py-1 text-xs font-extrabold text-[#163b30] hover:bg-[#eaf7ee] transition-colors cursor-pointer"
+                data-testid="button-panel-flip-to-ludi"
+              >
+                <Repeat2 size={13} aria-hidden="true" /> Flip to Ludi
+              </button>
+            </div>
+            <h1 className="jm-title">Jamaican Draft.<span>Your move.</span></h1>
+            <p className="jm-deck">8×8 dark squares, forward &amp; backward captures, and flying kings. Challenge the computer or open a private 2-player table.</p>
+
+            <div className="rounded-2xl border-2 border-[#163b30]/15 bg-[#fffdf7] p-4 space-y-3" data-testid="home-draft-solo-card">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-[#163b30]">Play Draft Solo · Choose level</span>
+                <span className="text-[11px] font-semibold text-foreground/60">No room needed</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {DRAFT_DIFFICULTIES.map(level => {
+                  const active = draftDifficulty === level.id;
+                  const isChampion = level.id === 'champion';
+                  return (
+                    <button
+                      key={level.id}
+                      type="button"
+                      onClick={() => setDraftDifficulty(level.id)}
+                      className={`flex flex-col items-start rounded-xl border-2 px-3 py-2 text-left transition-all cursor-pointer ${
+                        isChampion
+                          ? active
+                            ? 'border-[#f6c218] bg-gradient-to-br from-[#1f1a12] to-[#11100d] text-[#fff6e6]'
+                            : 'border-[#d4a017]/60 bg-gradient-to-br from-[#fff9e6] to-[#f8ecc2] text-[#1a1410]'
+                          : active
+                            ? 'border-[#163b30] bg-[#163b30] text-[#fff6e6]'
+                            : 'border-foreground/15 bg-[#fffaf0] text-[#163b30]'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-1">
+                        <span className="inline-flex items-center gap-1 text-xs font-extrabold">
+                          {level.id === 'champion' ? <Trophy className="h-3.5 w-3.5 text-[#f6c218]" /> :
+                           level.id === 'hard' ? <Flame className="h-3.5 w-3.5 text-[#ff8a65]" /> :
+                           level.id === 'standard' ? <Sparkles className="h-3.5 w-3.5 text-[#f6c218]" /> :
+                           <Bot className="h-3.5 w-3.5 opacity-75" />}
+                          {level.label}
+                        </span>
+                        {level.badge && (
+                          <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-black tracking-wider ${active ? 'bg-[#f6c218] text-[#1a1410]' : 'bg-[#1a1410] text-[#f6c218]'}`}>
+                            {level.badge}
+                          </span>
+                        )}
+                      </div>
+                      <span className={`text-[11px] ${active ? 'opacity-85' : 'opacity-70'}`}>{level.tagline}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[#0f8a43]"
+                  checked={draftHuff}
+                  onChange={e => setDraftHuff(e.target.checked)}
+                />
+                Optional Huff rule (default off: strict mandatory capture)
+              </label>
+              <button
+                type="button"
+                onClick={() => navigate(`/draft/solo?difficulty=${draftDifficulty}&huff=${draftHuff ? '1' : '0'}`)}
+                data-testid="button-home-play-draft-solo"
+                className="jm-submit w-full"
+              >
+                Play Draft Solo <ArrowUpRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="jm-mode-switch" role="group" aria-label="Choose Draft room action">
+              <button type="button" disabled={draftBusy} aria-pressed={draftMode === 'create'} onClick={() => { setDraftMode('create'); setDraftError(''); }}>Create Draft table</button>
+              <button type="button" disabled={draftBusy} aria-pressed={draftMode === 'join'} onClick={() => { setDraftMode('join'); setDraftError(''); }}>Join Draft table</button>
+            </div>
+            <form className="jm-form" onSubmit={submitDraft} data-testid="form-home-draft" aria-busy={draftBusy}>
+              <label className="jm-field">
+                <span className="jm-label">Your name</span>
+                <input className="jm-control" autoComplete="nickname" value={name} onChange={(event) => setName(event.target.value)} placeholder="What should we call you?" maxLength={24} disabled={draftBusy} required />
+              </label>
+              {draftMode === 'join' && (
+                <label className="jm-field">
+                  <span className="jm-label">Draft room code</span>
+                  <input className="jm-control font-mono uppercase tracking-widest" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={draftCode} onChange={(event) => setDraftCode(event.target.value.toUpperCase())} placeholder="Enter 6-letter code" maxLength={6} disabled={draftBusy} required />
+                </label>
+              )}
+              <button className="jm-submit" type="submit" disabled={draftBusy} data-testid="button-home-submit-draft">
+                {draftBusy ? 'Opening Draft table…' : draftMode === 'create' ? 'Create 2-player Draft table' : 'Join Draft table'}
+                {draftBusy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}
+              </button>
+              <p className="jm-form-hint">Private 2-player Jamaican Draft table with Jamaican voice taunts &amp; instant rematch.</p>
+              {draftError && <div className="jm-notice jm-error" role="alert">{draftError}</div>}
+            </form>
+          </section>
+        ) : (
         <section className="jm-panel">
           <p className="jm-eyebrow">Roll in together</p>
           <h1 className="jm-title">Good times.<span>Good company.</span></h1>
@@ -216,8 +335,9 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             </select>
           </label>
         </section>
+        )}
       </main>
-      <footer className="jm-footer"><span><strong>Jamaican Ludi</strong> · Pass the good times around.</span><span>2–6 players · Private rooms</span><ReleaseFooterLinks /></footer>
+      <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draft' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 dark squares' : '2–6 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
     </div>
   </div>;
 }

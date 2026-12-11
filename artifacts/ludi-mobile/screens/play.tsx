@@ -48,46 +48,61 @@ export default function PlayScreen() {
   };
   const preview=Array.from({length:size},(_,i)=>({id:`preview-${i}`,name:["You","Shanice","Andre","Keisha","Devon","Talia"][i]!,
     color:COLORS[i]!,pieces:[-1,-1,-1,-1],homeUnlocked:false}));
-  return <Page title={isSignedIn?"Your family table":"Pull up a seat"}>
+  return <Page title={boardFlipped?"Jamaican Draft · Flip side":isSignedIn?"Your family table":"Pull up a seat"}>
     <Row><Image source={require("../assets/images/icon.png")} style={{width:54,height:54,borderRadius:14}}/>
-      <View style={{flex:1}}><Text style={{fontSize:32,color:c.primary,fontFamily:"BricolageGrotesque_800ExtraBold",lineHeight:34}}>Good company.{"\n"}Great game.</Text></View></Row>
-    <Copy muted>Private rooms. Your corner, your people. Four seats by default, up to six friends.</Copy>
+      <View style={{flex:1}}><Text style={{fontSize:32,color:c.primary,fontFamily:"BricolageGrotesque_800ExtraBold",lineHeight:34}}>{boardFlipped?"Jamaican Draft.\nYour move.":"Good company.\nGreat game."}</Text></View></Row>
+    <Copy muted>{boardFlipped?"8×8 dark squares, forward & backward captures, and flying kings. Flip back anytime for Jamaican Ludi.":"Private rooms. Your corner, your people. Four seats by default, up to six friends."}</Copy>
     {d.error&&<Notice error>{d.error}</Notice>}
     {d.error&&<Button secondary title="Retry connection & storage" onPress={d.retry}/>}
-    <Card dark>
-      <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play online</Text>
-      <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Quick Match seats you with three other people: alias and avatar only, preset chat, 60-second turns. Private Room is for your own crew, below.</Text>
-      <Button title="Quick Match" icon="globe-outline" testID="open-quick-match" onPress={()=>router.push("/quick-match")}/>
-    </Card>
-    <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
-    <Button secondary title={boardFlipped?"Flip back to Ludi":"Flip board · Preview Draft"} icon="swap-horizontal-outline" testID="open-draft" onPress={toggleFlip}/>
-    <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
-    <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}>
-      <Animated.View style={{transform:[{scaleX:flipScaleX}]}}>
-        {boardFlipped
-          ? <NativeDraftBoard board={DRAFT_PREVIEW_BOARD} legalMoves={[]} selected={null} mustContinueAt={null} lastMove={null} preview />
-          : <NativeBoard players={preview}/>}
-      </Animated.View>
-      <Copy muted>{boardFlipped?"Jamaican Draft · 8×8 board preview (flip side)":`${size}-player board preview · not a saved game`}</Copy>
-      {boardFlipped&&<Button title="Play Jamaican Draft" icon="play-outline" testID="enter-draft" onPress={()=>router.push("/draft")}/>}
-    </View>
-    <Card>
-      <Row><Button title="Create room" secondary={mode!=="create"} onPress={()=>setMode("create")}/>
-        <Button title="Join room" secondary={mode!=="join"} onPress={()=>setMode("join")}/></Row>
-      <Field label="Your name" maxLength={24} value={currentName} onChangeText={setName} autoComplete="nickname" testID="input-native-name"/>
-      <Field label="Corner name · optional" maxLength={24} value={currentCorner} onChangeText={setCorner} placeholder="Jamaica, Brazil, Uncle’s verandah…"/>
-      {mode==="create"?<><Copy muted>Seats</Copy><Row>{[2,3,4,5,6].map(n=><Button key={n} title={`${n}`} secondary={size!==n} testID={`capacity-${n}`} onPress={()=>setSize(n)}/>)}</Row></>:
-        <Field label="Room code" autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={v=>setCode(v.toUpperCase())} testID="input-native-code"/>}
-      <Copy muted>Preferred corner colour · only for a new seat</Copy>
-      <Row>{COLORS.map((value,i)=><Button key={value} title={["Red","Green","Gold","Black","Purple","Orange","Pink","Teal","Lime","Violet"][i]!}
-        secondary={preferred!==value} onPress={()=>setColor(value)}/>)}</Row>
-      <Button title={mode==="create"?"Set up a room":"Join your friends"} icon="arrow-forward-outline" testID="submit-native-room" busy={busy}
-        disabled={!currentName.trim()||!d.onlineReady||(mode==="join"&&!/^[A-Z0-9]{6}$/.test(code.trim()))} onPress={()=>void submit()}/>
-      {!d.onlineReady&&<Copy muted>Connecting your secure device identity. Practice works without an online seat.</Copy>}
-      {error&&<Notice error>{error}</Notice>}
-    </Card>
-    {d.prefs.rooms.length>0&&<Copy large>Come back to your table</Copy>}
-    {d.prefs.rooms.map(value=><ContinueRoom key={value} code={value}/>)}
-    <Copy muted>Guest play never needs an account. Sign in from Settings to keep eligible online records across devices.</Copy>
+    <Button secondary title={boardFlipped?"Flip back to Jamaican Ludi":"Flip board · Play Draft"} icon="swap-horizontal-outline" testID="open-draft" onPress={toggleFlip}/>
+    {boardFlipped?(
+      <>
+        <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}>
+          <Animated.View style={{transform:[{scaleX:flipScaleX}]}}>
+            <NativeDraftBoard board={DRAFT_PREVIEW_BOARD} legalMoves={[]} selected={null} mustContinueAt={null} lastMove={null} preview />
+          </Animated.View>
+          <Copy muted>Active board: Jamaican Draft · 8×8 dark squares</Copy>
+        </View>
+        <Card dark>
+          <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play Jamaican Draft</Text>
+          <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Play solo against Easy, Standard, Hard, or Champion AI — or create a private 2-player Draft table with your crew.</Text>
+          <Button title="Open Draft Solo & Private Tables" icon="play-outline" testID="enter-draft" onPress={()=>router.push("/draft")}/>
+        </Card>
+      </>
+    ):(
+      <>
+        <Card dark>
+          <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play online</Text>
+          <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Quick Match seats you with three other people: alias and avatar only, preset chat, 60-second turns. Private Room is for your own crew, below.</Text>
+          <Button title="Quick Match" icon="globe-outline" testID="open-quick-match" onPress={()=>router.push("/quick-match")}/>
+        </Card>
+        <Button title="Practice solo" icon="dice-outline" testID="practice-solo" onPress={()=>router.push("/practice")}/>
+        <Button secondary title="Leaderboard" icon="trophy-outline" testID="open-leaderboard" onPress={()=>router.push("/leaderboard")}/>
+        <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}>
+          <Animated.View style={{transform:[{scaleX:flipScaleX}]}}>
+            <NativeBoard players={preview}/>
+          </Animated.View>
+          <Copy muted>{size}-player board preview · not a saved game</Copy>
+        </View>
+        <Card>
+          <Row><Button title="Create room" secondary={mode!=="create"} onPress={()=>setMode("create")}/>
+            <Button title="Join room" secondary={mode!=="join"} onPress={()=>setMode("join")}/></Row>
+          <Field label="Your name" maxLength={24} value={currentName} onChangeText={setName} autoComplete="nickname" testID="input-native-name"/>
+          <Field label="Corner name · optional" maxLength={24} value={currentCorner} onChangeText={setCorner} placeholder="Jamaica, Brazil, Uncle’s verandah…"/>
+          {mode==="create"?<><Copy muted>Seats</Copy><Row>{[2,3,4,5,6].map(n=><Button key={n} title={`${n}`} secondary={size!==n} testID={`capacity-${n}`} onPress={()=>setSize(n)}/>)}</Row></>:
+            <Field label="Room code" autoCapitalize="characters" autoCorrect={false} maxLength={6} value={code} onChangeText={v=>setCode(v.toUpperCase())} testID="input-native-code"/>}
+          <Copy muted>Preferred corner colour · only for a new seat</Copy>
+          <Row>{COLORS.map((value,i)=><Button key={value} title={["Red","Green","Gold","Black","Purple","Orange","Pink","Teal","Lime","Violet"][i]!}
+            secondary={preferred!==value} onPress={()=>setColor(value)}/>)}</Row>
+          <Button title={mode==="create"?"Set up a room":"Join your friends"} icon="arrow-forward-outline" testID="submit-native-room" busy={busy}
+            disabled={!currentName.trim()||!d.onlineReady||(mode==="join"&&!/^[A-Z0-9]{6}$/.test(code.trim()))} onPress={()=>void submit()}/>
+          {!d.onlineReady&&<Copy muted>Connecting your secure device identity. Practice works without an online seat.</Copy>}
+          {error&&<Notice error>{error}</Notice>}
+        </Card>
+        {d.prefs.rooms.length>0&&<Copy large>Come back to your table</Copy>}
+        {d.prefs.rooms.map(value=><ContinueRoom key={value} code={value}/>)}
+        <Copy muted>Guest play never needs an account. Sign in from Settings to keep eligible online records across devices.</Copy>
+      </>
+    )}
   </Page>;
 }
