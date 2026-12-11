@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Room } from '@workspace/api-client-react';
 import { findTauntPreset, TAUNT_COOLDOWN_MS, type TauntCategory } from '@workspace/ludi-engine';
 import { readFeedbackPreferences } from '@/lib/moment-feedback';
+import { playTauntVoice, readVoicePreference, stopTauntVoice, writeVoicePreference } from '@/lib/taunt-voice';
 
 export interface BoardReaction {
   id: string;
@@ -67,6 +68,7 @@ export function useTableTaunts(room: Room) {
   const [suggested, setSuggested] = useState<TauntCategory | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [voiceEnabled, setVoiceEnabled] = useState(() => readVoicePreference());
   const seenRef = useRef<{ code: string; ids: Set<string> } | null>(null);
   const reactionTimer = useRef<number | null>(null);
   const suggestTimer = useRef<number | null>(null);
@@ -74,6 +76,16 @@ export function useTableTaunts(room: Room) {
   useEffect(() => () => {
     if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current);
     if (suggestTimer.current !== null) window.clearTimeout(suggestTimer.current);
+    stopTauntVoice();
+  }, []);
+
+  const toggleVoice = useCallback(() => {
+    setVoiceEnabled(prev => {
+      const next = !prev;
+      writeVoicePreference(next);
+      if (!next) stopTauntVoice();
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -132,7 +144,9 @@ export function useTableTaunts(room: Room) {
         }
         if (text) {
           setReaction({ id: chosen.id, seat, actorName: actor.name, badge, text, tone });
-          if (chosen.kind === 'taunt') playTauntSting('taunt');
+          const clipId = chosen.kind === 'taunt' ? chosen.tauntId : chosen.kind === 'kill' ? 'back_to_base' : chosen.kind === 'heaven' ? 'gone_a_heaven' : chosen.kind === 'block' ? 'road_block' : undefined;
+          const playedClip = playTauntVoice(clipId, voiceEnabled);
+          if (chosen.kind === 'taunt' && !playedClip) playTauntSting('taunt');
           if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current);
           reactionTimer.current = window.setTimeout(() => setReaction(null), REACTION_MS);
         }
@@ -148,7 +162,7 @@ export function useTableTaunts(room: Room) {
       if (suggestTimer.current !== null) window.clearTimeout(suggestTimer.current);
       suggestTimer.current = window.setTimeout(() => setSuggested(null), SUGGESTION_MS);
     }
-  }, [room]);
+  }, [room, voiceEnabled]);
 
   const markSent = useCallback(() => {
     const until = Date.now() + TAUNT_COOLDOWN_MS;
@@ -160,5 +174,5 @@ export function useTableTaunts(room: Room) {
   const coolingDown = cooldownUntil > now;
   const cooldownSec = coolingDown ? Math.ceil((cooldownUntil - now) / 1000) : 0;
 
-  return { reaction, suggested, coolingDown, cooldownSec, markSent, dismissSuggestion: () => setSuggested(null) };
+  return { reaction, suggested, coolingDown, cooldownSec, voiceEnabled, toggleVoice, markSent, dismissSuggestion: () => setSuggested(null) };
 }

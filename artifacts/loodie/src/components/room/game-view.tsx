@@ -217,6 +217,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             coolingDown={taunts.coolingDown}
             cooldownSec={taunts.cooldownSec}
             busy={busy}
+            voiceEnabled={taunts.voiceEnabled}
+            onToggleVoice={taunts.toggleVoice}
             onDismissSuggestion={taunts.dismissSuggestion}
             onSend={tauntId => {
               taunts.markSent();

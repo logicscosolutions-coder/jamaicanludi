@@ -207,11 +207,14 @@ test("private room preset taunts, cooldowns, and personal Kill/Heaven catchphras
 
   // Cooldown blocks immediate spam, succeeds after 3s
   assert.throws(() => applyAction(game, "seat-0", { type: "taunt", tauntId: "back_to_base" }, 6500));
-  game = applyAction(game, "seat-0", { type: "taunt", tauntId: "back_to_base" }, 8100);
-  assert.equal(game.events[game.events.length - 1]?.tauntId, "back_to_base");
+  game = applyAction(game, "seat-0", { type: "taunt", tauntId: "backside" }, 8100);
+  assert.equal(game.events[game.events.length - 1]?.tauntId, "backside");
+  game = applyAction(game, "seat-1", { type: "taunt", tauntId: "cocoafaat" }, 8200);
+  assert.equal(game.events[game.events.length - 1]?.tauntId, "cocoafaat");
+  assert.match(game.events[game.events.length - 1]?.text ?? "", /Cocoafaat!/);
 
   // Unknown tauntId rejected
-  assert.throws(() => applyAction(game, "seat-1", { type: "taunt", tauntId: "not_a_real_taunt" }, 9000));
+  assert.throws(() => applyAction(game, "seat-1", { type: "taunt", tauntId: "not_a_real_taunt" }, 12000));
 
   // Heaven event includes personal heavenTaunt
   game.players[0].pieces = [55, -1, -1, -1];

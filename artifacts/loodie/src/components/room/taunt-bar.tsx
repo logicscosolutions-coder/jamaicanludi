@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Flame, MessageCircle, X } from 'lucide-react';
+import { Flame, MessageCircle, Volume2, VolumeX, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { presetsForContext, TAUNT_PHRASE_MAX, TAUNT_PRESETS, type TauntCategory } from '@workspace/ludi-engine';
 import { Label, PaintButton, PaintInput } from '@/components/paint';
@@ -9,6 +9,8 @@ export function TauntBar({
   coolingDown,
   cooldownSec,
   busy,
+  voiceEnabled = true,
+  onToggleVoice,
   onSend,
   onDismissSuggestion,
 }: {
@@ -16,6 +18,8 @@ export function TauntBar({
   coolingDown: boolean;
   cooldownSec: number;
   busy: boolean;
+  voiceEnabled?: boolean;
+  onToggleVoice?: () => void;
   onSend: (tauntId: string) => void;
   onDismissSuggestion: () => void;
 }) {
@@ -39,6 +43,19 @@ export function TauntBar({
         </button>
         <div className="flex items-center gap-2">
           {coolingDown && <span className="font-mono text-[11px] text-foreground/60">Wait {cooldownSec}s</span>}
+          {onToggleVoice && (
+            <button
+              type="button"
+              onClick={onToggleVoice}
+              aria-pressed={voiceEnabled}
+              aria-label={voiceEnabled ? 'Mute voice reactions' : 'Enable voice reactions'}
+              data-testid="button-toggle-voice-reactions"
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/20 px-2 py-0.5 text-[11px] font-semibold text-foreground/75 hover:bg-[#eaf7ee]"
+            >
+              {voiceEnabled ? <Volume2 className="w-3 h-3 text-[#0f8a43]" aria-hidden="true" /> : <VolumeX className="w-3 h-3 text-foreground/45" aria-hidden="true" />}
+              {voiceEnabled ? 'Voice on' : 'Voice muted'}
+            </button>
+          )}
           {showContextual && (
             <button type="button" onClick={onDismissSuggestion} aria-label="Dismiss taunt suggestions" className="p-1 text-foreground/50 hover:text-foreground">
               <X className="w-3.5 h-3.5" />
@@ -71,8 +88,8 @@ export function TauntBar({
   );
 }
 
-const KILL_SUGGESTIONS = ['Back to base!', 'Lick shot!', 'Go siddung!'];
-const HEAVEN_SUGGESTIONS = ['Gone a Heaven!', 'Touch down!', 'Yard champion!'];
+const KILL_SUGGESTIONS = ['Backside!', 'Cocoafaat!', 'Back to base!', 'Lick shot!', 'Go siddung!'];
+const HEAVEN_SUGGESTIONS = ['Gone a Heaven!', 'Wicked!', 'Touch down!', 'Yard champion!'];
 
 export function CatchphraseEditor({
   room,
