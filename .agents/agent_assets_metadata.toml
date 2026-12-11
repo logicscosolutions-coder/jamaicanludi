@@ -582,3 +582,101 @@ mtime_ms = 1796948621162
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/b6a44c38-5420-45b6-b26b-12d951ccd5bf/f4f927e1-d7a1-4c32-ae4b-ff4e2ece6543"
 storage_version_token = "1796948623576875"
 content_type = "audio/mpeg"
+
+[[outputs]]
+id = "fyYXDt_zlz6xYFTQPy4rZ"
+uri = "file://artifacts/loodie/public/audio/taunts/mi_gone.mp3"
+type = "audio"
+title = "Mi gone! (Voice B)"
+description = "Jamaican Patois reaction for escaping or reaching Heaven."
+logical_id = "2b690cad-9044-4e35-84fc-751d631394c6"
+content_hash = "sha256:ab78084ef13bc8332c7fcb7c0761d98173c84072d7ec9ef01ecea9c3c6c46dd8"
+size = 10413
+mtime_ms = 1796948953451
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/2b690cad-9044-4e35-84fc-751d631394c6/cdc05aad-327b-4378-a1ab-226daf3fad5f"
+storage_version_token = "1796948954448094"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "V-3DDuh7gYA1UIx9iRWX8"
+uri = "file://artifacts/loodie/public/audio/taunts/bwoy_yuh_dead.mp3"
+type = "audio"
+title = "Bwoy, yuh dead! (Voice B)"
+description = "Jamaican Patois Kill taunt."
+logical_id = "debc7dd7-0ee7-459d-b512-429f5ba7017d"
+content_hash = "sha256:513c3572184d20ab69363f9faa44e3cfa043390fd2b149ed354b770bd4a2f45c"
+size = 23421
+mtime_ms = 1796948953799
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/debc7dd7-0ee7-459d-b512-429f5ba7017d/d645141f-a021-4525-b3a4-0e9bb9833d31"
+storage_version_token = "1796948955026309"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "3o7R2qomKITWm7QbtaMUp"
+uri = "file://artifacts/loodie/public/audio/taunts/nuh_ramp.mp3"
+type = "audio"
+title = "Nuh ramp wid mi! (Voice B)"
+description = "Jamaican Patois block and warning taunt."
+logical_id = "a2b5ef0a-b1c0-4283-ab0a-df6daf6d519d"
+content_hash = "sha256:db5a067446839ef23ec114cfc3ae872e7b3e7030c0fe09a19922a7d60185fe6e"
+size = 12453
+mtime_ms = 1796948953603
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/a2b5ef0a-b1c0-4283-ab0a-df6daf6d519d/4b6fc151-b108-41fb-b4cb-946eb8598741"
+storage_version_token = "1796948955504859"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "Frr8DcwTvPakTpAooHARx"
+uri = "file://artifacts/loodie/public/audio/taunts/tek_dat.mp3"
+type = "audio"
+title = "Tek dat! (Voice B)"
+description = "Jamaican Patois Kill taunt."
+logical_id = "ba8a2d2c-c38b-4ec9-886d-6976214ae26b"
+content_hash = "sha256:a7ad7617df38bb09b9e95a379a92018e68ba0a3a3b65c8c8ff9da123f2101c18"
+size = 15885
+mtime_ms = 1796949029800
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ba8a2d2c-c38b-4ec9-886d-6976214ae26b/54cf273d-e8d1-4758-956d-30eda1dda5c7"
+storage_version_token = "1796949031232579"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "xTRk1L2OBOLOIq-RmpQgh"
+uri = "file://artifacts/loodie/public/audio/taunts/lawd_have_mercy.mp3"
+type = "audio"
+title = "Lawd have mercy! (Voice B)"
+description = "Jamaican Patois table reaction."
+logical_id = "e80e925e-540a-45ff-926f-4b74946924fa"
+content_hash = "sha256:ff48683cdff56fc06e18d14bd5212c8cd76274503816ab8e5dfa015e17027cb0"
+size = 43293
+mtime_ms = 1796949030782
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/e80e925e-540a-45ff-926f-4b74946924fa/53c40b17-79c7-46bd-96ea-0d7bc0970d4d"
+storage_version_token = "1796949031744839"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "9hztuhzJhQ7IdU6Byq54j"
+uri = "file://artifacts/loodie/public/audio/taunts/a_dat_mi_a_talk.mp3"
+type = "audio"
+title = "A dat mi a talk! (Voice B)"
+description = "Jamaican Patois celebration."
+logical_id = "946060ea-6e8e-4576-bae7-b8e00e0a189e"
+content_hash = "sha256:7dd107ecbff18be0c850e6d5c0c71a4ab374c6d3c800b7c072bc4d53d5b5af20"
+size = 16677
+mtime_ms = 1796949029819
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/946060ea-6e8e-4576-bae7-b8e00e0a189e/5006f579-2a8b-45f5-8cfa-8b44b2c39744"
+storage_version_token = "1796949032217183"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "c0Fi-0QT9pB03kVmb9GjW"
+uri = "file://artifacts/loodie/public/audio/taunts/yuh_see_mi.mp3"
+type = "audio"
+title = "Yuh see mi?! (Voice B)"
+description = "Jamaican Patois boast."
+logical_id = "1a5784d2-3770-48e2-ac16-eba35910cf2f"
+content_hash = "sha256:54f394ed19e15fcc3f551dbba0ed53713d8cd8e642ed33891fecd23c2c541720"
+size = 15621
+mtime_ms = 1796949030003
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/1a5784d2-3770-48e2-ac16-eba35910cf2f/cdcadab6-cb18-47cf-ab78-042aaa636f55"
+storage_version_token = "1796949032725745"
+content_type = "audio/mpeg"
