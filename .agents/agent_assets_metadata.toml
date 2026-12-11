@@ -680,3 +680,17 @@ mtime_ms = 1796949030003
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/1a5784d2-3770-48e2-ac16-eba35910cf2f/cdcadab6-cb18-47cf-ab78-042aaa636f55"
 storage_version_token = "1796949032725745"
 content_type = "audio/mpeg"
+
+[[outputs]]
+id = "ezSrCNiE9qEcbXuaDMNk9"
+uri = "file://artifacts/loodie/public/audio/taunts/a_suh_game_fi_play.mp3"
+type = "audio"
+title = "A suh game fi play! (Voice B)"
+description = "Jamaican Patois reaction clip."
+logical_id = "59bfe17a-b1b8-4996-94ae-954d2d01b948"
+content_hash = "sha256:76f2d47e8934acd1b5f7482053182269684f0e24f495cee356a9642ffdf3883e"
+size = 14445
+mtime_ms = 1796964369125
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/59bfe17a-b1b8-4996-94ae-954d2d01b948/c9025016-5ece-48c8-9433-3d00112cad36"
+storage_version_token = "1796964369788145"
+content_type = "audio/mpeg"

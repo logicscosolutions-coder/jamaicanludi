@@ -24,6 +24,7 @@ export const TAUNT_PRESETS: readonly TauntPreset[] = [
   { id: "gone_a_heaven", label: "Gone a Heaven!", badge: "👑", category: "heaven", clip: "gone_a_heaven.mp3" },
   { id: "mi_gone", label: "Mi gone!", badge: "🏃", category: "heaven", clip: "mi_gone.mp3" },
   { id: "a_dat_mi_a_talk", label: "A dat mi a talk!", badge: "🗣️", category: "heaven", clip: "a_dat_mi_a_talk.mp3" },
+  { id: "a_suh_game_fi_play", label: "A suh game fi play!", badge: "🏆", category: "heaven", clip: "a_suh_game_fi_play.mp3" },
   { id: "wicked", label: "Wicked!", badge: "🎉", category: "heaven", clip: "wicked.mp3" },
   { id: "touch_down", label: "Touch down!", badge: "🇯🇲", category: "heaven", clip: "touch_down.mp3" },
   { id: "catch_me", label: "Catch me if yuh can!", badge: "⚡", category: "heaven", clip: "catch_me.mp3" },

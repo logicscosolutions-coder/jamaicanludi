@@ -159,7 +159,7 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
           <Text style={{
             fontFamily: "BricolageGrotesque_800ExtraBold", fontSize: 15,
             color: reaction.tone === "heaven" ? c.ink : c.primaryForeground,
-          }} numberOfLines={1}>
+          }} numberOfLines={2}>
             {reaction.badge} {reaction.text}
           </Text>
           <Text style={{

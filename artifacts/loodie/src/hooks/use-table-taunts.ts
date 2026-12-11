@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Room } from '@workspace/api-client-react';
 import { findTauntPreset, TAUNT_COOLDOWN_MS, type TauntCategory } from '@workspace/ludi-engine';
 import { readFeedbackPreferences } from '@/lib/moment-feedback';
-import { playTauntVoice, readVoicePreference, stopTauntVoice, writeVoicePreference } from '@/lib/taunt-voice';
+import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 
 export interface BoardReaction {
   id: string;
@@ -73,17 +73,22 @@ export function useTableTaunts(room: Room) {
   const reactionTimer = useRef<number | null>(null);
   const suggestTimer = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current);
-    if (suggestTimer.current !== null) window.clearTimeout(suggestTimer.current);
-    stopTauntVoice();
+  useEffect(() => {
+    const cleanupUnlock = installTauntAudioUnlock();
+    return () => {
+      cleanupUnlock();
+      if (reactionTimer.current !== null) window.clearTimeout(reactionTimer.current);
+      if (suggestTimer.current !== null) window.clearTimeout(suggestTimer.current);
+      stopTauntVoice();
+    };
   }, []);
 
   const toggleVoice = useCallback(() => {
     setVoiceEnabled(prev => {
       const next = !prev;
       writeVoicePreference(next);
-      if (!next) stopTauntVoice();
+      if (next) unlockTauntAudio();
+      else stopTauntVoice();
       return next;
     });
   }, []);

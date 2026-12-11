@@ -379,8 +379,25 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     {reaction && (() => {
       const sector = seatSector(reaction.seat, count);
       const base = layout.baseCenters[sector] ?? { x: layout.size / 2, y: layout.size / 2 };
-      const leftPct = Math.max(16, Math.min(84, ((base.x + pad) / fullSpan) * 100));
-      const topPct = Math.max(14, Math.min(84, ((base.y + pad) / fullSpan) * 100));
+      const normX = (base.x + pad) / fullSpan;
+      const normY = (base.y + pad) / fullSpan;
+      const posStyle: import('react').CSSProperties = {};
+      let xOffset: string | number = 0;
+      if (normX < 0.38) {
+        posStyle.left = '8px';
+      } else if (normX > 0.62) {
+        posStyle.right = '8px';
+      } else {
+        posStyle.left = '50%';
+        xOffset = '-50%';
+      }
+      if (normY < 0.38) {
+        posStyle.top = '10px';
+      } else if (normY > 0.62) {
+        posStyle.bottom = '10px';
+      } else {
+        posStyle.top = '46%';
+      }
       const toneClass = reaction.tone === 'kill'
         ? 'bg-[#d9342b] text-[#fff6e6] border-[#fff6e6]'
         : reaction.tone === 'heaven'
@@ -389,19 +406,19 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       return (
         <motion.div
           key={reaction.id}
-          initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.85 }}
-          animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: -10, scale: 1 }}
-          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -24, scale: 0.92 }}
+          initial={prefersReducedMotion ? { opacity: 1, x: xOffset } : { opacity: 0, x: xOffset, y: 10, scale: 0.88 }}
+          animate={prefersReducedMotion ? { opacity: 1, x: xOffset } : { opacity: 1, x: xOffset, y: 0, scale: 1 }}
+          exit={prefersReducedMotion ? { opacity: 0, x: xOffset } : { opacity: 0, x: xOffset, y: -12, scale: 0.94 }}
           transition={{ duration: 0.25 }}
-          style={{ left: `${leftPct}%`, top: `${topPct}%`, transform: 'translate(-50%, -50%)' }}
+          style={posStyle}
           role="status"
           aria-live="polite"
           data-testid="floating-board-reaction"
-          className={`pointer-events-none absolute z-20 max-w-[78%] rounded-2xl border-2 px-3.5 py-2 shadow-xl ${toneClass}`}
+          className={`pointer-events-none absolute z-20 max-w-[min(240px,calc(100%-16px))] rounded-2xl border-2 px-3.5 py-2 shadow-xl ${toneClass}`}
         >
-          <p className="flex items-center gap-1.5 text-sm font-extrabold leading-tight whitespace-nowrap">
-            <span aria-hidden="true">{reaction.badge}</span>
-            <span className="truncate">{reaction.text}</span>
+          <p className="flex items-start gap-1.5 text-sm font-extrabold leading-snug">
+            <span className="shrink-0" aria-hidden="true">{reaction.badge}</span>
+            <span className="break-words">{reaction.text}</span>
           </p>
           <p className="text-[10px] font-semibold opacity-80 truncate">{reaction.actorName}</p>
         </motion.div>
