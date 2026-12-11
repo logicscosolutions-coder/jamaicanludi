@@ -261,33 +261,35 @@ export function DraftSoloPage() {
   const [selected, setSelected] = useState<DraftCoord | null>(null);
   const [activeAnimation, setActiveAnimation] = useState<ActiveDraftAnimation | null>(null);
   const [justLandedAt, setJustLandedAt] = useState<DraftCoord | null>(null);
-  const [lastMoveWasCpu, setLastMoveWasCpu] = useState(false);
+  const [showLastMoveHint, setShowLastMoveHint] = useState(false);
+  const [lastCpuMove, setLastCpuMove] = useState<{ move: DraftMove; piece: { side: 'dark' | 'light'; king: boolean } } | null>(null);
+  const [blockedHint, setBlockedHint] = useState(false);
 
   const room = useMemo(() => publicDraftRoom(game, 'solo-human'), [game]);
   const counts = useMemo(() => countPieces(room.board), [room.board]);
   const myTurn = room.status === 'playing' && room.turn === 'dark';
   const hasCapture = myTurn && room.legalMoves.some(m => Boolean(m.captured));
 
-  // Auto-select piece when forced multi-jump is active OR only 1 piece on the board can move
+  // Auto-select ONLY during an active mid-turn multi-jump (never tell the player which piece to pick on a normal turn)
   useEffect(() => {
     if (!myTurn) {
       setSelected(null);
+      setBlockedHint(false);
       return;
     }
     if (room.mustContinueAt) {
       setSelected(room.mustContinueAt);
-      return;
     }
-    const uniqueOrigins = new Map<string, DraftCoord>();
-    for (const m of room.legalMoves) {
-      uniqueOrigins.set(`${m.from.r},${m.from.c}`, m.from);
-    }
-    if (uniqueOrigins.size === 1) {
-      setSelected(Array.from(uniqueOrigins.values())[0]);
-    }
-  }, [myTurn, room.mustContinueAt, room.legalMoves]);
+  }, [myTurn, room.mustContinueAt]);
 
-  // Dramatic 3-stage CPU turn: pause -> telegraph (720ms) -> smooth glide (460ms) -> commit + landing ripple
+  // Fade the quiet last-move square tint after 3.5s so the board stays clean
+  useEffect(() => {
+    if (!showLastMoveHint) return;
+    const t = window.setTimeout(() => setShowLastMoveHint(false), 3500);
+    return () => window.clearTimeout(t);
+  }, [showLastMoveHint, room.lastMove]);
+
+  // Dramatic, clutter-free CPU turn: pause -> lift spotlight (560ms) -> smooth glide (460ms) -> commit + landing ripple
   useEffect(() => {
     if (game.status !== 'playing' || game.turn !== 'light') {
       setActiveAnimation(null);
@@ -303,20 +305,19 @@ export function DraftSoloPage() {
       const piece = game.board[move.from.r][move.from.c];
       if (!piece) return;
 
-      // Stage 1: Telegraph (spotlight piece + golden arrow + red target ring on any captured piece)
       setActiveAnimation({ move, piece, phase: 'telegraph', isCpu: true });
 
       const glideTimer = window.setTimeout(() => {
         if (cancelled) return;
-        // Stage 2: Smooth glide across the board
         setActiveAnimation({ move, piece, phase: 'glide', isCpu: true });
 
         const commitTimer = window.setTimeout(() => {
           if (cancelled) return;
           setActiveAnimation(null);
-          setLastMoveWasCpu(true);
+          setLastCpuMove({ move, piece: { ...piece } });
+          setShowLastMoveHint(true);
           setJustLandedAt(move.to);
-          const clearLand = window.setTimeout(() => setJustLandedAt(null), 950);
+          const clearLand = window.setTimeout(() => setJustLandedAt(null), 900);
           timers.push(clearLand);
 
           setGame(prev => {
@@ -331,9 +332,9 @@ export function DraftSoloPage() {
           });
         }, 460);
         timers.push(commitTimer);
-      }, 720);
+      }, 560);
       timers.push(glideTimer);
-    }, 340);
+    }, 320);
     timers.push(startTimer);
 
     return () => {
@@ -342,12 +343,28 @@ export function DraftSoloPage() {
     };
   }, [game, difficulty]);
 
+  function replayLastCpuMove() {
+    if (!lastCpuMove || activeAnimation) return;
+    setSelected(null);
+    setShowLastMoveHint(true);
+    setActiveAnimation({ move: lastCpuMove.move, piece: lastCpuMove.piece, phase: 'telegraph', isCpu: true });
+    window.setTimeout(() => {
+      setActiveAnimation({ move: lastCpuMove.move, piece: lastCpuMove.piece, phase: 'glide', isCpu: true });
+      window.setTimeout(() => {
+        setActiveAnimation(null);
+        setJustLandedAt(lastCpuMove.move.to);
+        window.setTimeout(() => setJustLandedAt(null), 700);
+      }, 460);
+    }, 320);
+  }
+
   function handleMove(move: DraftMove) {
     if (!myTurn) return;
     setSelected(null);
-    setLastMoveWasCpu(false);
+    setBlockedHint(false);
+    setShowLastMoveHint(true);
     setJustLandedAt(move.to);
-    window.setTimeout(() => setJustLandedAt(null), 650);
+    window.setTimeout(() => setJustLandedAt(null), 600);
     setGame(prev => {
       const beforeKing = prev.board[move.from.r][move.from.c]?.king ?? false;
       const updated = applyDraftAction(structuredClone(prev), 'solo-human', { type: 'move', from: move.from, to: move.to });
@@ -365,23 +382,23 @@ export function DraftSoloPage() {
     setSelected(null);
     setActiveAnimation(null);
     setJustLandedAt(null);
-    setLastMoveWasCpu(false);
+    setShowLastMoveHint(false);
+    setLastCpuMove(null);
+    setBlockedHint(false);
     setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
   }
 
   const soloHint = room.status === 'finished'
     ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
     : activeAnimation?.isCpu
-      ? (activeAnimation.move.captured ? 'Computer is jumping your piece!' : 'Computer is moving…')
+      ? (activeAnimation.move.captured ? 'Computer jumping…' : 'Computer moving…')
       : !myTurn
-        ? 'Computer is thinking…'
+        ? 'Computer thinking…'
         : room.mustContinueAt
-          ? 'Multi-jump! Tap the red target square to keep capturing.'
-          : selected
-            ? (hasCapture ? 'Tap a red target square to capture (or tap piece again).' : 'Tap a glowing square to move (or tap piece again).')
-            : hasCapture
-              ? 'Capture available! Tap a pulsing piece to jump.'
-              : 'Your turn (Dark) — tap any glowing piece.';
+          ? 'Multi-jump — continue capturing.'
+          : blockedHint && hasCapture
+            ? 'Capture required — jump with a piece that can take.'
+            : 'Your turn (Dark)';
 
   return (
     <div className="jm-shell">
@@ -435,7 +452,18 @@ export function DraftSoloPage() {
                   {soloHint}
                 </span>
               </div>
-              <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+              <div className="flex items-center gap-2">
+                {lastCpuMove && myTurn && !activeAnimation && (
+                  <button
+                    type="button"
+                    onClick={replayLastCpuMove}
+                    className="rounded-full border border-foreground/20 bg-[#fffaf0] px-2.5 py-0.5 text-[11px] font-bold text-[#163b30] hover:bg-[#eaf7ee] cursor-pointer"
+                  >
+                    Replay CPU move
+                  </button>
+                )}
+                <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+              </div>
             </div>
 
             {room.canHuff && (
@@ -455,13 +483,18 @@ export function DraftSoloPage() {
               selected={selected}
               mustContinueAt={room.mustContinueAt}
               lastMove={room.lastMove}
-              lastMoveWasCpu={lastMoveWasCpu}
+              showLastMoveHint={showLastMoveHint}
               activeAnimation={activeAnimation}
               justLandedAt={justLandedAt}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
               disabled={!myTurn}
-              onSelect={setSelected}
+              onSelect={coord => {
+                setBlockedHint(false);
+                if (coord) setShowLastMoveHint(false);
+                setSelected(coord);
+              }}
               onMove={handleMove}
+              onBlockedSelect={() => setBlockedHint(true)}
             />
           </div>
 
@@ -565,21 +598,18 @@ export function DraftRoomPage() {
   const me = room?.players.find(p => p.id === room.meId) ?? null;
   const isHost = Boolean(me && room && me.id === room.hostId);
   const myTurn = Boolean(room && me && room.status === 'playing' && room.turn === me.side);
-  const roomHasCapture = Boolean(myTurn && room?.legalMoves.some(m => Boolean(m.captured)));
+  const [roomBlockedHint, setRoomBlockedHint] = useState(false);
 
   useEffect(() => {
     if (!myTurn || !room) {
       setSelected(null);
+      setRoomBlockedHint(false);
       return;
     }
     if (room.mustContinueAt) {
       setSelected(room.mustContinueAt);
-      return;
     }
-    const origins = new Map<string, DraftCoord>();
-    for (const m of room.legalMoves) origins.set(`${m.from.r},${m.from.c}`, m.from);
-    if (origins.size === 1) setSelected(Array.from(origins.values())[0]);
-  }, [myTurn, room?.mustContinueAt, room?.legalMoves]);
+  }, [myTurn, room?.mustContinueAt]);
 
   async function act(action: Parameters<typeof sendDraftAction>[1]) {
     if (!room || busy) return;
@@ -728,11 +758,9 @@ export function DraftRoomPage() {
                     {room.status === 'finished'
                       ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
                       : room.mustContinueAt && myTurn
-                        ? 'Multi-jump! Tap the red target square to keep capturing.'
+                        ? 'Multi-jump — continue capturing.'
                         : myTurn
-                          ? (selected
-                            ? (roomHasCapture ? 'Tap a red target square to capture (or tap piece again).' : 'Tap a glowing square to move (or tap piece again).')
-                            : roomHasCapture ? 'Capture available! Tap a pulsing piece to jump.' : 'Your turn — tap any glowing piece.')
+                          ? (roomBlockedHint ? 'Capture required — jump with a piece that can take.' : 'Your turn')
                           : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
                   </span>
                 </div>
@@ -759,7 +787,11 @@ export function DraftRoomPage() {
                 huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
                 flipped={me?.side === 'light'}
                 disabled={!myTurn || busy}
-                onSelect={setSelected}
+                onSelect={coord => {
+                  setRoomBlockedHint(false);
+                  setSelected(coord);
+                }}
+                onBlockedSelect={() => setRoomBlockedHint(true)}
                 onMove={m => {
                   playDraftSound(m.captured ? 'capture' : 'move');
                   void act({ type: 'move', from: m.from, to: m.to });
