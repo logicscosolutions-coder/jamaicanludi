@@ -3,7 +3,7 @@ const VOICE_PREF_KEY = 'ludi-voice-reactions-v1';
 // Recorded Jamaican voice clips in artifacts/loodie/public/audio/taunts/
 export const RECORDED_TAUNT_CLIPS: Readonly<Record<string, string>> = {
   backside: 'backside.mp3',
-  cocoafaat: 'cocoafaat.mp3',
+  cock_a_faat: 'cock_a_faat.mp3',
   back_to_base: 'back_to_base.mp3',
   lick_shot: 'lick_shot.mp3',
   go_siddung: 'go_siddung.mp3',

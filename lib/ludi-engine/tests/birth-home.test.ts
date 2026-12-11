@@ -209,9 +209,9 @@ test("private room preset taunts, cooldowns, and personal Kill/Heaven catchphras
   assert.throws(() => applyAction(game, "seat-0", { type: "taunt", tauntId: "back_to_base" }, 6500));
   game = applyAction(game, "seat-0", { type: "taunt", tauntId: "backside" }, 8100);
   assert.equal(game.events[game.events.length - 1]?.tauntId, "backside");
-  game = applyAction(game, "seat-1", { type: "taunt", tauntId: "cocoafaat" }, 8200);
-  assert.equal(game.events[game.events.length - 1]?.tauntId, "cocoafaat");
-  assert.match(game.events[game.events.length - 1]?.text ?? "", /Cocoafaat!/);
+  game = applyAction(game, "seat-1", { type: "taunt", tauntId: "cock_a_faat" }, 8200);
+  assert.equal(game.events[game.events.length - 1]?.tauntId, "cock_a_faat");
+  assert.match(game.events[game.events.length - 1]?.text ?? "", /Cock-a-faat!/);
 
   // Unknown tauntId rejected
   assert.throws(() => applyAction(game, "seat-1", { type: "taunt", tauntId: "not_a_real_taunt" }, 12000));

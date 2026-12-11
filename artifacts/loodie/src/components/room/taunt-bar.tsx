@@ -88,7 +88,7 @@ export function TauntBar({
   );
 }
 
-const KILL_SUGGESTIONS = ['Backside!', 'Cocoafaat!', 'Back to base!', 'Lick shot!', 'Go siddung!'];
+const KILL_SUGGESTIONS = ['Backside!', 'Cock-a-faat!', 'Back to base!', 'Lick shot!', 'Go siddung!'];
 const HEAVEN_SUGGESTIONS = ['Gone a Heaven!', 'Wicked!', 'Touch down!', 'Yard champion!'];
 
 export function CatchphraseEditor({

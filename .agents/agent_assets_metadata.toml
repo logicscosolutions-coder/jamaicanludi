@@ -526,3 +526,59 @@ mtime_ms = 1796948296110
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/5d881589-ea79-440e-ad57-8beefdb010f6/db49051a-0399-4201-b261-1de2311a1238"
 storage_version_token = "1796948340085342"
 content_type = "audio/mpeg"
+
+[[outputs]]
+id = "CfVimYA2KDwHIbuvMxP8q"
+uri = "file://attached_assets/generated_audio/sample_ash_cockafaat.mp3"
+type = "audio"
+title = "Voice A (Ash) — Cock-a-faat!"
+description = "Jamaican Patois test take with Voice A."
+logical_id = "ab5535e5-4b3b-4f8d-9e43-89a0fdcf2983"
+content_hash = "sha256:b0a9102d9c1a8f8ec6bfe993838f28b717976583bc9c08a10860cdaa0b3a2572"
+size = 15957
+mtime_ms = 1796948621506
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ab5535e5-4b3b-4f8d-9e43-89a0fdcf2983/3beef354-47a7-42dc-b655-70d149bd88e6"
+storage_version_token = "1796948622091270"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "FyTh5uAml376GhXtqvkUu"
+uri = "file://attached_assets/generated_audio/sample_ash_backside.mp3"
+type = "audio"
+title = "Voice A (Ash) — Backside!"
+description = "Jamaican Patois test take with Voice A."
+logical_id = "da721e50-293e-4acd-a6c2-cdc0339d69f3"
+content_hash = "sha256:30edc14cac3622860263645256f15cd8df3534d619634471615fe2d9175aff6a"
+size = 16101
+mtime_ms = 1796948621154
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/da721e50-293e-4acd-a6c2-cdc0339d69f3/c46c55f1-a4c3-48f3-a60e-e249f2401554"
+storage_version_token = "1796948622588759"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "6NFcJaflzoy28rjAehYPu"
+uri = "file://attached_assets/generated_audio/sample_echo_cockafaat.mp3"
+type = "audio"
+title = "Voice B (Echo) — Cock-a-faat!"
+description = "Jamaican Patois test take with Voice B."
+logical_id = "ae41f43f-94a6-4194-b099-3844a00b57e7"
+content_hash = "sha256:cbb37dcf64c52280d63a6abd400eed234a6a51a8b4c71e4a326353ee0061d1d9"
+size = 19029
+mtime_ms = 1796948621358
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/ae41f43f-94a6-4194-b099-3844a00b57e7/580d79de-ed7d-477f-a903-20490eb094e4"
+storage_version_token = "1796948623094417"
+content_type = "audio/mpeg"
+
+[[outputs]]
+id = "qIo7JiMNT0sfriB8YW7vk"
+uri = "file://attached_assets/generated_audio/sample_echo_backside.mp3"
+type = "audio"
+title = "Voice B (Echo) — Backside!"
+description = "Jamaican Patois test take with Voice B."
+logical_id = "b6a44c38-5420-45b6-b26b-12d951ccd5bf"
+content_hash = "sha256:3071271838b617b5f3d496834015d7f79284a1c5b8d38ca0f131d2e33f969b7e"
+size = 12861
+mtime_ms = 1796948621162
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/b6a44c38-5420-45b6-b26b-12d951ccd5bf/f4f927e1-d7a1-4c32-ae4b-ff4e2ece6543"
+storage_version_token = "1796948623576875"
+content_type = "audio/mpeg"

@@ -13,7 +13,7 @@ export const TAUNT_PHRASE_MAX = 36;
 
 export const TAUNT_PRESETS: readonly TauntPreset[] = [
   { id: "backside", label: "Backside!", badge: "💥", category: "kill", clip: "backside.mp3" },
-  { id: "cocoafaat", label: "Cocoafaat!", badge: "🔥", category: "kill", clip: "cocoafaat.mp3" },
+  { id: "cock_a_faat", label: "Cock-a-faat!", badge: "🔥", category: "kill", clip: "cock_a_faat.mp3" },
   { id: "back_to_base", label: "Back to base!", badge: "🏠", category: "kill", clip: "back_to_base.mp3" },
   { id: "lick_shot", label: "Lick shot!", badge: "🎯", category: "kill", clip: "lick_shot.mp3" },
   { id: "go_siddung", label: "Go siddung!", badge: "🪑", category: "kill", clip: "go_siddung.mp3" },
