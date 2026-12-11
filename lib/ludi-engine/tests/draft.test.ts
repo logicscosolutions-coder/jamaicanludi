@@ -132,11 +132,26 @@ test("optional Huff rule allows skipping a jump and lets opponent huff the offen
   assert.equal(game.turn, "light"); // Still light's turn after huffing!
 });
 
-test("CPU selects valid moves at all difficulty levels", () => {
+test("CPU selects valid moves at all difficulty levels including Champion", () => {
   const game = createDraftGame("DRFT07", "Host", "g1", { solo: true });
   game.turn = "light";
-  for (const diff of ["easy", "standard", "hard"] as const) {
+  for (const diff of ["easy", "standard", "hard", "champion"] as const) {
     const move = chooseDraftCpuMove(game, diff);
     assert.ok(move !== null);
   }
+});
+
+test("Champion AI chooses a winning double-jump over a single capture", () => {
+  const game = createDraftGame("DRFT08", "Host", "g1", { solo: true });
+  game.board = emptyBoard();
+  game.turn = "light";
+  // Light piece at (1,2) can either jump left to (3,0) [1 capture] or right to (3,4) -> (5,6) [2 captures!]
+  game.board[1][2] = { side: "light", king: false };
+  game.board[2][1] = { side: "dark", king: false };
+  game.board[2][3] = { side: "dark", king: false };
+  game.board[4][5] = { side: "dark", king: false };
+
+  const move = chooseDraftCpuMove(game, "champion");
+  assert.ok(move !== null);
+  assert.deepEqual(move?.to, { r: 3, c: 4 });
 });

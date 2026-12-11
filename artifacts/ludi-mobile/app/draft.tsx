@@ -8,6 +8,7 @@ import {
   chooseDraftCpuMove,
   countPieces,
   createDraftGame,
+  DRAFT_DIFFICULTIES,
   executeDraftMove,
   isDarkSquare,
   publicDraftRoom,
@@ -405,9 +406,13 @@ export default function DraftScreen() {
       <Copy muted>The flip side of the board: 8×8 dark squares, forward & backward captures for men, opportune take, flying kings, and optional Huff rule.</Copy>
       <Card>
         <Copy large>Play Solo vs Computer</Copy>
-        <Row>{(["easy", "standard", "hard"] as const).map(level => (
-          <Button key={level} title={level} secondary={difficulty !== level} onPress={() => setDifficulty(level)} />
+        <Row>{DRAFT_DIFFICULTIES.slice(0, 2).map(level => (
+          <Button key={level.id} title={level.label} secondary={difficulty !== level.id} onPress={() => setDifficulty(level.id)} />
         ))}</Row>
+        <Row>{DRAFT_DIFFICULTIES.slice(2).map(level => (
+          <Button key={level.id} title={level.id === "champion" ? `♛ ${level.label}` : level.label} secondary={difficulty !== level.id} onPress={() => setDifficulty(level.id)} />
+        ))}</Row>
+        <Copy muted>{DRAFT_DIFFICULTIES.find(l => l.id === difficulty)?.tagline}{difficulty === "champion" ? " · Extreme difficulty" : ""}</Copy>
         <Row>
           <Button secondary={huffRule} title="Mandatory capture" onPress={() => setHuffRule(false)} />
           <Button secondary={!huffRule} title="Optional Huff rule" onPress={() => setHuffRule(true)} />

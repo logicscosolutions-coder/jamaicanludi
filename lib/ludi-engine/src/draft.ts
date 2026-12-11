@@ -1,8 +1,22 @@
 import { findTauntPreset, TAUNT_COOLDOWN_MS } from "./taunts.ts";
 
 export type DraftSide = "dark" | "light";
-export type DraftDifficulty = "easy" | "standard" | "hard";
+export type DraftDifficulty = "easy" | "standard" | "hard" | "champion";
 export type DraftStatus = "lobby" | "playing" | "finished";
+
+export interface DraftDifficultyMeta {
+  id: DraftDifficulty;
+  label: string;
+  tagline: string;
+  badge?: string;
+}
+
+export const DRAFT_DIFFICULTIES: readonly DraftDifficultyMeta[] = [
+  { id: "easy", label: "Easy", tagline: "Verandah warm-up" },
+  { id: "standard", label: "Standard", tagline: "Yard regular" },
+  { id: "hard", label: "Hard", tagline: "Corner boss" },
+  { id: "champion", label: "Champion", tagline: "Grandmaster AI", badge: "EXTREME" },
+];
 
 export interface DraftCoord {
   r: number;
@@ -568,19 +582,68 @@ export function executeDraftMove(
   return game;
 }
 
-function evaluateBoard(board: DraftBoard, perspective: DraftSide): number {
+function evaluateBoard(board: DraftBoard, perspective: DraftSide, rich: boolean): number {
   let score = 0;
+  let myCount = 0;
+  let oppCount = 0;
+  let oppMen = 0;
+  let myMen = 0;
+
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       const p = board[r][c];
       if (!p) continue;
-      const sign = p.side === perspective ? 1 : -1;
-      const base = p.king ? 5.5 : 1.5;
-      const advance = p.king ? 0 : (p.side === "dark" ? (7 - r) * 0.08 : r * 0.08);
-      const center = (c >= 2 && c <= 5 && r >= 2 && r <= 5) ? 0.15 : 0;
-      score += sign * (base + advance + center);
+      if (p.side === perspective) {
+        myCount++;
+        if (!p.king) myMen++;
+      } else {
+        oppCount++;
+        if (!p.king) oppMen++;
+      }
     }
   }
+  if (oppCount === 0) return 50000;
+  if (myCount === 0) return -50000;
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const isMine = p.side === perspective;
+      const sign = isMine ? 1 : -1;
+      let val = p.king ? 380 : 100;
+
+      if (!p.king) {
+        // Advancement toward opponent's back row
+        const rank = p.side === "dark" ? (7 - r) : r;
+        val += rank * (rich ? 6.5 : 4);
+        // Back-row bridge defense while enemy still has men
+        const homeRow = p.side === "dark" ? 7 : 0;
+        if (rich && r === homeRow && (isMine ? oppMen > 0 : myMen > 0)) {
+          val += (c === 1 || c === 3 || c === 5) ? 20 : 12;
+        }
+      } else if (rich) {
+        // Flying Kings dominate the long main diagonal (r + c === 7) and center
+        if (r + c === 7) val += 22;
+        if (r >= 2 && r <= 5 && c >= 2 && c <= 5) val += 14;
+      }
+
+      // Center control
+      if (r >= 2 && r <= 5 && c >= 2 && c <= 5) val += rich ? 14 : 8;
+      else if (r >= 1 && r <= 6 && c >= 1 && c <= 6) val += rich ? 6 : 0;
+
+      // Edge protection for men (cannot be jumped from off-board)
+      if (rich && !p.king && (c === 0 || c === 7)) val += 6;
+
+      score += sign * val;
+    }
+  }
+
+  // Endgame advantage: trade down cleanly when ahead
+  if (rich && myCount + oppCount <= 10) {
+    score += (myCount - oppCount) * 18;
+  }
+
   return score;
 }
 
@@ -588,7 +651,7 @@ function simulateMove(
   board: DraftBoard,
   turn: DraftSide,
   move: DraftMove,
-): { board: DraftBoard; nextTurn: DraftSide; continueAt: DraftCoord | null } {
+): { board: DraftBoard; nextTurn: DraftSide; continueAt: DraftCoord | null; promoted: boolean } {
   const next = cloneBoard(board);
   const piece = next[move.from.r][move.from.c]!;
   next[move.from.r][move.from.c] = null;
@@ -596,12 +659,34 @@ function simulateMove(
   if (move.captured) {
     next[move.captured.r][move.captured.c] = null;
     if (capturesFromSquare(next, move.to.r, move.to.c).length > 0) {
-      return { board: next, nextTurn: turn, continueAt: move.to };
+      return { board: next, nextTurn: turn, continueAt: move.to, promoted: false };
     }
   }
   const backRow = turn === "dark" ? 0 : 7;
-  if (!piece.king && move.to.r === backRow) piece.king = true;
-  return { board: next, nextTurn: otherSide(turn), continueAt: null };
+  let promoted = false;
+  if (!piece.king && move.to.r === backRow) {
+    piece.king = true;
+    promoted = true;
+  }
+  return { board: next, nextTurn: otherSide(turn), continueAt: null, promoted };
+}
+
+function orderMoves(board: DraftBoard, turn: DraftSide, moves: DraftMove[]): DraftMove[] {
+  if (moves.length <= 1) return moves;
+  const backRow = turn === "dark" ? 0 : 7;
+  return [...moves].sort((a, b) => {
+    const scoreOf = (m: DraftMove) => {
+      let s = 0;
+      if (m.captured) {
+        const victim = board[m.captured.r][m.captured.c];
+        s += victim?.king ? 40 : 20;
+      }
+      if (m.to.r === backRow && !board[m.from.r][m.from.c]?.king) s += 15;
+      if (m.to.r >= 2 && m.to.r <= 5 && m.to.c >= 2 && m.to.c <= 5) s += 4;
+      return s;
+    };
+    return scoreOf(b) - scoreOf(a);
+  });
 }
 
 export function chooseDraftCpuMove(game: DraftGame, difficulty: DraftDifficulty = "standard"): DraftMove | null {
@@ -611,42 +696,87 @@ export function chooseDraftCpuMove(game: DraftGame, difficulty: DraftDifficulty 
     : allCapturesForSide(game.board, game.turn);
   const moves = forcedCaps.length > 0 ? forcedCaps : legalDraftMoves(game);
   if (moves.length === 0) return null;
+  if (moves.length === 1) return moves[0]!;
   if (difficulty === "easy") {
     return moves[Math.floor(Math.random() * moves.length)]!;
   }
 
   const side = game.turn;
-  const search = (board: DraftBoard, turn: DraftSide, continueAt: DraftCoord | null, depth: number): number => {
-    const caps = continueAt ? capturesFromSquare(board, continueAt.r, continueAt.c) : allCapturesForSide(board, turn);
-    const avail = caps.length > 0 ? caps : allQuietMovesForSide(board, turn);
-    if (avail.length === 0) return turn === side ? -1000 : 1000;
-    if (depth === 0) return evaluateBoard(board, side);
+  const richEval = difficulty === "hard" || difficulty === "champion";
+  const maxDepth = difficulty === "champion" ? 6 : difficulty === "hard" ? 4 : 2;
+  const maxQuiesce = difficulty === "champion" ? 4 : difficulty === "hard" ? 2 : 0;
+  const nodeLimit = difficulty === "champion" ? 18000 : difficulty === "hard" ? 6000 : 1200;
+  let nodes = 0;
 
-    const maximizing = turn === side;
-    let best = maximizing ? -Infinity : Infinity;
-    for (const m of avail) {
-      const sim = simulateMove(board, turn, m);
-      const val = search(sim.board, sim.nextTurn, sim.continueAt, sim.continueAt ? depth : depth - 1);
-      if (maximizing) {
-        if (val > best) best = val;
+  const search = (
+    board: DraftBoard,
+    turn: DraftSide,
+    continueAt: DraftCoord | null,
+    depth: number,
+    quiesce: number,
+    alpha: number,
+    beta: number,
+  ): number => {
+    nodes++;
+    const caps = continueAt ? capturesFromSquare(board, continueAt.r, continueAt.c) : allCapturesForSide(board, turn);
+    const hasCaps = caps.length > 0;
+    const avail = hasCaps ? caps : allQuietMovesForSide(board, turn);
+    if (avail.length === 0) {
+      // Prefer faster wins and slower losses
+      return turn === side ? (-40000 - depth * 100) : (40000 + depth * 100);
+    }
+    if (nodes >= nodeLimit) return evaluateBoard(board, side, richEval);
+    if (depth <= 0) {
+      if (hasCaps && quiesce > 0) {
+        // Quiescence extension: finish tactical capture sequences so Champion never blunders into a double jump
       } else {
-        if (val < best) best = val;
+        return evaluateBoard(board, side, richEval);
       }
     }
-    return best;
+
+    const ordered = richEval ? orderMoves(board, turn, avail) : avail;
+    const maximizing = turn === side;
+    if (maximizing) {
+      let best = -Infinity;
+      for (const m of ordered) {
+        const sim = simulateMove(board, turn, m);
+        const nextDepth = sim.continueAt ? depth : Math.max(0, depth - 1);
+        const nextQuiesce = depth <= 0 ? quiesce - 1 : quiesce;
+        const val = search(sim.board, sim.nextTurn, sim.continueAt, nextDepth, nextQuiesce, alpha, beta);
+        if (val > best) best = val;
+        if (best > alpha) alpha = best;
+        if (beta <= alpha) break;
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (const m of ordered) {
+        const sim = simulateMove(board, turn, m);
+        const nextDepth = sim.continueAt ? depth : Math.max(0, depth - 1);
+        const nextQuiesce = depth <= 0 ? quiesce - 1 : quiesce;
+        const val = search(sim.board, sim.nextTurn, sim.continueAt, nextDepth, nextQuiesce, alpha, beta);
+        if (val < best) best = val;
+        if (best < beta) beta = best;
+        if (beta <= alpha) break;
+      }
+      return best;
+    }
   };
 
-  const depth = difficulty === "hard" ? 2 : 1;
-  let bestMove = moves[0]!;
+  const orderedRoot = orderMoves(game.board, side, moves);
+  const jitter = difficulty === "champion" ? 0 : difficulty === "hard" ? 2 : 10;
+  let bestMove = orderedRoot[0]!;
   let bestScore = -Infinity;
-  for (const m of moves) {
+  let alpha = -Infinity;
+  for (const m of orderedRoot) {
     const sim = simulateMove(game.board, side, m);
-    const val = search(sim.board, sim.nextTurn, sim.continueAt, sim.continueAt ? depth : depth - 1)
-      + (Math.random() * 0.05);
+    const val = search(sim.board, sim.nextTurn, sim.continueAt, sim.continueAt ? maxDepth : maxDepth - 1, maxQuiesce, alpha, Infinity)
+      + (jitter > 0 ? Math.random() * jitter : 0);
     if (val > bestScore) {
       bestScore = val;
       bestMove = m;
     }
+    if (bestScore > alpha) alpha = bestScore;
   }
   return bestMove;
 }
