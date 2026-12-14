@@ -1,4 +1,4 @@
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { BookOpen, Medal, Repeat2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AccountNav } from '@/components/auth/account-nav';
@@ -12,6 +12,12 @@ export function Wordmark({ small }: { small?: boolean }) {
 }
 
 export function SiteHeader({ right, compact = false }: { right?: ReactNode; compact?: boolean }) {
+  const [location] = useLocation();
+  const onDraughtsPage = location === '/draft' || location.startsWith('/draft/');
+  const boardHref = onDraughtsPage ? '/' : '/draft';
+  const boardLabel = onDraughtsPage ? 'Ludi' : 'Draughts';
+  const boardTitle = onDraughtsPage ? 'Flip board back to Jamaican Ludi' : 'Flip board to Jamaican Draughts';
+
   return (
     <header className={compact ? 'jm-nav' : 'jm-nav jm-site-nav relative z-10'}>
         <Link href="/" className="jm-brand" data-testid="link-home">
@@ -23,13 +29,13 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
         <div className="jm-nav-actions flex items-center gap-2">
           {right}
           <Link
-            href="/draft"
+            href={boardHref}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
-            aria-label="Flip board to Jamaican Draughts"
-            title="Flip board to Jamaican Draughts"
+            aria-label={boardTitle}
+            title={boardTitle}
             data-testid="link-nav-draft"
           >
-            <Repeat2 className="w-4 h-4" /><span className="hidden sm:inline">Draughts</span>
+            <Repeat2 className="w-4 h-4" /><span className="hidden sm:inline">{boardLabel}</span>
           </Link>
           <Link
             href="/leaderboard"
