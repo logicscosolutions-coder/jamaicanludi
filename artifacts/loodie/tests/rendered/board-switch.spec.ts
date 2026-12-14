@@ -6,11 +6,13 @@ test('header switch flips from Draughts back to Ludi on every Draughts page', as
   await page.goto('/');
   await expect(switcher).toHaveAttribute('href', '/draft');
   await expect(switcher).toHaveAccessibleName('Flip board to Jamaican Draughts');
+  await expect(switcher).toHaveText('Draughts');
   await switcher.click();
   await expect(page).toHaveURL(/\/draft$/);
 
   await expect(switcher).toHaveAttribute('href', '/');
   await expect(switcher).toHaveAccessibleName('Flip board back to Jamaican Ludi');
+  await expect(switcher).toHaveText('Ludi');
   await switcher.click();
   await expect(page).toHaveURL(/\/$/);
 

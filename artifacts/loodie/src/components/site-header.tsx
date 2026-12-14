@@ -35,7 +35,7 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
             title={boardTitle}
             data-testid="link-nav-draft"
           >
-            <Repeat2 className="w-4 h-4" /><span className="hidden sm:inline">{boardLabel}</span>
+            <Repeat2 className="w-4 h-4" /><span>{boardLabel}</span>
           </Link>
           <Link
             href="/leaderboard"
