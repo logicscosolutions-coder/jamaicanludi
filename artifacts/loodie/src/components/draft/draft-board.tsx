@@ -6,6 +6,7 @@ import {
   type DraftCoord,
   type DraftMove,
   type DraftPiece,
+  type DraftSquareLayout,
   type DraftSide,
 } from '@workspace/ludi-engine/draft';
 
@@ -27,6 +28,7 @@ interface Props {
   activeAnimation?: ActiveDraftAnimation | null;
   justLandedAt?: DraftCoord | null;
   flipped?: boolean;
+  squareLayout?: DraftSquareLayout;
   disabled?: boolean;
   preview?: boolean;
   onSelect?: (coord: DraftCoord | null) => void;
@@ -123,6 +125,7 @@ export function DraftBoardView({
   activeAnimation = null,
   justLandedAt = null,
   flipped = false,
+  squareLayout = 'traditional',
   disabled = false,
   preview = false,
   onSelect,
@@ -158,7 +161,7 @@ export function DraftBoardView({
         <div className="relative grid grid-cols-8 aspect-square overflow-hidden rounded-[12px]">
           {rows.map(r =>
             cols.map(c => {
-              const darkSq = isDarkSquare(r, c);
+              const darkSq = isDarkSquare(r, c, squareLayout);
               const piece = board[r][c];
               const key = `${r},${c}`;
               const isSelected = selected?.r === r && selected?.c === c;

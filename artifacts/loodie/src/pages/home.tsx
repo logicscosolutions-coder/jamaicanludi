@@ -182,7 +182,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
               </button>
             </div>
             <h1 className="jm-title">Jamaican Draughts.<span>Your move.</span></h1>
-            <p className="jm-deck">8×8 dark squares, forward &amp; backward captures, flying kings, and clear draw rules. Challenge the computer or open a private 2-player table.</p>
+            <p className="jm-deck">8×8 black playable squares, forward &amp; backward captures, flying kings, and clear draw rules. Challenge the computer or open a private 2-player table.</p>
 
             <div className="rounded-2xl border-2 border-[#163b30]/15 bg-[#fffdf7] p-4 space-y-3" data-testid="home-draft-solo-card">
               <div className="flex items-center justify-between gap-2">
@@ -337,7 +337,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
         </section>
         )}
       </main>
-      <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draughts' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 dark squares' : '2–6 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
+      <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draughts' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 black squares' : '2–6 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
     </div>
   </div>;
 }

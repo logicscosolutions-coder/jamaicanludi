@@ -8,6 +8,7 @@ import {
   createDraftGame,
   createInitialDraftBoard,
   executeDraftMove,
+  isDarkSquare,
   joinDraftGame,
   legalDraftMoves,
   type DraftBoard,
@@ -17,16 +18,42 @@ function emptyBoard(): DraftBoard {
   return Array.from({ length: 8 }, () => Array(8).fill(null));
 }
 
-test("initial board has 12 dark and 12 light pieces on dark squares and dark moves first", () => {
+test("Traditional Jamaican board uses black squares with Black's bottom-right playable corner", () => {
   const board = createInitialDraftBoard();
   const counts = countPieces(board);
   assert.deepEqual(counts, { dark: 12, light: 12 });
 
   const game = createDraftGame("DRFT01", "Host", "g1", { solo: true });
+  assert.equal(game.squareLayout, "traditional");
   assert.equal(game.turn, "dark");
+  assert.equal(isDarkSquare(7, 0), false); // bottom-left is a light square
+  assert.equal(isDarkSquare(7, 7), true); // Black's bottom-right is playable
+  assert.equal(board[7]?.[0], null);
+  assert.equal(board[7]?.[7]?.side, "dark");
+  assert.equal(board[0]?.[0]?.side, "light");
+  assert.equal(board[0]?.[1], null);
   const moves = legalDraftMoves(game);
   assert.equal(moves.length, 7); // 7 opening moves for Dark on row 5
   assert.ok(moves.every(m => m.from.r === 5 && m.to.r === 4));
+});
+
+test("saved pre-orientation rooms keep their square colors until rematch", () => {
+  const game = createDraftGame("DRFT15", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  delete game.squareLayout; // Pre-update persisted snapshots have no layout marker.
+  game.board = createInitialDraftBoard("legacy");
+  applyDraftAction(game, "g1", { type: "start" }, 100);
+  assert.equal(game.squareLayout, "legacy");
+  assert.equal(game.board[7]?.[0]?.side, "dark");
+  assert.equal(game.board[7]?.[7], null);
+
+  game.status = "finished";
+  game.winner = "dark";
+  game.winReason = "captured_all";
+  applyDraftAction(game, "g2", { type: "rematch" }, 200);
+  assert.equal(game.squareLayout, "traditional");
+  assert.equal(game.board[7]?.[0], null);
+  assert.equal(game.board[7]?.[7]?.side, "dark");
 });
 
 test("men capture both forward and backward, and captures are mandatory by default", () => {

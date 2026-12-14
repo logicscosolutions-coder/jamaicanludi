@@ -18,6 +18,7 @@ import {
   type DraftDifficulty,
   type DraftGame,
   type DraftMove,
+  type DraftSquareLayout,
   type PublicDraftRoom,
 } from "@workspace/ludi-engine/draft";
 import { useDevice } from "@/lib/device";
@@ -55,7 +56,7 @@ async function draftFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function NativeDraftBoard({
-  board, legalMoves, selected, mustContinueAt, lastMove, pendingCpuMove = null, showLastMoveHint = false, huffSquares = [], flipped = false, disabled = false, preview = false, onSelect, onMove,
+  board, legalMoves, selected, mustContinueAt, lastMove, pendingCpuMove = null, showLastMoveHint = false, huffSquares = [], flipped = false, squareLayout = "traditional", disabled = false, preview = false, onSelect, onMove,
 }: {
   board: DraftBoard;
   legalMoves: DraftMove[];
@@ -66,6 +67,7 @@ export function NativeDraftBoard({
   showLastMoveHint?: boolean;
   huffSquares?: DraftCoord[];
   flipped?: boolean;
+  squareLayout?: DraftSquareLayout;
   disabled?: boolean;
   preview?: boolean;
   onSelect?: (c: DraftCoord | null) => void;
@@ -86,7 +88,7 @@ export function NativeDraftBoard({
           Array.from({ length: 8 }, (_, vc) => {
             const r = flipped ? 7 - vr : vr;
             const col = flipped ? 7 - vc : vc;
-            const darkSq = isDarkSquare(r, col);
+            const darkSq = isDarkSquare(r, col, squareLayout);
             const piece = board[r][col];
             const key = `${r},${col}`;
             const target = !disabled && !preview ? targets.get(key) : undefined;
@@ -307,6 +309,7 @@ export default function DraftScreen() {
           pendingCpuMove={pendingCpuMove}
           showLastMoveHint={showLastMoveHint}
           huffSquares={soloRoom.canHuff ? soloRoom.pendingHuff?.squares : []}
+          squareLayout={soloRoom.squareLayout ?? "legacy"}
           disabled={!myTurn}
           onSelect={coord => {
             if (coord) setShowLastMoveHint(false);
@@ -376,6 +379,7 @@ export default function DraftScreen() {
               lastMove={room.lastMove}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
               flipped={me?.side === "light"}
+              squareLayout={room.squareLayout ?? "legacy"}
               disabled={!myTurn || busy}
               onSelect={setSelected}
               onMove={m => {
@@ -391,7 +395,7 @@ export default function DraftScreen() {
 
   return (
     <Page title="Jamaican Draughts" back>
-      <Copy muted>The flip side of the board: 8×8 dark squares, forward & backward captures for men, opportune take, flying kings, and optional Huff rule.</Copy>
+      <Copy muted>8×8 black squares, with Black’s bottom-right playable and bottom-left light; 12 men each, Black starts. Men capture forward and backward, with flying kings and optional Huff.</Copy>
       <Copy muted>Draws: bare king vs bare king, threefold repetition, 13-move 3+ kings vs 1 king (no men), or 15 king-only moves without capture. No legal move is a loss.</Copy>
       <Card>
         <Copy large>Play Draughts Solo vs Computer</Copy>

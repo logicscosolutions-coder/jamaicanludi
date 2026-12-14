@@ -3,6 +3,7 @@ import { findTauntPreset, TAUNT_COOLDOWN_MS } from "./taunts.ts";
 export type DraftSide = "dark" | "light";
 export type DraftDifficulty = "easy" | "standard" | "hard" | "champion";
 export type DraftStatus = "lobby" | "playing" | "finished";
+export type DraftSquareLayout = "traditional" | "legacy";
 
 export interface DraftDifficultyMeta {
   id: DraftDifficulty;
@@ -64,6 +65,7 @@ export interface DraftGame {
   status: DraftStatus;
   hostId: string;
   huffRule: boolean;
+  squareLayout?: DraftSquareLayout;
   board: DraftBoard;
   turn: DraftSide;
   mustContinueAt: DraftCoord | null;
@@ -116,19 +118,20 @@ export function inBounds(r: number, c: number): boolean {
   return r >= 0 && r < 8 && c >= 0 && c < 8;
 }
 
-export function isDarkSquare(r: number, c: number): boolean {
-  return (r + c) % 2 === 1;
+export function isDarkSquare(r: number, c: number, layout: DraftSquareLayout = "traditional"): boolean {
+  // Traditional Jamaican setup keeps the bottom-left light and Black's bottom-right playable.
+  return (r + c) % 2 === (layout === "traditional" ? 0 : 1);
 }
 
 export function otherSide(side: DraftSide): DraftSide {
   return side === "dark" ? "light" : "dark";
 }
 
-export function createInitialDraftBoard(): DraftBoard {
+export function createInitialDraftBoard(layout: DraftSquareLayout = "traditional"): DraftBoard {
   const board: DraftBoard = Array.from({ length: 8 }, () => Array<DraftPiece | null>(8).fill(null));
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
-      if (!isDarkSquare(r, c)) continue;
+      if (!isDarkSquare(r, c, layout)) continue;
       if (r <= 2) board[r][c] = { side: "light", king: false };
       else if (r >= 5) board[r][c] = { side: "dark", king: false };
     }
@@ -395,6 +398,7 @@ export function createDraftGame(
     status: options?.solo ? "playing" : "lobby",
     hostId,
     huffRule: Boolean(options?.huffRule),
+    squareLayout: "traditional",
     board: createInitialDraftBoard(),
     turn: "dark",
     mustContinueAt: null,
@@ -550,7 +554,8 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     if (actor.id !== game.hostId) throw new DraftError("Only the host can start the game.", 403);
     if (game.players.length < 2) throw new DraftError("Need two players to start Jamaican Draughts.", 409);
     game.status = "playing";
-    game.board = createInitialDraftBoard();
+    game.squareLayout ??= "legacy";
+    game.board = createInitialDraftBoard(game.squareLayout);
     game.turn = "dark";
     game.mustContinueAt = null;
     game.pendingHuff = null;
@@ -623,6 +628,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     for (const p of game.players) {
       p.side = otherSide(p.side);
     }
+    game.squareLayout = "traditional";
     game.board = createInitialDraftBoard();
     game.turn = "dark";
     game.mustContinueAt = null;

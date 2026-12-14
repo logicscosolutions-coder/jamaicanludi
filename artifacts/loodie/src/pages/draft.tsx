@@ -40,7 +40,7 @@ function DraftRulesCard() {
     <details className="rounded-2xl bg-card sticker p-4 text-sm" data-testid="panel-draft-rules">
       <summary className="cursor-pointer font-bold text-[#163b30] select-none">Jamaican Draughts rules (quick guide)</summary>
       <ul className="mt-3 space-y-1.5 text-xs text-foreground/80 list-disc pl-4">
-        <li><strong>8×8 dark squares:</strong> 12 pieces each; <strong>Dark (Black)</strong> moves first.</li>
+        <li><strong>8×8 black squares:</strong> 12 pieces each, set on the first three rows. Black moves first; from Black’s side, the bottom-right square is playable and the bottom-left is light.</li>
         <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
         <li><strong>Mandatory &amp; Opportune Take:</strong> Captures are compulsory, and you may pick any legal capture path (no need to take the longest). Multi-jumps must finish in the same turn.</li>
         <li><strong>Optional Huff rule:</strong> When turned on, skipping a jump leaves that piece open for your opponent to tap <strong>Huff!</strong> and remove it before their move.</li>
@@ -94,7 +94,7 @@ export function DraftHubPage() {
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#0f8a43]">Flip side of the board</p>
             <h1 className="font-display text-3xl sm:text-4xl text-[#163b30]">Jamaican Draughts</h1>
-            <p className="mt-1 text-sm text-foreground/75">8×8 dark squares · forward &amp; backward captures · flying kings.</p>
+            <p className="mt-1 text-sm text-foreground/75">8×8 black squares · forward &amp; backward captures · flying kings.</p>
           </div>
           <Link
             href="/"
@@ -506,6 +506,7 @@ export function DraftSoloPage() {
               activeAnimation={activeAnimation}
               justLandedAt={justLandedAt}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+              squareLayout={room.squareLayout ?? 'legacy'}
               disabled={!myTurn}
               onSelect={coord => {
                 setBlockedHint(false);
@@ -846,6 +847,7 @@ export function DraftRoomPage() {
                 lastMove={room.lastMove}
                 huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
                 flipped={me?.side === 'light'}
+                squareLayout={room.squareLayout ?? 'legacy'}
                 disabled={!myTurn || busy}
                 onSelect={coord => {
                   setRoomBlockedHint(false);
