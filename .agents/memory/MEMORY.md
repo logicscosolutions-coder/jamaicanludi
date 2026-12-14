@@ -2,6 +2,7 @@
 - [Local practice conflicts](local-practice-conflicts.md) — require atomic coordination for saves and deletions; unsupported browsers must fail explicitly, not overwrite.
 - [Testing authority](testing-authority.md) — reuse can be rejected across requests; start a fresh scoped tester when connector authority differs.
 - [Player records](player-records.md) — records follow accounts across devices; retain rankings and make first-place celebrations unmistakable.
+- [Separate Draughts records](draughts-record-separation.md) — keep Draughts milestones and leaderboard totals independent from Jamaican Ludi stats.
 - [Opening rule](opening-rule.md) — the first player to throw a six / born first starts, not the highest opening roll.
 - [Player limit](player-limit.md) — the user reduced the maximum from ten players to six; this supersedes the original expanded-board scope.
 - [Colour preference scope](color-preference-scope.md) — browser-local convenience for new tables, not online identity or permission to change existing seats.
