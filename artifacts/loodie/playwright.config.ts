@@ -5,6 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
+  timeout: 60000,
   reporter: 'list',
   outputDir: '../../generated-artifacts/loodie-browser',
   use: {

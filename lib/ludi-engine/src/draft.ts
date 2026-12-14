@@ -397,7 +397,7 @@ export function createDraftGame(
     revision: 1,
     status: options?.solo ? "playing" : "lobby",
     hostId,
-    huffRule: Boolean(options?.huffRule),
+    huffRule: options?.huffRule ?? true,
     squareLayout: "traditional",
     board: createInitialDraftBoard(),
     turn: "dark",

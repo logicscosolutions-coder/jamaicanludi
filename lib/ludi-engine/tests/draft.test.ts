@@ -37,6 +37,11 @@ test("Traditional Jamaican board uses black squares with Black's bottom-right pl
   assert.ok(moves.every(m => m.from.r === 5 && m.to.r === 4));
 });
 
+test("new Draughts games enable Huff by default and allow strict mandatory captures", () => {
+  assert.equal(createDraftGame("DRFT16", "Host", "g1").huffRule, true);
+  assert.equal(createDraftGame("DRFT17", "Host", "g1", { huffRule: false }).huffRule, false);
+});
+
 test("saved pre-orientation rooms keep their square colors until rematch", () => {
   const game = createDraftGame("DRFT15", "Host", "g1");
   joinDraftGame(game, "Guest", "g2");

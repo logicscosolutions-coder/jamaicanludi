@@ -17,10 +17,11 @@ import {
   type PublicDraftRoom,
 } from '@workspace/ludi-engine/draft';
 import { SiteHeader } from '@/components/site-header';
+import { useAccount } from '@/hooks/use-account';
 import { DraftBoardPreview, DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
-import { createDraftRoom, getDraftRoom, joinDraftRoom, sendDraftAction } from '@/lib/draft-api';
+import { createDraftRoom, getDraftRoom, joinDraftRoom, linkDraftAccount, sendDraftAction, type DraftRoomData } from '@/lib/draft-api';
 
 const NAME_KEY = 'loodie:name';
 
@@ -43,7 +44,7 @@ function DraftRulesCard() {
         <li><strong>8×8 black squares:</strong> 12 pieces each, set on the first three rows. Black moves first; from Black’s side, the bottom-right square is playable and the bottom-left is light.</li>
         <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
         <li><strong>Mandatory &amp; Opportune Take:</strong> Captures are compulsory, and you may pick any legal capture path (no need to take the longest). Multi-jumps must finish in the same turn.</li>
-        <li><strong>Optional Huff rule:</strong> When turned on, skipping a jump leaves that piece open for your opponent to tap <strong>Huff!</strong> and remove it before their move.</li>
+        <li><strong>Huff rule (on by default):</strong> If you choose to skip a capture, your opponent may tap <strong>Huff!</strong> and remove the exposed piece before their move. Turn Huff off for strict mandatory captures.</li>
         <li><strong>Flying Kings:</strong> Crowned only when finishing a move on the opponent’s back row (passing through mid-jump does not crown). Kings slide and capture diagonally across multiple open squares.</li>
         <li><strong>Draws:</strong> Bare king against bare king; the same position with the same player to move occurring three times; 13 moves by three or more kings against one lone king (with no men on the board); or 15 consecutive king-only moves without a capture. Players in private rooms may also agree to a draw.</li>
         <li><strong>No legal move means a loss.</strong> Other material-only endings, such as two kings against one, are not automatically declared draws.</li>
@@ -63,7 +64,7 @@ export function DraftHubPage() {
   });
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<'create' | 'join'>('create');
-  const [huffRule, setHuffRule] = useState(false);
+  const [huffRule, setHuffRule] = useState(true);
   const [difficulty, setDifficulty] = useState<DraftDifficulty>('standard');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -104,6 +105,15 @@ export function DraftHubPage() {
             <Repeat2 className="w-4 h-4" /> Flip back to Ludi
           </Link>
         </div>
+
+        <nav className="flex flex-wrap gap-2" aria-label="Draughts records and competition">
+          <Link href="/draft/accomplishments" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3.5 py-2 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]" data-testid="link-draft-accomplishments">
+            <Trophy className="h-4 w-4" /> My Draughts milestones
+          </Link>
+          <Link href="/draft/leaderboard" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d4a017]/50 bg-[#fff8df] px-3.5 py-2 text-xs font-bold text-[#163b30] hover:bg-[#fff1bb]" data-testid="link-draft-leaderboard">
+            <Trophy className="h-4 w-4 text-[#b8860b]" /> Draughts leaderboard
+          </Link>
+        </nav>
 
         <section
           className="rounded-3xl border-2 border-[#163b30]/15 bg-card p-4 sm:p-5"
@@ -186,7 +196,7 @@ export function DraftHubPage() {
                 checked={huffRule}
                 onChange={e => setHuffRule(e.target.checked)}
               />
-              Enable optional Huff rule (allow skipping a capture)
+              Huff rule (on by default; off means mandatory captures)
             </label>
             <button
               type="button"
@@ -258,7 +268,7 @@ export function DraftHubPage() {
                     onChange={e => setHuffRule(e.target.checked)}
                     data-testid="input-draft-huff"
                   />
-                  Optional Huff rule (default off: strict mandatory capture)
+                  Huff rule (on by default; off means mandatory captures)
                 </label>
               )}
               {error && <p role="alert" className="text-xs font-bold text-[#9e1f18]">{error}</p>}
@@ -284,7 +294,7 @@ export function DraftSoloPage() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const initDiff = (['easy', 'standard', 'hard', 'champion'].includes(params.get('difficulty') || '')
     ? params.get('difficulty') : 'standard') as DraftDifficulty;
-  const initHuff = params.get('huff') === '1';
+  const initHuff = params.get('huff') !== '0';
 
   const [difficulty, setDifficulty] = useState<DraftDifficulty>(initDiff);
   const [huffRule, setHuffRule] = useState<boolean>(initHuff);
@@ -547,7 +557,7 @@ export function DraftSoloPage() {
                   checked={huffRule}
                   onChange={e => { setHuffRule(e.target.checked); reset(difficulty, e.target.checked); }}
                 />
-                Optional Huff rule
+                Huff rule (on by default)
               </label>
             </div>
 
@@ -570,8 +580,10 @@ export function DraftSoloPage() {
 
 export function DraftRoomPage() {
   const { code = '' } = useParams<{ code: string }>();
-  const [room, setRoom] = useState<PublicDraftRoom | null>(null);
+  const [room, setRoom] = useState<DraftRoomData | null>(null);
+  const account = useAccount();
   const [error, setError] = useState('');
+  const [milestoneNotices, setMilestoneNotices] = useState<{ id: string; title: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<DraftCoord | null>(null);
   const [joinName, setJoinName] = useState(() => {
@@ -596,6 +608,12 @@ export function DraftRoomPage() {
     const t = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(t);
   }, [cooldownUntil]);
+
+  useEffect(() => {
+    if (!milestoneNotices.length) return;
+    const timer = window.setTimeout(() => setMilestoneNotices([]), 6500);
+    return () => window.clearTimeout(timer);
+  }, [milestoneNotices]);
 
   useEffect(() => {
     let alive = true;
@@ -654,9 +672,26 @@ export function DraftRoomPage() {
     try {
       const updated = await sendDraftAction(room.code, action);
       setRoom(updated);
+      if (updated.milestoneAnnouncements?.length) {
+        setMilestoneNotices(updated.milestoneAnnouncements.map(({ id, title }) => ({ id, title })));
+      }
       if (action.type === 'move') setSelected(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete action.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function linkAccount() {
+    if (!room || account.kind !== 'signed-in' || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await linkDraftAccount(room.code, { confirm: true });
+      setRoom({ ...room, recordingStatus: 'linked' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not link your account to this seat.');
     } finally {
       setBusy(false);
     }
@@ -730,9 +765,31 @@ export function DraftRoomPage() {
           </button>
         </div>
 
+        <nav className="flex flex-wrap gap-2" aria-label="Draughts records">
+          <Link href="/draft/accomplishments" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]">
+            <Trophy className="h-3.5 w-3.5" /> Draughts milestones
+          </Link>
+          <Link href="/draft/leaderboard" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]">
+            <Trophy className="h-3.5 w-3.5" /> Draughts leaderboard
+          </Link>
+        </nav>
+
         {error && <p role="alert" className="rounded-xl border-2 border-[#d9342b] bg-[#fff3f2] px-4 py-2 text-xs font-bold text-[#9e1f18]">{error}</p>}
 
-        {!me && room.status === 'lobby' && (
+        {milestoneNotices.length > 0 && (
+          <div className="rounded-2xl border-2 border-[#d4a017] bg-gradient-to-r from-[#fff8df] to-[#fff1bb] px-4 py-3 text-sm text-[#163b30] shadow-md" role="status" aria-live="polite" data-testid="draft-milestone-notice">
+            <strong className="block">Draughts milestone earned!</strong>
+            {milestoneNotices.map(item => <span key={item.id} className="mr-2">{item.title}</span>)}
+          </div>
+        )}
+
+        {room.recordingStatus === 'different_account' && (
+          <p role="alert" className="rounded-xl border-2 border-[#d9342b] bg-[#fff3f2] px-4 py-2 text-xs font-bold text-[#9e1f18]">
+            This seat belongs to another account. Sign in to that account to play here.
+          </p>
+        )}
+
+        {!me && room.status === 'lobby' && room.recordingStatus !== 'different_account' && (
           <form onSubmit={submitJoin} className="rounded-2xl bg-card sticker p-5 max-w-md mx-auto space-y-3">
             <h2 className="font-display text-2xl text-[#163b30]">Join this Draughts table</h2>
             <p className="text-xs text-foreground/70">{room.players[0]?.name} is waiting to play Jamaican Draughts.</p>
@@ -761,6 +818,22 @@ export function DraftRoomPage() {
                 </li>
               ))}
             </ul>
+            {me && account.kind === 'signed-in' && (
+              room.recordingStatus === 'linked'
+                ? <p className="rounded-lg bg-[#eaf7ee] px-3 py-2 text-xs font-semibold text-[#163b30]" role="status">This seat is linked. This round will count toward your private Draughts milestones.</p>
+                : room.recordingStatus === 'guest'
+                  ? <div className="rounded-xl border border-[#d4a017]/50 bg-[#fff8df] p-3 text-xs text-[#163b30]">
+                    <p className="font-bold">Want this round to count?</p>
+                    <p className="mt-1">Link your current seat before the host starts. Draughts records stay separate from Ludi.</p>
+                    <button type="button" onClick={() => void linkAccount()} disabled={busy} className="mt-2 rounded-lg bg-[#163b30] px-3 py-2 font-bold text-white disabled:opacity-50" data-testid="button-link-draft-account">
+                      {busy ? 'Linking…' : 'Link this seat'}
+                    </button>
+                  </div>
+                  : null
+            )}
+            {me && room.recordingStatus === 'signed_out' && (
+              <p className="text-xs text-foreground/70">Sign in and link your seat before the host starts if you want this round to count.</p>
+            )}
             <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
               <input
                 type="checkbox"
@@ -769,7 +842,7 @@ export function DraftRoomPage() {
                 disabled={!isHost || busy}
                 onChange={e => void act({ type: 'set_huff', huffRule: e.target.checked })}
               />
-              Optional Huff rule (host setting)
+              Huff rule (host setting; on by default)
             </label>
             {isHost ? (
               <button
@@ -804,6 +877,8 @@ export function DraftRoomPage() {
                 </div>
                 <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
               </div>
+              {room.recordingStatus === 'recording' && <p className="text-xs font-semibold text-[#0f8a43]" role="status">This Draughts round is linked to your account.</p>}
+              {room.recordingStatus === 'next_round' && account.kind === 'signed-in' && <p className="rounded-lg bg-[#fff8df] px-3 py-2 text-xs text-[#163b30]">This round started before your account was linked. Sign in and link your seat in the next lobby to start earning Draughts milestones.</p>}
 
               {room.status === 'playing' && room.drawOfferBy && room.drawOfferBy !== me?.side && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#d4a017] bg-[#fff8df] px-4 py-3" role="status">

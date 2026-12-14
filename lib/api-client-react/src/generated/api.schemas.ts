@@ -483,6 +483,130 @@ export interface Accomplishments {
   milestones: Milestone[];
 }
 
+export type DraftMilestoneCategory = typeof DraftMilestoneCategory[keyof typeof DraftMilestoneCategory];
+
+
+export const DraftMilestoneCategory = {
+  victories: 'victories',
+  board: 'board',
+  dedication: 'dedication',
+} as const;
+
+export interface DraftMilestone {
+  id: string;
+  title: string;
+  description: string;
+  category: DraftMilestoneCategory;
+  /** @minimum 0 */
+  progress: number;
+  /** @minimum 1 */
+  target: number;
+  /** @nullable */
+  earnedAt: string | null;
+  /** @minimum 0 */
+  points: number;
+}
+
+export interface DraftAccomplishmentSummary {
+  points: number;
+  level: number;
+  earned: number;
+  total: number;
+}
+
+export interface DraftAccomplishmentTotals {
+  moves: number;
+  captures: number;
+  kings: number;
+  activeDays: number;
+  wins: number;
+  finishes: number;
+}
+
+export interface DraftAccomplishmentStreaks {
+  currentWins: number;
+  bestWins: number;
+  currentDays: number;
+  bestDays: number;
+}
+
+export interface DraftDailyGoal {
+  id: string;
+  title: string;
+  progress: number;
+  target: number;
+}
+
+export interface DraftActivityDay {
+  day: string;
+  active: boolean;
+}
+
+export interface DraftDailyProgress {
+  day: string;
+  timeZone: string;
+  resetAt: string;
+  playedToday: boolean;
+  week: DraftActivityDay[];
+  goals: DraftDailyGoal[];
+}
+
+export interface DraftAccomplishments {
+  summary: DraftAccomplishmentSummary;
+  totals: DraftAccomplishmentTotals;
+  streaks: DraftAccomplishmentStreaks;
+  daily: DraftDailyProgress;
+  milestones: DraftMilestone[];
+}
+
+export interface DraftLeaderboardEntry {
+  alias: string;
+  /** @minimum 1 */
+  rank: number;
+  /** @minimum 0 */
+  wins: number;
+}
+
+export interface DraftLeaderboardPage {
+  entries: DraftLeaderboardEntry[];
+  /** @minimum 0 */
+  total: number;
+  /** @minimum 0 */
+  offset: number;
+  /** @nullable */
+  nextOffset: number | null;
+}
+
+export interface DraftLeaderboardEnrollment {
+  enrolled: boolean;
+  /** @nullable */
+  alias: string | null;
+  aliasChoices: string[];
+  /** @minimum 0 */
+  eligibleWins: number;
+  position: DraftLeaderboardEntry | null;
+}
+
+export interface DraftLeaderboardEnrollmentInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  alias: string;
+  adultConfirmed: true;
+  publicSharingConsent: true;
+}
+
+export const DraftLinkAccountInputValue = {
+  confirm: true,
+} as const;
+export type DraftLinkAccountInput = typeof DraftLinkAccountInputValue;
+
+export const DraftRoomAccountLinkValue = {
+  linked: true,
+} as const;
+export type DraftRoomAccountLink = typeof DraftRoomAccountLinkValue;
+
 export type PersonalResultFinishKind = typeof PersonalResultFinishKind[keyof typeof PersonalResultFinishKind];
 
 
@@ -1064,6 +1188,14 @@ export type ListAdminPlayersParams = {
 /**
  * @minimum 0
  * @maximum 100000
+ */
+offset?: number;
+};
+
+export type GetDraftLeaderboardParams = {
+/**
+ * @minimum 0
+ * @maximum 10000
  */
 offset?: number;
 };

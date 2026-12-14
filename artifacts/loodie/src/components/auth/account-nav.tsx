@@ -1,5 +1,5 @@
 import { useClerk, useUser } from '@clerk/react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { Award, LogOut, Trophy, Settings, BarChart3, ShieldAlert, UserRound } from 'lucide-react';
 import { getGetAdminAnalyticsAccessQueryKey, getGetQuickModerationAccessQueryKey, useGetAdminAnalyticsAccess, useGetQuickModerationAccess } from '@workspace/api-client-react';
 import { AccountSettings } from './account-settings';
@@ -11,14 +11,16 @@ function initials(name: string) {
 }
 
 export function AccountNav() {
+  const [location] = useLocation();
+  const onDraughtsPage = location === '/draft' || location.startsWith('/draft/');
   const account = useAccount();
   if (account.kind === 'loading') return <span className="ac-nav-skel" data-testid="status-auth-loading" aria-label="Checking account" />;
   if (account.kind === 'unavailable') return <span className="ac-nav-note" data-testid="status-auth-unavailable" title="Guest play, rules and practice still work.">Accounts offline</span>;
   if (account.kind === 'signed-out') return <Link href={signInHref()} className="ac-nav-signin" data-testid="link-sign-in">Sign in</Link>;
-  return <SignedInNav />;
+  return <SignedInNav onDraughtsPage={onDraughtsPage} />;
 }
 
-function SignedInNav() {
+function SignedInNav({ onDraughtsPage }: { onDraughtsPage: boolean }) {
   const { user } = useUser();
   const { signOut } = useClerk();
   const name = user?.firstName || user?.username || user?.primaryEmailAddress?.emailAddress?.split('@')[0] || 'Player';
@@ -29,8 +31,8 @@ function SignedInNav() {
       {modAccess.data?.canRead === true && <Link href="/admin/quick-match" className="ac-nav-record" aria-label="Quick Match reports" title="Quick Match reports" data-testid="link-admin-quick-match"><ShieldAlert size={15} aria-hidden="true" /><span className="hidden lg:inline">Reports</span></Link>}
       {access.data?.canRead === true && <Link href="/admin/analytics" className="ac-nav-record" aria-label="Owner dashboard" title="Owner dashboard" data-testid="link-admin-analytics"><BarChart3 size={15} aria-hidden="true" /><span className="hidden lg:inline">Dashboard</span></Link>}
       <Link href="/profile" className="ac-nav-record" aria-label="Profile" title="Optional profile" data-testid="link-profile"><UserRound size={15} aria-hidden="true" /><span className="hidden lg:inline">Profile</span></Link>
-      <Link href="/my-record" className="ac-nav-record" aria-label="My Record" title="My Record" data-testid="link-my-record"><Trophy size={15} aria-hidden="true" /><span className="hidden sm:inline">My Record</span></Link>
-      <Link href="/accomplishments" className="ac-nav-record" aria-label="Accomplishments" title="Accomplishments" data-testid="link-accomplishments"><Award size={15} aria-hidden="true" /><span className="hidden md:inline">Trophies</span></Link>
+      <Link href="/my-record" className="ac-nav-record" aria-label={onDraughtsPage ? 'Jamaican Ludi record' : 'My Record'} title={onDraughtsPage ? 'Jamaican Ludi record' : 'My Record'} data-testid="link-my-record"><Trophy size={15} aria-hidden="true" /><span className="hidden sm:inline">{onDraughtsPage ? 'Ludi record' : 'My Record'}</span></Link>
+      <Link href={onDraughtsPage ? '/draft/accomplishments' : '/accomplishments'} className="ac-nav-record" aria-label={onDraughtsPage ? 'Draughts milestones' : 'Accomplishments'} title={onDraughtsPage ? 'Draughts milestones' : 'Accomplishments'} data-testid="link-accomplishments"><Award size={15} aria-hidden="true" /><span className="hidden md:inline">{onDraughtsPage ? 'Draughts' : 'Trophies'}</span></Link>
       <span className="ac-avatar" title={name} data-testid="text-account-initials">{initials(name)}</span>
       <details className="relative">
         <summary className="ac-nav-record cursor-pointer list-none" aria-label="Account settings" title="Account settings" data-testid="open-account-settings"><Settings size={16} aria-hidden="true" /></summary>

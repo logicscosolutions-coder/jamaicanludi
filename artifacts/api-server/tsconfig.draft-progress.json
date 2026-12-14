@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "allowImportingTsExtensions": true,
+    "tsBuildInfoFile": ".draft-progress.tsbuildinfo"
+  },
+  "include": ["tests/draft-progress.test.ts"]
+}

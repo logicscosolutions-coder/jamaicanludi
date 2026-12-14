@@ -36,7 +36,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
   const [boardFlipped, setBoardFlipped] = useState(false);
   const [draftMode, setDraftMode] = useState<'create' | 'join'>('create');
   const [draftDifficulty, setDraftDifficulty] = useState<DraftDifficulty>('standard');
-  const [draftHuff, setDraftHuff] = useState(false);
+  const [draftHuff, setDraftHuff] = useState(true);
   const [draftCode, setDraftCode] = useState('');
   const [draftBusy, setDraftBusy] = useState(false);
   const [draftError, setDraftError] = useState('');
@@ -234,7 +234,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
                   checked={draftHuff}
                   onChange={e => setDraftHuff(e.target.checked)}
                 />
-                Optional Huff rule (default off: strict mandatory capture)
+                Huff rule (on by default; off means mandatory captures)
               </label>
               <button
                 type="button"

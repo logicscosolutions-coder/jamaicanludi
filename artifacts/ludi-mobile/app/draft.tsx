@@ -157,9 +157,9 @@ export default function DraftScreen() {
   const d = useDevice();
   const [view, setView] = useState<"hub" | "solo" | "room">("hub");
   const [difficulty, setDifficulty] = useState<DraftDifficulty>("standard");
-  const [huffRule, setHuffRule] = useState(false);
+  const [huffRule, setHuffRule] = useState(true);
   const [soloGame, setSoloGame] = useState<DraftGame>(() =>
-    createDraftGame("SOLO", "You", "solo-human", { solo: true, huffRule: false, cpuDifficulty: "standard" }),
+    createDraftGame("SOLO", "You", "solo-human", { solo: true, huffRule: true, cpuDifficulty: "standard" }),
   );
   const [room, setRoom] = useState<PublicDraftRoom | null>(null);
   const [roomCode, setRoomCode] = useState("");
@@ -395,7 +395,7 @@ export default function DraftScreen() {
 
   return (
     <Page title="Jamaican Draughts" back>
-      <Copy muted>8×8 black squares, with Black’s bottom-right playable and bottom-left light; 12 men each, Black starts. Men capture forward and backward, with flying kings and optional Huff.</Copy>
+      <Copy muted>8×8 black squares, with Black’s bottom-right playable and bottom-left light; 12 men each, Black starts. Men capture forward and backward, with flying kings. Huff starts on; switch it off for mandatory captures.</Copy>
       <Copy muted>Draws: bare king vs bare king, threefold repetition, 13-move 3+ kings vs 1 king (no men), or 15 king-only moves without capture. No legal move is a loss.</Copy>
       <Card>
         <Copy large>Play Draughts Solo vs Computer</Copy>
@@ -407,14 +407,19 @@ export default function DraftScreen() {
         ))}</Row>
         <Copy muted>{DRAFT_DIFFICULTIES.find(l => l.id === difficulty)?.tagline}{difficulty === "champion" ? " · Extreme difficulty" : ""}</Copy>
         <Row>
-          <Button secondary={huffRule} title="Mandatory capture" onPress={() => setHuffRule(false)} />
-          <Button secondary={!huffRule} title="Optional Huff rule" onPress={() => setHuffRule(true)} />
+          <Button secondary={!huffRule} title="Huff on" onPress={() => setHuffRule(true)} />
+          <Button secondary={huffRule} title="Huff off · mandatory captures" onPress={() => setHuffRule(false)} />
         </Row>
         <Button title="Play Draughts Solo" icon="play-outline" onPress={startSolo} />
       </Card>
       <Card>
         <Copy large>Private 2-Player Draughts Table</Copy>
         <Field label="Your name" value={name} onChangeText={setName} maxLength={24} />
+        <Copy muted>For new tables: Huff is on by default. Turn it off to require every available capture.</Copy>
+        <Row>
+          <Button secondary={!huffRule} title="Huff on" onPress={() => setHuffRule(true)} />
+          <Button secondary={huffRule} title="Huff off · mandatory captures" onPress={() => setHuffRule(false)} />
+        </Row>
         <Button title="Create Draughts room" disabled={busy || !name.trim()} onPress={() => void createOnline()} />
         <Field label="Or join by room code" value={joinCode} onChangeText={v => setJoinCode(v.toUpperCase())} maxLength={6} autoCapitalize="characters" />
         <Button secondary title="Join Draughts room" disabled={busy || !name.trim() || joinCode.trim().length !== 6} onPress={() => void joinOnline()} />

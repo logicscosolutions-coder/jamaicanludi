@@ -21,6 +21,8 @@
     "test:store-imports": "node ./scripts/test-store-imports.mjs",
     "test:comparison": "node ./scripts/test-comparison.mjs",
     "test:leaderboards": "node ./scripts/test-leaderboards.mjs",
+    "test:draft-progress": "node ./scripts/test-draft-progress.mjs",
+    "test:draft-progress:types": "tsc -p tsconfig.draft-progress.json --noEmit",
     "test:quick-match": "node ./scripts/test-quick-match.mjs",
     "test:cpu-concurrency": "node ./scripts/test-cpu-concurrency.mjs"
   },

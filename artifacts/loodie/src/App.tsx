@@ -19,6 +19,8 @@ import SupportPage from '@/pages/support';
 import DeleteAccountPage from '@/pages/delete-account';
 import ProfilePage from '@/pages/profile';
 import LeaderboardPage from '@/pages/leaderboard';
+import DraftAccomplishmentsPage from '@/pages/draft-accomplishments';
+import DraftLeaderboardPage from '@/pages/draft-leaderboard';
 import AdminAnalyticsPage from '@/pages/admin-analytics';
 import QuickMatchPage from '@/pages/quick-match';
 import AdminQuickMatchPage from '@/pages/admin-quick-match';
@@ -83,6 +85,8 @@ function Router() {
         <Route path="/admin/quick-match" component={AdminQuickMatchPage} />
         <Route path="/draft" component={DraftHubPage} />
         <Route path="/draft/solo" component={DraftSoloPage} />
+        <Route path="/draft/accomplishments" component={DraftAccomplishmentsPage} />
+        <Route path="/draft/leaderboard" component={DraftLeaderboardPage} />
         <Route path="/draft/:code" component={DraftRoomPage} />
         <Route component={NotFound} />
       </Switch>

@@ -35,11 +35,18 @@ import type {
   ActionInput,
   AdminAnalytics,
   AdminPlayerDirectory,
+  DraftAccomplishments,
+  DraftLeaderboardEnrollment,
+  DraftLeaderboardEnrollmentInput,
+  DraftLeaderboardPage,
+  DraftLinkAccountInput,
+  DraftRoomAccountLink,
   FeedbackAccess,
   FeedbackInput,
   FeedbackPage,
   FeedbackReceipt,
   GetAdminAnalyticsParams,
+  GetDraftLeaderboardParams,
   GetFeedbackInboxParams,
   GetLeaderboardParams,
   GetMyRecordParams,
@@ -2793,6 +2800,567 @@ export function useGetMyAccomplishments<TData = Awaited<ReturnType<typeof getMyA
 
 
 
+
+export const getGetMyDraftAccomplishmentsUrl = () => {
+
+
+
+
+  return `/api/me/draft/accomplishments`
+}
+
+/**
+ * @summary Private account accomplishments from verified online Draughts games
+ */
+export const getMyDraftAccomplishments = async ( options?: Parameters<typeof customFetch>[1]): Promise<DraftAccomplishments> => {
+
+  return customFetch<DraftAccomplishments>(getGetMyDraftAccomplishmentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyDraftAccomplishmentsQueryKey = () => {
+    return [
+    `/api/me/draft/accomplishments`
+    ] as const;
+    }
+
+
+export const getGetMyDraftAccomplishmentsQueryOptions = <TData = Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyDraftAccomplishmentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyDraftAccomplishments>>> = ({ signal }) => getMyDraftAccomplishments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyDraftAccomplishmentsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyDraftAccomplishments>>>
+export type GetMyDraftAccomplishmentsQueryError = ErrorType<void>
+
+
+export function useGetMyDraftAccomplishments<TData = Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyDraftAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getMyDraftAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyDraftAccomplishments<TData = Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyDraftAccomplishments>>,
+          TError,
+          Awaited<ReturnType<typeof getMyDraftAccomplishments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyDraftAccomplishments<TData = Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Private account accomplishments from verified online Draughts games
+ */
+
+export function useGetMyDraftAccomplishments<TData = Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftAccomplishments>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyDraftAccomplishmentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetDraftLeaderboardUrl = (params?: GetDraftLeaderboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/draft/leaderboard?${stringifiedParams}` : `/api/draft/leaderboard`
+}
+
+/**
+ * @summary Public opted-in adult aliases and verified Draughts wins only
+ */
+export const getDraftLeaderboard = async (params?: GetDraftLeaderboardParams, options?: Parameters<typeof customFetch>[1]): Promise<DraftLeaderboardPage> => {
+
+  return customFetch<DraftLeaderboardPage>(getGetDraftLeaderboardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDraftLeaderboardQueryKey = (params?: GetDraftLeaderboardParams,) => {
+    return [
+    `/api/draft/leaderboard`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDraftLeaderboardQueryOptions = <TData = Awaited<ReturnType<typeof getDraftLeaderboard>>, TError = ErrorType<void>>(params?: GetDraftLeaderboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDraftLeaderboardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDraftLeaderboard>>> = ({ signal }) => getDraftLeaderboard(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDraftLeaderboardQueryResult = NonNullable<Awaited<ReturnType<typeof getDraftLeaderboard>>>
+export type GetDraftLeaderboardQueryError = ErrorType<void>
+
+
+export function useGetDraftLeaderboard<TData = Awaited<ReturnType<typeof getDraftLeaderboard>>, TError = ErrorType<void>>(
+ params: undefined |  GetDraftLeaderboardParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftLeaderboard>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftLeaderboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftLeaderboard<TData = Awaited<ReturnType<typeof getDraftLeaderboard>>, TError = ErrorType<void>>(
+ params?: GetDraftLeaderboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftLeaderboard>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftLeaderboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftLeaderboard<TData = Awaited<ReturnType<typeof getDraftLeaderboard>>, TError = ErrorType<void>>(
+ params?: GetDraftLeaderboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Public opted-in adult aliases and verified Draughts wins only
+ */
+
+export function useGetDraftLeaderboard<TData = Awaited<ReturnType<typeof getDraftLeaderboard>>, TError = ErrorType<void>>(
+ params?: GetDraftLeaderboardParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDraftLeaderboardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMyDraftLeaderboardUrl = () => {
+
+
+
+
+  return `/api/me/draft/leaderboard`
+}
+
+/**
+ * @summary Private Draughts enrollment, publication preview and own position
+ */
+export const getMyDraftLeaderboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<DraftLeaderboardEnrollment> => {
+
+  return customFetch<DraftLeaderboardEnrollment>(getGetMyDraftLeaderboardUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyDraftLeaderboardQueryKey = () => {
+    return [
+    `/api/me/draft/leaderboard`
+    ] as const;
+    }
+
+
+export const getGetMyDraftLeaderboardQueryOptions = <TData = Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyDraftLeaderboardQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyDraftLeaderboard>>> = ({ signal }) => getMyDraftLeaderboard({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyDraftLeaderboardQueryResult = NonNullable<Awaited<ReturnType<typeof getMyDraftLeaderboard>>>
+export type GetMyDraftLeaderboardQueryError = ErrorType<void>
+
+
+export function useGetMyDraftLeaderboard<TData = Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyDraftLeaderboard>>,
+          TError,
+          Awaited<ReturnType<typeof getMyDraftLeaderboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyDraftLeaderboard<TData = Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyDraftLeaderboard>>,
+          TError,
+          Awaited<ReturnType<typeof getMyDraftLeaderboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyDraftLeaderboard<TData = Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Private Draughts enrollment, publication preview and own position
+ */
+
+export function useGetMyDraftLeaderboard<TData = Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyDraftLeaderboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyDraftLeaderboardQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getEnrollDraftLeaderboardUrl = () => {
+
+
+
+
+  return `/api/me/draft/leaderboard`
+}
+
+/**
+ * @summary Explicit adult self-declaration and separate Draughts public-sharing consent
+ */
+export const enrollDraftLeaderboard = async (draftLeaderboardEnrollmentInput: DraftLeaderboardEnrollmentInput, options?: Parameters<typeof customFetch>[1]): Promise<DraftLeaderboardEnrollment> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DraftLeaderboardEnrollment>(getEnrollDraftLeaderboardUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(draftLeaderboardEnrollmentInput)
+  }
+);}
+
+
+
+
+
+export const getEnrollDraftLeaderboardMutationKey = () => ['enrollDraftLeaderboard'] as const;
+
+export const getEnrollDraftLeaderboardMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enrollDraftLeaderboard>>, TError,EnrollDraftLeaderboardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof enrollDraftLeaderboard>>, TError,EnrollDraftLeaderboardMutationVariables, TContext> => {
+
+const mutationKey = getEnrollDraftLeaderboardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof enrollDraftLeaderboard>>, EnrollDraftLeaderboardMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  enrollDraftLeaderboard(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EnrollDraftLeaderboardMutationResult = NonNullable<Awaited<ReturnType<typeof enrollDraftLeaderboard>>>
+    export type EnrollDraftLeaderboardMutationBody = BodyType<DraftLeaderboardEnrollmentInput>
+    export type EnrollDraftLeaderboardMutationError = ErrorType<void>
+    export type EnrollDraftLeaderboardMutationVariables = {data: BodyType<DraftLeaderboardEnrollmentInput>}
+
+    /**
+ * @summary Explicit adult self-declaration and separate Draughts public-sharing consent
+ */
+export const useEnrollDraftLeaderboard = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enrollDraftLeaderboard>>, TError,EnrollDraftLeaderboardMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof enrollDraftLeaderboard>>,
+        TError,
+        EnrollDraftLeaderboardMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEnrollDraftLeaderboardMutationOptions(options), queryClient);
+    }
+
+export const getWithdrawDraftLeaderboardUrl = () => {
+
+
+
+
+  return `/api/me/draft/leaderboard`
+}
+
+/**
+ * @summary Remove Draughts public enrollment without removing private progress
+ */
+export const withdrawDraftLeaderboard = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getWithdrawDraftLeaderboardUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getWithdrawDraftLeaderboardMutationKey = () => ['withdrawDraftLeaderboard'] as const;
+
+export const getWithdrawDraftLeaderboardMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftLeaderboard>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftLeaderboard>>, TError,void, TContext> => {
+
+const mutationKey = getWithdrawDraftLeaderboardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawDraftLeaderboard>>, void> = () => {
+
+
+          return  withdrawDraftLeaderboard(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawDraftLeaderboardMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawDraftLeaderboard>>>
+
+    export type WithdrawDraftLeaderboardMutationError = ErrorType<void>
+
+
+    /**
+ * @summary Remove Draughts public enrollment without removing private progress
+ */
+export const useWithdrawDraftLeaderboard = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftLeaderboard>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawDraftLeaderboard>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getWithdrawDraftLeaderboardMutationOptions(options), queryClient);
+    }
+
+export const getLinkDraftRoomAccountUrl = (code: string,) => {
+
+
+
+
+  return `/api/draft-rooms/${code}/account`
+}
+
+/**
+ * @summary Link the signed-in player’s own Draughts lobby seat before a game starts
+ */
+export const linkDraftRoomAccount = async (code: string,
+    draftLinkAccountInput: DraftLinkAccountInput, options?: Parameters<typeof customFetch>[1]): Promise<DraftRoomAccountLink> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DraftRoomAccountLink>(getLinkDraftRoomAccountUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(draftLinkAccountInput)
+  }
+);}
+
+
+
+
+
+export const getLinkDraftRoomAccountMutationKey = () => ['linkDraftRoomAccount'] as const;
+
+export const getLinkDraftRoomAccountMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkDraftRoomAccount>>, TError,LinkDraftRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof linkDraftRoomAccount>>, TError,LinkDraftRoomAccountMutationVariables, TContext> => {
+
+const mutationKey = getLinkDraftRoomAccountMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof linkDraftRoomAccount>>, LinkDraftRoomAccountMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  linkDraftRoomAccount(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LinkDraftRoomAccountMutationResult = NonNullable<Awaited<ReturnType<typeof linkDraftRoomAccount>>>
+    export type LinkDraftRoomAccountMutationBody = BodyType<DraftLinkAccountInput>
+    export type LinkDraftRoomAccountMutationError = ErrorType<void>
+    export type LinkDraftRoomAccountMutationVariables = {code: string;data: BodyType<DraftLinkAccountInput>}
+
+    /**
+ * @summary Link the signed-in player’s own Draughts lobby seat before a game starts
+ */
+export const useLinkDraftRoomAccount = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkDraftRoomAccount>>, TError,LinkDraftRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof linkDraftRoomAccount>>,
+        TError,
+        LinkDraftRoomAccountMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLinkDraftRoomAccountMutationOptions(options), queryClient);
+    }
 
 export const getGetReleaseUrl = () => {
 

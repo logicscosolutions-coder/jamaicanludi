@@ -7,8 +7,8 @@ for (const count of [2, 4, 5, 6]) {
     await fixture.open();
     const picker = page.getByTestId('panel-corner-color');
     await expect(picker).toBeVisible();
-    await expect(picker.getByRole('button')).toHaveCount(count > 4 ? 10 : 4);
-    for (const [color, label] of palette.slice(0, count > 4 ? 10 : 4)) {
+    await expect(picker.getByRole('button')).toHaveCount(palette.length);
+    for (const [color, label] of palette) {
       const button = picker.getByTestId(`button-color-${label.toLowerCase()}`);
       const owner = fixture.game.players.find(p => p.color === color);
       await expect(button.locator('[aria-hidden]')).toHaveCSS('background-color', rgb(color));

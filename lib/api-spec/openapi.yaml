@@ -288,6 +288,97 @@ paths:
               schema: { $ref: "#/components/schemas/Accomplishments" }
         "401":
           description: Sign in required
+  /me/draft/accomplishments:
+    get:
+      operationId: getMyDraftAccomplishments
+      summary: Private account accomplishments from verified online Draughts games
+      responses:
+        "200":
+          description: Draughts-only milestones and server-verified daily goals
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftAccomplishments" }
+        "401": { description: Sign in required }
+  /draft/leaderboard:
+    get:
+      operationId: getDraftLeaderboard
+      summary: Public opted-in adult aliases and verified Draughts wins only
+      parameters:
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+      responses:
+        "200":
+          description: Live Draughts ranking with competition ranks for ties
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftLeaderboardPage" }
+        "400": { description: Invalid pagination }
+  /me/draft/leaderboard:
+    get:
+      operationId: getMyDraftLeaderboard
+      summary: Private Draughts enrollment, publication preview and own position
+      responses:
+        "200":
+          description: Enrollment defaults to off independently of Ludi enrollment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftLeaderboardEnrollment" }
+        "401": { description: Sign in required }
+        "410": { description: Account deleted }
+    put:
+      operationId: enrollDraftLeaderboard
+      summary: Explicit adult self-declaration and separate Draughts public-sharing consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftLeaderboardEnrollmentInput" }
+      responses:
+        "200":
+          description: Saved enrollment using a server-approved alias
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftLeaderboardEnrollment" }
+        "400": { description: Choose an approved alias and explicitly confirm both choices }
+        "401": { description: Sign in required }
+        "403": { description: Use this app to change sharing }
+        "409": { description: Alias unavailable; choose another }
+        "410": { description: Account deleted }
+    delete:
+      operationId: withdrawDraftLeaderboard
+      summary: Remove Draughts public enrollment without removing private progress
+      responses:
+        "204": { description: Public Draughts enrollment removed }
+        "401": { description: Sign in required }
+        "403": { description: Use this app to change sharing }
+        "410": { description: Account deleted }
+  /draft-rooms/{code}/account:
+    put:
+      operationId: linkDraftRoomAccount
+      summary: Link the signed-in player’s own Draughts lobby seat before a game starts
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Z0-9]{6}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftLinkAccountInput" }
+      responses:
+        "200":
+          description: The current human seat is linked for the next Draughts round
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftRoomAccountLink" }
+        "400": { description: Explicit confirmation is required }
+        "401": { description: Sign in required }
+        "403": { description: Join the lobby in this browser before linking its seat }
+        "404": { description: Draughts table not found }
+        "409": { description: The game already started or the account already has a seat }
+        "410": { description: Account deleted }
   /release:
     get:
       operationId: getRelease
@@ -851,6 +942,128 @@ components:
         streaks: { $ref: "#/components/schemas/AccomplishmentStreaks" }
         daily: { $ref: "#/components/schemas/DailyProgress" }
         milestones: { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+    DraftMilestone:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, category, progress, target, earnedAt, points]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [victories, board, dedication] }
+        progress: { type: integer, minimum: 0 }
+        target: { type: integer, minimum: 1 }
+        earnedAt: { type: ["string", "null"] }
+        points: { type: integer, minimum: 0 }
+    DraftAccomplishmentSummary:
+      type: object
+      required: [points, level, earned, total]
+      properties:
+        points: { type: integer }
+        level: { type: integer }
+        earned: { type: integer }
+        total: { type: integer }
+    DraftAccomplishmentTotals:
+      type: object
+      required: [moves, captures, kings, activeDays, wins, finishes]
+      properties:
+        moves: { type: integer }
+        captures: { type: integer }
+        kings: { type: integer }
+        activeDays: { type: integer }
+        wins: { type: integer }
+        finishes: { type: integer }
+    DraftAccomplishmentStreaks:
+      type: object
+      required: [currentWins, bestWins, currentDays, bestDays]
+      properties:
+        currentWins: { type: integer }
+        bestWins: { type: integer }
+        currentDays: { type: integer }
+        bestDays: { type: integer }
+    DraftDailyGoal:
+      type: object
+      required: [id, title, progress, target]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        progress: { type: integer }
+        target: { type: integer }
+    DraftActivityDay:
+      type: object
+      required: [day, active]
+      properties:
+        day: { type: string }
+        active: { type: boolean }
+    DraftDailyProgress:
+      type: object
+      required: [day, timeZone, resetAt, playedToday, week, goals]
+      properties:
+        day: { type: string }
+        timeZone: { type: string }
+        resetAt: { type: string }
+        playedToday: { type: boolean }
+        week: { type: array, items: { $ref: "#/components/schemas/DraftActivityDay" } }
+        goals: { type: array, items: { $ref: "#/components/schemas/DraftDailyGoal" } }
+    DraftAccomplishments:
+      type: object
+      required: [summary, totals, streaks, daily, milestones]
+      properties:
+        summary: { $ref: "#/components/schemas/DraftAccomplishmentSummary" }
+        totals: { $ref: "#/components/schemas/DraftAccomplishmentTotals" }
+        streaks: { $ref: "#/components/schemas/DraftAccomplishmentStreaks" }
+        daily: { $ref: "#/components/schemas/DraftDailyProgress" }
+        milestones: { type: array, items: { $ref: "#/components/schemas/DraftMilestone" } }
+    DraftLeaderboardEntry:
+      type: object
+      additionalProperties: false
+      required: [alias, rank, wins]
+      properties:
+        alias: { type: string }
+        rank: { type: integer, minimum: 1 }
+        wins: { type: integer, minimum: 0 }
+    DraftLeaderboardPage:
+      type: object
+      required: [entries, total, offset, nextOffset]
+      properties:
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/DraftLeaderboardEntry" }
+        total: { type: integer, minimum: 0 }
+        offset: { type: integer, minimum: 0 }
+        nextOffset: { type: [integer, "null"] }
+    DraftLeaderboardEnrollment:
+      type: object
+      required: [enrolled, alias, aliasChoices, eligibleWins, position]
+      properties:
+        enrolled: { type: boolean }
+        alias: { type: [string, "null"] }
+        aliasChoices: { type: array, items: { type: string } }
+        eligibleWins: { type: integer, minimum: 0 }
+        position:
+          anyOf:
+            - { $ref: "#/components/schemas/DraftLeaderboardEntry" }
+            - { type: "null" }
+    DraftLeaderboardEnrollmentInput:
+      type: object
+      additionalProperties: false
+      required: [alias, adultConfirmed, publicSharingConsent]
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 40 }
+        adultConfirmed: { type: boolean, const: true }
+        publicSharingConsent: { type: boolean, const: true }
+    DraftLinkAccountInput:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm: { type: boolean, const: true }
+    DraftRoomAccountLink:
+      type: object
+      additionalProperties: false
+      required: [linked]
+      properties:
+        linked: { type: boolean, const: true }
     PersonalResult:
       type: object
       required: [roundId, roomCode, startedAt, securedAt, playerCount, hasCpu, tableFinished, place, finishKind, displayName, color]

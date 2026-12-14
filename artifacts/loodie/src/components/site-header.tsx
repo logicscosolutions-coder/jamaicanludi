@@ -17,6 +17,8 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
   const boardHref = onDraughtsPage ? '/' : '/draft';
   const boardLabel = onDraughtsPage ? 'Ludi' : 'Draughts';
   const boardTitle = onDraughtsPage ? 'Flip board back to Jamaican Ludi' : 'Flip board to Jamaican Draughts';
+  const leaderboardHref = onDraughtsPage ? '/draft/leaderboard' : '/leaderboard';
+  const leaderboardTitle = onDraughtsPage ? 'Jamaican Draughts leaderboard' : 'Jamaican Ludi leaderboard';
 
   return (
     <header className={compact ? 'jm-nav' : 'jm-nav jm-site-nav relative z-10'}>
@@ -38,10 +40,10 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
             <Repeat2 className="w-4 h-4" /><span>{boardLabel}</span>
           </Link>
           <Link
-            href="/leaderboard"
+            href={leaderboardHref}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
-            aria-label="Leaderboard"
-            title="Leaderboard"
+            aria-label={leaderboardTitle}
+            title={leaderboardTitle}
             data-testid="link-leaderboard"
           >
             <Medal className="w-4 h-4" /><span className="hidden sm:inline">Leaders</span>

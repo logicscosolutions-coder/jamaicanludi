@@ -709,6 +709,181 @@ export const GetMyAccomplishmentsResponse = zod.object({
 
 
 /**
+ * @summary Private account accomplishments from verified online Draughts games
+ */
+export const getMyDraftAccomplishmentsResponseMilestonesItemProgressMin = 0;
+
+
+export const getMyDraftAccomplishmentsResponseMilestonesItemPointsMin = 0;
+
+
+
+export const GetMyDraftAccomplishmentsResponse = zod.object({
+  "summary": zod.object({
+  "points": zod.int(),
+  "level": zod.int(),
+  "earned": zod.int(),
+  "total": zod.int()
+}),
+  "totals": zod.object({
+  "moves": zod.int(),
+  "captures": zod.int(),
+  "kings": zod.int(),
+  "activeDays": zod.int(),
+  "wins": zod.int(),
+  "finishes": zod.int()
+}),
+  "streaks": zod.object({
+  "currentWins": zod.int(),
+  "bestWins": zod.int(),
+  "currentDays": zod.int(),
+  "bestDays": zod.int()
+}),
+  "daily": zod.object({
+  "day": zod.string(),
+  "timeZone": zod.string(),
+  "resetAt": zod.string(),
+  "playedToday": zod.boolean(),
+  "week": zod.array(zod.object({
+  "day": zod.string(),
+  "active": zod.boolean()
+})),
+  "goals": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "progress": zod.int(),
+  "target": zod.int()
+}))
+}),
+  "milestones": zod.array(zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "description": zod.string(),
+  "category": zod.enum(['victories', 'board', 'dedication']),
+  "progress": zod.int().min(getMyDraftAccomplishmentsResponseMilestonesItemProgressMin),
+  "target": zod.int().min(1),
+  "earnedAt": zod.string().nullable(),
+  "points": zod.int().min(getMyDraftAccomplishmentsResponseMilestonesItemPointsMin)
+}))
+})
+
+
+/**
+ * @summary Public opted-in adult aliases and verified Draughts wins only
+ */
+export const getDraftLeaderboardQueryOffsetDefault = 0;
+export const getDraftLeaderboardQueryOffsetMin = 0;
+export const getDraftLeaderboardQueryOffsetMax = 10000;
+
+
+
+export const GetDraftLeaderboardQueryParams = zod.object({
+  "offset": zod.coerce.number().int().min(getDraftLeaderboardQueryOffsetMin).max(getDraftLeaderboardQueryOffsetMax).default(getDraftLeaderboardQueryOffsetDefault)
+})
+
+
+export const getDraftLeaderboardResponseEntriesItemWinsMin = 0;
+
+export const getDraftLeaderboardResponseTotalMin = 0;
+
+export const getDraftLeaderboardResponseOffsetMin = 0;
+
+
+
+export const GetDraftLeaderboardResponse = zod.object({
+  "entries": zod.array(zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(getDraftLeaderboardResponseEntriesItemWinsMin)
+})),
+  "total": zod.int().min(getDraftLeaderboardResponseTotalMin),
+  "offset": zod.int().min(getDraftLeaderboardResponseOffsetMin),
+  "nextOffset": zod.int().nullable()
+})
+
+
+/**
+ * @summary Private Draughts enrollment, publication preview and own position
+ */
+export const getMyDraftLeaderboardResponseEligibleWinsMin = 0;
+
+
+export const getMyDraftLeaderboardResponsePositionOneWinsMin = 0;
+
+
+
+export const GetMyDraftLeaderboardResponse = zod.object({
+  "enrolled": zod.boolean(),
+  "alias": zod.string().nullable(),
+  "aliasChoices": zod.array(zod.string()),
+  "eligibleWins": zod.int().min(getMyDraftLeaderboardResponseEligibleWinsMin),
+  "position": zod.union([zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(getMyDraftLeaderboardResponsePositionOneWinsMin)
+}),zod.null()])
+})
+
+
+/**
+ * @summary Explicit adult self-declaration and separate Draughts public-sharing consent
+ */
+export const enrollDraftLeaderboardBodyAliasMax = 40;
+
+
+
+export const EnrollDraftLeaderboardBody = zod.object({
+  "alias": zod.string().min(1).max(enrollDraftLeaderboardBodyAliasMax),
+  "adultConfirmed": zod.literal(true),
+  "publicSharingConsent": zod.literal(true)
+})
+
+export const enrollDraftLeaderboardResponseEligibleWinsMin = 0;
+
+
+export const enrollDraftLeaderboardResponsePositionOneWinsMin = 0;
+
+
+
+export const EnrollDraftLeaderboardResponse = zod.object({
+  "enrolled": zod.boolean(),
+  "alias": zod.string().nullable(),
+  "aliasChoices": zod.array(zod.string()),
+  "eligibleWins": zod.int().min(enrollDraftLeaderboardResponseEligibleWinsMin),
+  "position": zod.union([zod.object({
+  "alias": zod.string(),
+  "rank": zod.int().min(1),
+  "wins": zod.int().min(enrollDraftLeaderboardResponsePositionOneWinsMin)
+}),zod.null()])
+})
+
+
+/**
+ * @summary Remove Draughts public enrollment without removing private progress
+ */
+export const WithdrawDraftLeaderboardResponse = zod.void()
+
+
+/**
+ * @summary Link the signed-in player’s own Draughts lobby seat before a game starts
+ */
+export const linkDraftRoomAccountPathCodeRegExp = new RegExp('^[A-Z0-9]{6}$');
+
+
+export const LinkDraftRoomAccountParams = zod.object({
+  "code": zod.coerce.string().regex(linkDraftRoomAccountPathCodeRegExp)
+})
+
+export const LinkDraftRoomAccountBody = zod.object({
+  "confirm": zod.literal(true)
+})
+
+export const LinkDraftRoomAccountResponse = zod.object({
+  "linked": zod.literal(true)
+})
+
+
+/**
  * @summary Public, validated store availability and support information
  */
 export const GetReleaseResponse = zod.object({

@@ -21,6 +21,7 @@ export * from "./rooms";
 export * from "./seat-accounts";
 export * from "./game-rounds";
 export * from "./round-results";
+export * from "./draft-progress";
 export * from "./feedback";
 export * from "./deleted-accounts";
 export * from "./accomplishments";
