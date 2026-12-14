@@ -48,25 +48,25 @@ export default function PlayScreen() {
   };
   const preview=Array.from({length:size},(_,i)=>({id:`preview-${i}`,name:["You","Shanice","Andre","Keisha","Devon","Talia"][i]!,
     color:COLORS[i]!,pieces:[-1,-1,-1,-1],homeUnlocked:false}));
-  return <Page title={boardFlipped?"Jamaican Draft · Flip side":isSignedIn?"Your family table":"Pull up a seat"}>
+  return <Page title={boardFlipped?"Jamaican Draughts · Flip side":isSignedIn?"Your family table":"Pull up a seat"}>
     <Row><Image source={require("../assets/images/icon.png")} style={{width:54,height:54,borderRadius:14}}/>
-      <View style={{flex:1}}><Text style={{fontSize:32,color:c.primary,fontFamily:"BricolageGrotesque_800ExtraBold",lineHeight:34}}>{boardFlipped?"Jamaican Draft.\nYour move.":"Good company.\nGreat game."}</Text></View></Row>
-    <Copy muted>{boardFlipped?"8×8 dark squares, forward & backward captures, and flying kings. Flip back anytime for Jamaican Ludi.":"Private rooms. Your corner, your people. Four seats by default, up to six friends."}</Copy>
+      <View style={{flex:1}}><Text style={{fontSize:32,color:c.primary,fontFamily:"BricolageGrotesque_800ExtraBold",lineHeight:34}}>{boardFlipped?"Jamaican Draughts.\nYour move.":"Good company.\nGreat game."}</Text></View></Row>
+    <Copy muted>{boardFlipped?"8×8 dark squares, forward & backward captures, flying kings, and clear draw rules. Flip back anytime for Jamaican Ludi.":"Private rooms. Your corner, your people. Four seats by default, up to six friends."}</Copy>
     {d.error&&<Notice error>{d.error}</Notice>}
     {d.error&&<Button secondary title="Retry connection & storage" onPress={d.retry}/>}
-    <Button secondary title={boardFlipped?"Flip back to Jamaican Ludi":"Flip board · Play Draft"} icon="swap-horizontal-outline" testID="open-draft" onPress={toggleFlip}/>
+    <Button secondary title={boardFlipped?"Flip back to Jamaican Ludi":"Flip board · Play Draughts"} icon="swap-horizontal-outline" testID="open-draft" onPress={toggleFlip}/>
     {boardFlipped?(
       <>
         <View style={{width:"100%",maxWidth:370,alignSelf:"center",gap:8}}>
           <Animated.View style={{transform:[{scaleX:flipScaleX}]}}>
             <NativeDraftBoard board={DRAFT_PREVIEW_BOARD} legalMoves={[]} selected={null} mustContinueAt={null} lastMove={null} preview />
           </Animated.View>
-          <Copy muted>Active board: Jamaican Draft · 8×8 dark squares</Copy>
+          <Copy muted>Active board: Jamaican Draughts · 8×8 dark squares</Copy>
         </View>
         <Card dark>
-          <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play Jamaican Draft</Text>
-          <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Play solo against Easy, Standard, Hard, or Champion AI — or create a private 2-player Draft table with your crew.</Text>
-          <Button title="Open Draft Solo & Private Tables" icon="play-outline" testID="enter-draft" onPress={()=>router.push("/draft")}/>
+          <Text style={{fontSize:20,color:c.primaryForeground,fontFamily:"BricolageGrotesque_800ExtraBold"}}>Play Jamaican Draughts</Text>
+          <Text style={{fontSize:15,lineHeight:22,color:c.primaryForeground,fontFamily:"BricolageGrotesque_500Medium"}}>Play solo against Easy, Standard, Hard, or Champion AI — or create a private 2-player Draughts table with your crew.</Text>
+          <Button title="Open Draughts Solo & Private Tables" icon="play-outline" testID="enter-draft" onPress={()=>router.push("/draft")}/>
         </Card>
       </>
     ):(

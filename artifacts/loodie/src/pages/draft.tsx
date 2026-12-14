@@ -24,17 +24,34 @@ import { createDraftRoom, getDraftRoom, joinDraftRoom, sendDraftAction } from '@
 
 const NAME_KEY = 'loodie:name';
 
+function drawResultLabel(reason?: PublicDraftRoom['drawReason']): string {
+  switch (reason) {
+    case 'agreement': return 'Draw agreed by both players.';
+    case 'threefold_repetition': return 'Draw by threefold repetition.';
+    case 'three_kings_limit': return 'Draw: the lone king survived the 13-move limit.';
+    case 'king_only_limit': return 'Draw after 15 king-only moves without a capture.';
+    case 'bare_kings': return 'Draw: one king remains on each side.';
+    default: return 'Game drawn.';
+  }
+}
+
 function DraftRulesCard() {
   return (
     <details className="rounded-2xl bg-card sticker p-4 text-sm" data-testid="panel-draft-rules">
-      <summary className="cursor-pointer font-bold text-[#163b30] select-none">Jamaican Draft rules (quick guide)</summary>
+      <summary className="cursor-pointer font-bold text-[#163b30] select-none">Jamaican Draughts rules (quick guide)</summary>
       <ul className="mt-3 space-y-1.5 text-xs text-foreground/80 list-disc pl-4">
         <li><strong>8×8 dark squares:</strong> 12 pieces each; <strong>Dark (Black)</strong> moves first.</li>
         <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
         <li><strong>Mandatory &amp; Opportune Take:</strong> Captures are compulsory, and you may pick any legal capture path (no need to take the longest). Multi-jumps must finish in the same turn.</li>
         <li><strong>Optional Huff rule:</strong> When turned on, skipping a jump leaves that piece open for your opponent to tap <strong>Huff!</strong> and remove it before their move.</li>
         <li><strong>Flying Kings:</strong> Crowned only when finishing a move on the opponent’s back row (passing through mid-jump does not crown). Kings slide and capture diagonally across multiple open squares.</li>
+        <li><strong>Draws:</strong> Bare king against bare king; the same position with the same player to move occurring three times; 13 moves by three or more kings against one lone king (with no men on the board); or 15 consecutive king-only moves without a capture. Players in private rooms may also agree to a draw.</li>
+        <li><strong>No legal move means a loss.</strong> Other material-only endings, such as two kings against one, are not automatically declared draws.</li>
       </ul>
+      <p className="mt-3 border-t border-foreground/10 pt-2 text-[11px] text-foreground/65">
+        Rule references: <a className="underline" href="https://www.fmjd.org/downloads/variants/Checkers_families_and_rules_28-9-2018.pdf" target="_blank" rel="noreferrer">FMJD variant guide</a>
+        {' · '}<a className="underline" href="https://jamaicadraughtsassociation.web.app/" target="_blank" rel="noreferrer">Jamaica Draughts Association</a>
+      </p>
     </details>
   );
 }
@@ -63,7 +80,7 @@ export function DraftHubPage() {
         : await joinDraftRoom(code.trim().toUpperCase(), name.trim());
       nav(`/draft/${room.code}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not open Draft table.');
+      setError(err instanceof Error ? err.message : 'Could not open Draughts table.');
     } finally {
       setBusy(false);
     }
@@ -76,7 +93,7 @@ export function DraftHubPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-[#0f8a43]">Flip side of the board</p>
-            <h1 className="font-display text-3xl sm:text-4xl text-[#163b30]">Jamaican Draft</h1>
+            <h1 className="font-display text-3xl sm:text-4xl text-[#163b30]">Jamaican Draughts</h1>
             <p className="mt-1 text-sm text-foreground/75">8×8 dark squares · forward &amp; backward captures · flying kings.</p>
           </div>
           <Link
@@ -161,7 +178,7 @@ export function DraftHubPage() {
               data-testid="button-start-draft-solo"
               className="w-full rounded-xl bg-[#163b30] px-4 py-3 text-sm font-extrabold text-[#fff6e6] hover:bg-[#1f5041] transition-colors"
             >
-              Play Draft Solo
+              Play Draughts Solo
             </button>
           </section>
 
@@ -235,7 +252,7 @@ export function DraftHubPage() {
                 data-testid="button-submit-draft-room"
                 className="w-full rounded-xl bg-[#f6c218] border-2 border-[#163b30] px-4 py-3 text-sm font-extrabold text-[#1a1410] hover:bg-[#ffd043] disabled:opacity-50"
               >
-                {busy ? 'Opening table…' : mode === 'create' ? 'Create Draft room' : 'Join Draft room'}
+                {busy ? 'Opening table…' : mode === 'create' ? 'Create Draughts room' : 'Join Draughts room'}
               </button>
             </form>
           </section>
@@ -389,7 +406,9 @@ export function DraftSoloPage() {
   }
 
   const soloHint = room.status === 'finished'
-    ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
+    ? room.winner
+      ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
+      : drawResultLabel(room.drawReason)
     : activeAnimation?.isCpu
       ? (activeAnimation.move.captured ? 'Computer jumping…' : 'Computer moving…')
       : !myTurn
@@ -406,7 +425,7 @@ export function DraftSoloPage() {
       <main className="mx-auto max-w-5xl px-4 py-5 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link href="/draft" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163b30] hover:underline">
-            <ArrowLeft className="w-4 h-4" /> Draft Hub
+            <ArrowLeft className="w-4 h-4" /> Draughts Hub
           </Link>
           <div className="flex flex-wrap items-center gap-1.5">
             {DRAFT_DIFFICULTIES.map(level => {
@@ -571,7 +590,7 @@ export function DraftRoomPage() {
         setError('');
       } catch (err) {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : 'Could not load Draft room.');
+        setError(err instanceof Error ? err.message : 'Could not load Draughts room.');
       }
     };
     void poll();
@@ -636,7 +655,7 @@ export function DraftRoomPage() {
       const updated = await joinDraftRoom(code, joinName.trim());
       setRoom(updated);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not join Draft table.');
+      setError(err instanceof Error ? err.message : 'Could not join Draughts table.');
     } finally {
       setBusy(false);
     }
@@ -644,9 +663,9 @@ export function DraftRoomPage() {
 
   async function copyInvite() {
     const link = `${window.location.origin}${import.meta.env.BASE_URL}draft/${room?.code ?? code}`;
-    const msg = `Come play Jamaican Draft! Join room ${room?.code ?? code}: ${link}`;
+    const msg = `Come play Jamaican Draughts! Join room ${room?.code ?? code}: ${link}`;
     if (navigator.share) {
-      try { await navigator.share({ title: 'Jamaican Draft', text: msg, url: link }); return; } catch { /* fallback */ }
+      try { await navigator.share({ title: 'Jamaican Draughts', text: msg, url: link }); return; } catch { /* fallback */ }
     }
     try {
       await navigator.clipboard.writeText(msg);
@@ -660,8 +679,8 @@ export function DraftRoomPage() {
       <div className="jm-shell">
         <SiteHeader />
         <main className="mx-auto max-w-xl px-4 py-12 text-center space-y-4">
-          {error ? <p className="font-bold text-[#9e1f18]">{error}</p> : <p className="text-sm text-foreground/70">Opening Draft table…</p>}
-          <Link href="/draft" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163b30] underline">Back to Draft Hub</Link>
+          {error ? <p className="font-bold text-[#9e1f18]">{error}</p> : <p className="text-sm text-foreground/70">Opening Draughts table…</p>}
+          <Link href="/draft" className="inline-flex items-center gap-1.5 text-sm font-bold text-[#163b30] underline">Back to Draughts Hub</Link>
         </main>
       </div>
     );
@@ -678,7 +697,7 @@ export function DraftRoomPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <Link href="/draft" className="inline-flex items-center gap-1 text-sm font-bold text-[#163b30] hover:underline">
-              <ArrowLeft className="w-4 h-4" /> Draft
+              <ArrowLeft className="w-4 h-4" /> Draughts
             </Link>
             <span className="rounded-full bg-[#163b30] px-3 py-1 font-mono text-xs font-bold tracking-widest text-[#f6c218]">
               {room.code}
@@ -698,8 +717,8 @@ export function DraftRoomPage() {
 
         {!me && room.status === 'lobby' && (
           <form onSubmit={submitJoin} className="rounded-2xl bg-card sticker p-5 max-w-md mx-auto space-y-3">
-            <h2 className="font-display text-2xl text-[#163b30]">Join this Draft table</h2>
-            <p className="text-xs text-foreground/70">{room.players[0]?.name} is waiting to play Jamaican Draft.</p>
+            <h2 className="font-display text-2xl text-[#163b30]">Join this Draughts table</h2>
+            <p className="text-xs text-foreground/70">{room.players[0]?.name} is waiting to play Jamaican Draughts.</p>
             <input
               className="jm-control w-full"
               value={joinName}
@@ -742,7 +761,7 @@ export function DraftRoomPage() {
                 onClick={() => void act({ type: 'start' })}
                 className="w-full rounded-xl bg-[#163b30] px-4 py-3 text-sm font-extrabold text-[#fff6e6] disabled:opacity-45"
               >
-                {room.players.length < 2 ? 'Share invite link for player 2…' : 'Start Jamaican Draft'}
+                {room.players.length < 2 ? 'Share invite link for player 2…' : 'Start Jamaican Draughts'}
               </button>
             ) : (
               <p className="text-xs text-foreground/70">Waiting for {room.players[0]?.name} to start the game…</p>
@@ -756,7 +775,9 @@ export function DraftRoomPage() {
                   <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
                   <span className="font-bold text-sm text-[#163b30]">
                     {room.status === 'finished'
-                      ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
+                      ? room.winner
+                        ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
+                        : drawResultLabel(room.drawReason)
                       : room.mustContinueAt && myTurn
                         ? 'Multi-jump — continue capturing.'
                         : myTurn
@@ -766,6 +787,45 @@ export function DraftRoomPage() {
                 </div>
                 <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
               </div>
+
+              {room.status === 'playing' && room.drawOfferBy && room.drawOfferBy !== me?.side && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#d4a017] bg-[#fff8df] px-4 py-3" role="status">
+                  <p className="text-sm font-bold text-[#163b30]">Your opponent offered a draw.</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act({ type: 'accept_draw' })}
+                      className="rounded-xl bg-[#163b30] px-3 py-2 text-xs font-extrabold text-[#fff6e6] disabled:opacity-50"
+                    >
+                      Accept draw
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void act({ type: 'decline_draw' })}
+                      className="rounded-xl border border-[#163b30]/25 bg-card px-3 py-2 text-xs font-bold text-[#163b30] disabled:opacity-50"
+                    >
+                      Decline
+                    </button>
+                  </div>
+                </div>
+              )}
+              {room.status === 'playing' && room.drawOfferBy === me?.side && (
+                <p className="rounded-xl bg-[#fff8df] px-4 py-2 text-xs font-semibold text-[#6e5200]" role="status">
+                  Draw offer sent. Your opponent can accept or decline.
+                </p>
+              )}
+              {room.status === 'playing' && me && myTurn && !room.drawOfferBy && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void act({ type: 'offer_draw' })}
+                  className="w-fit rounded-full border border-foreground/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] hover:bg-[#fff8df] disabled:opacity-50"
+                >
+                  Offer a draw
+                </button>
+              )}
 
               {room.canHuff && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
@@ -802,7 +862,9 @@ export function DraftRoomPage() {
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f6c218]/30 border-2 border-[#163b30] p-4">
                   <p className="font-bold text-sm text-[#163b30] flex items-center gap-1.5">
                     <Crown className="w-4 h-4 text-[#0f8a43]" />
-                    {room.players.find(p => p.side === room.winner)?.name} takes the game!
+                    {room.winner
+                      ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} takes the game!`
+                      : drawResultLabel(room.drawReason)}
                   </p>
                   <button
                     type="button"

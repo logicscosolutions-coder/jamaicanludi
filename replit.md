@@ -69,6 +69,8 @@ Jamaican Ludi for 2–6 friends, with private rooms joined by code or invite lin
 
 Create a private room, choose capacity, invite friends, start with at least two players, and play through to a winner. With fewer than four players, the host can optionally add CPUs (opening a seat if necessary) up to four total; one person plus CPUs can start. CPUs can be removed by the host before starting. Sixes release pieces and award an extra turn; single opponents are captured, blocks are impassable to opponents, and pieces follow their own arrow directly into the home lane after a lap without a partner or compulsory stop. Finishing in Heaven requires an exact count. Hosts can arrange rematches.
 
+- The flip-side game is publicly named **Jamaican Draughts** (spelled “draughts”); keep existing `/draft` routes and internal identifiers stable. Traditional draw rules: 13 moves by the side with three or more kings against one lone king, only kings on the board; 15 consecutive king-only moves without capture; bare king vs bare king; threefold repetition with the same player to move; or agreement. No legal move is a loss. Do not automatically declare other material-only endings, such as two kings vs one, draws without a verified position-based rule.
+
 ## User preferences
 - The user corrected the public name to "Jamaican Ludi" (not "Jamaica Ludi" or "Loodie") and asked for modern, very attractive mobile-game graphics.
 - The user approved the modern green-and-gold design with rounded board trim, bright pieces, clean typography, and simplified room entry.

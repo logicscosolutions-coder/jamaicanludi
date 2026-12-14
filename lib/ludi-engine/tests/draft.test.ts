@@ -7,6 +7,7 @@ import {
   countPieces,
   createDraftGame,
   createInitialDraftBoard,
+  executeDraftMove,
   joinDraftGame,
   legalDraftMoves,
   type DraftBoard,
@@ -154,4 +155,140 @@ test("Champion AI chooses a winning double-jump over a single capture", () => {
   const move = chooseDraftCpuMove(game, "champion");
   assert.ok(move !== null);
   assert.deepEqual(move?.to, { r: 3, c: 4 });
+});
+
+test("threefold repetition draws only when the same side faces the same position three times", () => {
+  const game = createDraftGame("DRFT09", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  applyDraftAction(game, "g1", { type: "start" }, 100);
+  game.board = emptyBoard();
+  game.board[7][0] = { side: "dark", king: true };
+  game.board[7][2] = { side: "dark", king: false };
+  game.board[0][1] = { side: "light", king: true };
+  game.board[0][5] = { side: "light", king: false };
+  game.turn = "dark";
+  game.positionCounts = {};
+
+  const cycle = [
+    { guest: "g1", from: { r: 7, c: 0 }, to: { r: 6, c: 1 } },
+    { guest: "g2", from: { r: 0, c: 1 }, to: { r: 1, c: 0 } },
+    { guest: "g1", from: { r: 6, c: 1 }, to: { r: 7, c: 0 } },
+    { guest: "g2", from: { r: 1, c: 0 }, to: { r: 0, c: 1 } },
+  ] as const;
+
+  for (let repetition = 0; repetition < 3 && game.status === "playing"; repetition++) {
+    for (const step of cycle) {
+      applyDraftAction(game, step.guest, { type: "move", from: step.from, to: step.to }, 200 + repetition);
+      if (game.status !== "playing") break;
+    }
+  }
+  assert.equal(game.status, "finished");
+  assert.equal(game.winner, null);
+  assert.equal(game.drawReason, "threefold_repetition");
+});
+
+test("three or more kings must capture a lone king within 13 of their own moves", () => {
+  const game = createDraftGame("DRFT10", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  applyDraftAction(game, "g1", { type: "start" }, 100);
+  game.board = emptyBoard();
+  game.board[7][0] = { side: "dark", king: true };
+  game.board[7][2] = { side: "dark", king: true };
+  game.board[7][4] = { side: "dark", king: true };
+  game.board[0][1] = { side: "light", king: true };
+  game.turn = "dark";
+  game.kingChase = null;
+  game.kingOnlyMoves = 0;
+  game.positionCounts = {};
+
+  const dark = game.players.find(p => p.side === "dark")!;
+  const chaseCycle = [
+    { from: { r: 7, c: 0 }, to: { r: 6, c: 1 } },
+    { from: { r: 6, c: 1 }, to: { r: 7, c: 0 } },
+  ] as const;
+  for (let ply = 0; ply < 13 && game.status === "playing"; ply++) {
+    game.turn = "dark";
+    const step = chaseCycle[ply % chaseCycle.length]!;
+    const move = legalDraftMoves(game).find(candidate => !candidate.captured);
+    assert.ok(move, `expected a quiet move on ply ${ply + 1}`);
+    executeDraftMove(game, dark, step.from, step.to, 200 + ply);
+    // Keep this test focused on the special material limit, not the separate repetition rule.
+    if (game.status === "playing") game.positionCounts = {};
+  }
+
+  assert.equal(game.status, "finished");
+  assert.equal(game.winner, null);
+  assert.equal(game.drawReason, "three_kings_limit");
+  assert.equal(game.kingChase?.moves, 13);
+});
+
+test("15 consecutive king-only moves draw", () => {
+  const game = createDraftGame("DRFT11", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  applyDraftAction(game, "g1", { type: "start" }, 100);
+  game.board = emptyBoard();
+  game.board[7][0] = { side: "dark", king: true };
+  game.board[7][2] = { side: "dark", king: false };
+  game.board[0][1] = { side: "light", king: true };
+  game.board[0][5] = { side: "light", king: false };
+  game.turn = "dark";
+  game.kingChase = null;
+  game.kingOnlyMoves = 0;
+  game.positionCounts = {};
+  const cycle = [
+    { from: { r: 7, c: 0 }, to: { r: 6, c: 1 } },
+    { from: { r: 6, c: 1 }, to: { r: 7, c: 0 } },
+  ] as const;
+  const dark = game.players.find(p => p.side === "dark")!;
+
+  for (let ply = 0; ply < 15; ply++) {
+    const step = cycle[ply % cycle.length]!;
+    game.turn = "dark";
+    executeDraftMove(game, dark, step.from, step.to, 300 + ply);
+    if (game.status === "playing") game.positionCounts = {};
+  }
+
+  assert.equal(game.status, "finished");
+  assert.equal(game.drawReason, "king_only_limit");
+});
+
+test("a player with no legal moves loses instead of drawing", () => {
+  const game = createDraftGame("DRFT14", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  applyDraftAction(game, "g1", { type: "start" }, 100);
+  game.board = emptyBoard();
+  for (const r of [0, 1]) {
+    for (let c = 0; c < 8; c++) {
+      if ((r + c) % 2 === 1) game.board[r]![c] = { side: "dark", king: false };
+    }
+  }
+  game.board[5][0] = { side: "light", king: false };
+  game.turn = "light";
+  applyDraftAction(game, "g2", { type: "move", from: { r: 5, c: 0 }, to: { r: 6, c: 1 } }, 200);
+  assert.equal(game.status, "finished");
+  assert.equal(game.winReason, "no_moves");
+  assert.equal(game.winner, "light");
+  assert.equal(game.drawReason, null);
+});
+
+test("bare kings draw and private players can agree to a draw", () => {
+  const bare = createDraftGame("DRFT12", "Host", "g1", { solo: true });
+  bare.board = emptyBoard();
+  bare.board[7][0] = { side: "dark", king: true };
+  bare.board[0][7] = { side: "light", king: true };
+  bare.turn = "dark";
+  const move = legalDraftMoves(bare)[0]!;
+  applyDraftAction(bare, "g1", { type: "move", from: move.from, to: move.to }, 100);
+  assert.equal(bare.drawReason, "bare_kings");
+  assert.equal(bare.winner, null);
+
+  const agreed = createDraftGame("DRFT13", "Host", "g1");
+  joinDraftGame(agreed, "Guest", "g2");
+  applyDraftAction(agreed, "g1", { type: "start" }, 100);
+  applyDraftAction(agreed, "g1", { type: "offer_draw" }, 200);
+  assert.equal(agreed.drawOfferBy, "dark");
+  applyDraftAction(agreed, "g2", { type: "accept_draw" }, 300);
+  assert.equal(agreed.status, "finished");
+  assert.equal(agreed.drawReason, "agreement");
+  assert.equal(agreed.winner, null);
 });

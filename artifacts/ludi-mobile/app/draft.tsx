@@ -26,6 +26,17 @@ import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 
 const apiBase = () => `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/draft-rooms`;
 
+function drawResultLabel(reason?: PublicDraftRoom["drawReason"]) {
+  switch (reason) {
+    case "agreement": return "Draw agreed by both players.";
+    case "threefold_repetition": return "Draw by threefold repetition.";
+    case "three_kings_limit": return "Draw: the lone king survived the 13-move limit.";
+    case "king_only_limit": return "Draw after 15 king-only moves without a capture.";
+    case "bare_kings": return "Draw: one king remains on each side.";
+    default: return "Game drawn.";
+  }
+}
+
 async function draftFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {};
   if (init?.body) headers["Content-Type"] = "application/json";
@@ -39,7 +50,7 @@ async function draftFetch<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: Platform.OS === "web" ? "include" : "omit",
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error || "Could not reach the Draft table.");
+  if (!res.ok) throw new Error((data as { error?: string }).error || "Could not reach the Draughts table.");
   return data as T;
 }
 
@@ -207,7 +218,7 @@ export default function DraftScreen() {
     };
   }, [view, soloGame, difficulty]);
 
-  // Poll private Draft room
+  // Poll private Draughts room
   useEffect(() => {
     if (view !== "room" || !roomCode) return;
     let alive = true;
@@ -236,7 +247,7 @@ export default function DraftScreen() {
         method: "POST", body: JSON.stringify({ name: name.trim(), huffRule }),
       });
       setRoom(created); setRoomCode(created.code); setSelected(null); setView("room");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not open Draft room."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not open Draughts room."); }
     finally { setBusy(false); }
   };
 
@@ -249,7 +260,7 @@ export default function DraftScreen() {
         method: "POST", body: JSON.stringify({ name: name.trim() }),
       });
       setRoom(joined); setRoomCode(joined.code); setSelected(null); setView("room");
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not join Draft room."); }
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not join Draughts room."); }
     finally { setBusy(false); }
   };
 
@@ -270,7 +281,9 @@ export default function DraftScreen() {
     const myTurn = soloRoom.status === "playing" && soloRoom.turn === "dark";
     const counts = countPieces(soloRoom.board);
     const statusText = soloRoom.status === "finished"
-      ? (soloRoom.winner === "dark" ? "You win!" : "Computer wins!")
+      ? soloRoom.winner
+        ? (soloRoom.winner === "dark" ? "You win!" : "Computer wins!")
+        : drawResultLabel(soloRoom.drawReason)
       : pendingCpuMove
         ? (pendingCpuMove.captured ? "Computer jumping…" : "Computer moving…")
         : !myTurn
@@ -279,7 +292,7 @@ export default function DraftScreen() {
             ? "Multi-jump — continue capturing."
             : "Your turn (Dark)";
     return (
-      <Page title="Jamaican Draft · Solo" back>
+      <Page title="Jamaican Draughts · Solo" back>
         <Card>
           <Copy large>{statusText}</Copy>
           <Copy muted>Dark {counts.dark} · Light {counts.light} · {huffRule ? "Huff rule on" : "Mandatory capture"}</Copy>
@@ -308,7 +321,7 @@ export default function DraftScreen() {
         />
         <Row>
           <Button secondary title="New game" onPress={startSolo} />
-          <Button secondary title="Draft menu" onPress={() => setView("hub")} />
+          <Button secondary title="Draughts menu" onPress={() => setView("hub")} />
         </Row>
       </Page>
     );
@@ -320,24 +333,39 @@ export default function DraftScreen() {
     const myTurn = Boolean(me && room.status === "playing" && room.turn === me.side);
     const counts = countPieces(room.board);
     return (
-      <Page title={`Draft · ${room.code}`} back>
+      <Page title={`Draughts · ${room.code}`} back>
         <Row>
-          <Button secondary icon="share-outline" title="Share invite" onPress={() => void Share.share({ message: `Come play Jamaican Draft! Room ${room.code}: https://playjamaicanludi.com/draft/${room.code}` })} />
-          <Button secondary title="Draft menu" onPress={() => setView("hub")} />
+          <Button secondary icon="share-outline" title="Share invite" onPress={() => void Share.share({ message: `Come play Jamaican Draughts! Room ${room.code}: https://playjamaicanludi.com/draft/${room.code}` })} />
+          <Button secondary title="Draughts menu" onPress={() => setView("hub")} />
         </Row>
         {error && <Notice error>{error}</Notice>}
         {room.status === "lobby" ? (
           <Card>
             <Copy large>Waiting for players ({room.players.length}/2)</Copy>
             {room.players.map(p => <Copy key={p.id}>{p.name} · {p.side === "dark" ? "Dark" : "Light"}</Copy>)}
-            {isHost && <Button title={room.players.length < 2 ? "Waiting for player 2…" : "Start Jamaican Draft"} disabled={busy || room.players.length < 2} onPress={() => void actOnline({ type: "start" })} />}
+            {isHost && <Button title={room.players.length < 2 ? "Waiting for player 2…" : "Start Jamaican Draughts"} disabled={busy || room.players.length < 2} onPress={() => void actOnline({ type: "start" })} />}
           </Card>
         ) : (
           <>
             <Card>
-              <Copy large>{room.status === "finished" ? `${room.players.find(p => p.side === room.winner)?.name ?? "Winner"} wins!` : myTurn ? (room.mustContinueAt ? "Multi-jump! Keep capturing." : "Your turn") : "Opponent’s turn"}</Copy>
+              <Copy large>{room.status === "finished"
+                ? room.winner
+                  ? `${room.players.find(p => p.side === room.winner)?.name ?? "Winner"} wins!`
+                  : drawResultLabel(room.drawReason)
+                : myTurn
+                  ? (room.mustContinueAt ? "Multi-jump — continue capturing." : "Your turn")
+                  : "Opponent’s turn"}</Copy>
               <Copy muted>Dark {counts.dark} · Light {counts.light}</Copy>
               {room.canHuff && <Button title="Huff! Remove missed piece" disabled={busy} onPress={() => void actOnline({ type: "huff" })} />}
+              {room.status === "playing" && room.drawOfferBy && room.drawOfferBy !== me?.side && <>
+                <Copy>Your opponent offered a draw.</Copy>
+                <Row>
+                  <Button title="Accept draw" disabled={busy} onPress={() => void actOnline({ type: "accept_draw" })} />
+                  <Button secondary title="Decline" disabled={busy} onPress={() => void actOnline({ type: "decline_draw" })} />
+                </Row>
+              </>}
+              {room.status === "playing" && room.drawOfferBy === me?.side && <Copy muted>Draw offer sent. Your opponent can accept or decline.</Copy>}
+              {room.status === "playing" && myTurn && !room.drawOfferBy && <Button secondary title="Offer a draw" disabled={busy} onPress={() => void actOnline({ type: "offer_draw" })} />}
               {room.status === "finished" && <Button title="Rematch (swap sides)" disabled={busy} onPress={() => void actOnline({ type: "rematch" })} />}
             </Card>
             <NativeDraftBoard
@@ -362,10 +390,11 @@ export default function DraftScreen() {
   }
 
   return (
-    <Page title="Jamaican Draft" back>
+    <Page title="Jamaican Draughts" back>
       <Copy muted>The flip side of the board: 8×8 dark squares, forward & backward captures for men, opportune take, flying kings, and optional Huff rule.</Copy>
+      <Copy muted>Draws: bare king vs bare king, threefold repetition, 13-move 3+ kings vs 1 king (no men), or 15 king-only moves without capture. No legal move is a loss.</Copy>
       <Card>
-        <Copy large>Play Solo vs Computer</Copy>
+        <Copy large>Play Draughts Solo vs Computer</Copy>
         <Row>{DRAFT_DIFFICULTIES.slice(0, 2).map(level => (
           <Button key={level.id} title={level.label} secondary={difficulty !== level.id} onPress={() => setDifficulty(level.id)} />
         ))}</Row>
@@ -377,14 +406,14 @@ export default function DraftScreen() {
           <Button secondary={huffRule} title="Mandatory capture" onPress={() => setHuffRule(false)} />
           <Button secondary={!huffRule} title="Optional Huff rule" onPress={() => setHuffRule(true)} />
         </Row>
-        <Button title="Play Draft Solo" icon="play-outline" onPress={startSolo} />
+        <Button title="Play Draughts Solo" icon="play-outline" onPress={startSolo} />
       </Card>
       <Card>
-        <Copy large>Private 2-Player Table</Copy>
+        <Copy large>Private 2-Player Draughts Table</Copy>
         <Field label="Your name" value={name} onChangeText={setName} maxLength={24} />
-        <Button title="Create Draft room" disabled={busy || !name.trim()} onPress={() => void createOnline()} />
+        <Button title="Create Draughts room" disabled={busy || !name.trim()} onPress={() => void createOnline()} />
         <Field label="Or join by room code" value={joinCode} onChangeText={v => setJoinCode(v.toUpperCase())} maxLength={6} autoCapitalize="characters" />
-        <Button secondary title="Join Draft room" disabled={busy || !name.trim() || joinCode.trim().length !== 6} onPress={() => void joinOnline()} />
+        <Button secondary title="Join Draughts room" disabled={busy || !name.trim() || joinCode.trim().length !== 6} onPress={() => void joinOnline()} />
         {error && <Notice error>{error}</Notice>}
       </Card>
     </Page>

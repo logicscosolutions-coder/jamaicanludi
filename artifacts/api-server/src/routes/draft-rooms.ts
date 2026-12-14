@@ -46,6 +46,9 @@ function parseAction(raw: unknown): DraftAction | null {
     case "start":
     case "rematch":
     case "leave":
+    case "offer_draw":
+    case "accept_draw":
+    case "decline_draw":
       return { type: obj.type };
     case "set_huff":
       return typeof obj.huffRule === "boolean" ? { type: "set_huff", huffRule: obj.huffRule } : null;

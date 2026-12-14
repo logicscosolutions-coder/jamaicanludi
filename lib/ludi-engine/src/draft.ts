@@ -45,7 +45,7 @@ export interface DraftEvent {
   id: string;
   at: number;
   text: string;
-  kind?: "capture" | "king" | "huff" | "win" | "taunt";
+  kind?: "capture" | "king" | "huff" | "win" | "taunt" | "draw";
   actorId?: string;
   tauntId?: string;
 }
@@ -70,6 +70,11 @@ export interface DraftGame {
   pendingHuff: DraftPendingHuff | null;
   winner: DraftSide | null;
   winReason: "captured_all" | "no_moves" | "forfeit" | null;
+  drawReason?: "agreement" | "threefold_repetition" | "three_kings_limit" | "king_only_limit" | "bare_kings" | null;
+  drawOfferBy?: DraftSide | null;
+  positionCounts?: Record<string, number>;
+  kingOnlyMoves?: number;
+  kingChase?: { attacker: DraftSide; moves: number } | null;
   players: DraftPlayer[];
   members: Record<string, string>;
   tauntCooldowns?: Record<string, number>;
@@ -90,6 +95,9 @@ export type DraftAction =
   | { type: "set_huff"; huffRule: boolean }
   | { type: "move"; from: DraftCoord; to: DraftCoord }
   | { type: "huff"; target?: DraftCoord }
+  | { type: "offer_draw" }
+  | { type: "accept_draw" }
+  | { type: "decline_draw" }
   | { type: "taunt"; tauntId: string }
   | { type: "rematch" }
   | { type: "leave" };
@@ -153,7 +161,7 @@ export function capturesFromSquare(board: DraftBoard, r: number, c: number): Dra
   const moves: DraftMove[] = [];
 
   if (!piece.king) {
-    // Jamaican Draft: regular men capture diagonally forward AND backward!
+    // Jamaican Draughts: regular men capture diagonally forward AND backward!
     for (const [dr, dc] of DIRS) {
       const midR = r + dr;
       const midC = c + dc;
@@ -280,6 +288,86 @@ function appendEvent(game: DraftGame, ev: DraftEvent) {
   if (game.events.length > 50) game.events = game.events.slice(-50);
 }
 
+function positionKey(game: DraftGame): string {
+  const cells = game.board.map(row => row.map(piece => {
+    if (!piece) return ".";
+    return piece.side === "dark"
+      ? (piece.king ? "D" : "d")
+      : (piece.king ? "L" : "l");
+  }).join("")).join("/");
+  const continuation = game.mustContinueAt
+    ? `${game.mustContinueAt.r},${game.mustContinueAt.c}`
+    : "-";
+  const huff = game.pendingHuff
+    ? `${game.pendingHuff.bySide}:${game.pendingHuff.squares
+      .map(sq => `${sq.r},${sq.c}`)
+      .sort()
+      .join(";")}`
+    : "-";
+  return `${cells}|${game.turn}|${continuation}|${huff}`;
+}
+
+function recordPosition(game: DraftGame): boolean {
+  const counts = game.positionCounts ??= {};
+  const key = positionKey(game);
+  counts[key] = (counts[key] ?? 0) + 1;
+  return counts[key] >= 3;
+}
+
+function kingChaseSide(board: DraftBoard): DraftSide | null {
+  let dark = 0;
+  let light = 0;
+  let darkMen = 0;
+  let lightMen = 0;
+  for (const row of board) {
+    for (const piece of row) {
+      if (!piece) continue;
+      if (piece.side === "dark") {
+        dark++;
+        if (!piece.king) darkMen++;
+      } else {
+        light++;
+        if (!piece.king) lightMen++;
+      }
+    }
+  }
+  if (darkMen || lightMen) return null;
+  if (dark >= 3 && light === 1) return "dark";
+  if (light >= 3 && dark === 1) return "light";
+  return null;
+}
+
+function isBareKingsDraw(board: DraftBoard): boolean {
+  let darkKings = 0;
+  let lightKings = 0;
+  let men = 0;
+  for (const row of board) {
+    for (const piece of row) {
+      if (!piece) continue;
+      if (!piece.king) men++;
+      else if (piece.side === "dark") darkKings++;
+      else lightKings++;
+    }
+  }
+  return men === 0 && darkKings === 1 && lightKings === 1;
+}
+
+function finishDraw(
+  game: DraftGame,
+  reason: NonNullable<DraftGame["drawReason"]>,
+  text: string,
+  now: number,
+) {
+  game.status = "finished";
+  game.winner = null;
+  game.winReason = null;
+  game.drawReason = reason;
+  game.drawOfferBy = null;
+  game.revision++;
+  game.updatedAt = now;
+  appendEvent(game, makeEvent("draw", now, text, { kind: "draw" }));
+}
+
 export function createDraftGame(
   code: string,
   hostName: string,
@@ -301,7 +389,7 @@ export function createDraftGame(
     });
   }
 
-  return {
+  const game: DraftGame = {
     code,
     revision: 1,
     status: options?.solo ? "playing" : "lobby",
@@ -313,25 +401,32 @@ export function createDraftGame(
     pendingHuff: null,
     winner: null,
     winReason: null,
+    drawReason: null,
+    drawOfferBy: null,
+    positionCounts: {},
+    kingOnlyMoves: 0,
+    kingChase: null,
     players,
     members,
     tauntCooldowns: {},
     events: [
       makeEvent("ev", now, options?.solo
-        ? "Jamaican Draft started. Dark moves first."
-        : `${players[0].name} opened a Jamaican Draft table.`),
+        ? "Jamaican Draughts started. Dark moves first."
+        : `${players[0].name} opened a Jamaican Draughts table.`),
     ],
     captures: { dark: 0, light: 0 },
     lastMove: null,
     updatedAt: now,
   };
+  if (game.status === "playing") recordPosition(game);
+  return game;
 }
 
 export function joinDraftGame(game: DraftGame, name: string, guestId: string, now = Date.now()): DraftPlayer {
   const existing = game.players.find(p => game.members[p.id] === guestId);
   if (existing) return existing;
-  if (game.status !== "lobby") throw new DraftError("This Draft game has already started.", 409);
-  if (game.players.length >= 2) throw new DraftError("This Draft table already has two players.", 409);
+  if (game.status !== "lobby") throw new DraftError("This Draughts game has already started.", 409);
+  if (game.players.length >= 2) throw new DraftError("This Draughts table already has two players.", 409);
 
   const player: DraftPlayer = { id: "draft-light", name: name.trim() || "Player 2", side: "light" };
   game.players.push(player);
@@ -383,12 +478,60 @@ function checkGameEnd(game: DraftGame, now: number) {
     game.winReason = "no_moves";
     const winnerName = game.players.find(p => p.side === victor)?.name ?? victor;
     appendEvent(game, makeEvent("win", now, `${winnerName} locked the board and won!`, { kind: "win" }));
+    return;
+  }
+
+  if ((game.kingChase?.moves ?? 0) >= 13) {
+    finishDraw(game, "three_kings_limit", "Draw: the lone king survived 13 moves against three or more kings.", now);
+    return;
+  }
+  if ((game.kingOnlyMoves ?? 0) >= 15) {
+    finishDraw(game, "king_only_limit", "Draw: 15 consecutive moves were made by kings without a capture.", now);
+    return;
+  }
+  if (isBareKingsDraw(game.board)) {
+    finishDraw(game, "bare_kings", "Draw: one king remains on each side.", now);
+    return;
+  }
+  if ((game.positionCounts?.[positionKey(game)] ?? 0) >= 3) {
+    finishDraw(game, "threefold_repetition", "Draw: the same position occurred three times with the same player to move.", now);
   }
 }
 
 export function applyDraftAction(game: DraftGame, guestId: string, action: DraftAction, now = Date.now()): DraftGame {
   const actor = game.players.find(p => game.members[p.id] === guestId);
   if (!actor) throw new DraftError("Join this Draft table first.", 403);
+
+  if (action.type === "offer_draw") {
+    if (game.status !== "playing") throw new DraftError("A draw can only be offered during a game.", 409);
+    if (actor.side !== game.turn) throw new DraftError("Wait for your turn to offer a draw.", 409);
+    if (game.players.length !== 2 || game.players.some(p => p.isCpu)) {
+      throw new DraftError("Draw offers are available in two-player tables.", 409);
+    }
+    if (game.drawOfferBy) throw new DraftError("A draw offer is already waiting for a response.", 409);
+    game.drawOfferBy = actor.side;
+    game.revision++;
+    game.updatedAt = now;
+    appendEvent(game, makeEvent("draw-offer", now, `${actor.name} offered a draw.`, { kind: "draw", actorId: actor.id }));
+    return game;
+  }
+
+  if (action.type === "accept_draw") {
+    if (game.status !== "playing") throw new DraftError("The game is not in progress.", 409);
+    if (!game.drawOfferBy || game.drawOfferBy === actor.side) throw new DraftError("There is no opponent draw offer to accept.", 409);
+    finishDraw(game, "agreement", "Draw agreed by both players.", now);
+    return game;
+  }
+
+  if (action.type === "decline_draw") {
+    if (game.status !== "playing") throw new DraftError("The game is not in progress.", 409);
+    if (!game.drawOfferBy || game.drawOfferBy === actor.side) throw new DraftError("There is no opponent draw offer to decline.", 409);
+    game.drawOfferBy = null;
+    game.revision++;
+    game.updatedAt = now;
+    appendEvent(game, makeEvent("draw-declined", now, `${actor.name} declined the draw offer.`, { kind: "draw", actorId: actor.id }));
+    return game;
+  }
 
   if (action.type === "set_huff") {
     if (game.status !== "lobby") throw new DraftError("Rules can only change before the game starts.", 409);
@@ -405,7 +548,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
   if (action.type === "start") {
     if (game.status !== "lobby") throw new DraftError("Game has already started.", 409);
     if (actor.id !== game.hostId) throw new DraftError("Only the host can start the game.", 403);
-    if (game.players.length < 2) throw new DraftError("Need two players to start Jamaican Draft.", 409);
+    if (game.players.length < 2) throw new DraftError("Need two players to start Jamaican Draughts.", 409);
     game.status = "playing";
     game.board = createInitialDraftBoard();
     game.turn = "dark";
@@ -413,11 +556,17 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.pendingHuff = null;
     game.winner = null;
     game.winReason = null;
+    game.drawReason = null;
+    game.drawOfferBy = null;
     game.captures = { dark: 0, light: 0 };
     game.lastMove = null;
+    game.positionCounts = {};
+    game.kingOnlyMoves = 0;
+    game.kingChase = null;
+    recordPosition(game);
     game.revision++;
     game.updatedAt = now;
-    appendEvent(game, makeEvent("start", now, "Game on! Dark moves first."));
+    appendEvent(game, makeEvent("start", now, "Jamaican Draughts: game on! Dark moves first."));
     return game;
   }
 
@@ -445,6 +594,10 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
       ? game.pendingHuff.squares.find(sq => sq.r === action.target!.r && sq.c === action.target!.c)
       : game.pendingHuff.squares[0];
     if (!target) throw new DraftError("Choose a piece that missed a capture.", 400);
+    if (game.drawOfferBy && game.drawOfferBy !== actor.side) {
+      game.drawOfferBy = null;
+      appendEvent(game, makeEvent("draw-declined", now, `${actor.name} declined the draw offer by calling Huff.`, { kind: "draw", actorId: actor.id }));
+    }
     const piece = game.board[target.r]?.[target.c];
     if (piece && piece.side === otherSide(actor.side)) {
       game.board[target.r][target.c] = null;
@@ -476,9 +629,15 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.pendingHuff = null;
     game.winner = null;
     game.winReason = null;
+    game.drawReason = null;
+    game.drawOfferBy = null;
     game.captures = { dark: 0, light: 0 };
     game.lastMove = null;
+    game.positionCounts = {};
+    game.kingOnlyMoves = 0;
+    game.kingChase = null;
     game.status = "playing";
+    recordPosition(game);
     game.revision++;
     game.updatedAt = now;
     const darkPlayer = game.players.find(p => p.side === "dark");
@@ -492,6 +651,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
       game.status = "finished";
       game.winner = winner;
       game.winReason = "forfeit";
+      game.drawOfferBy = null;
       game.revision++;
       game.updatedAt = now;
       appendEvent(game, makeEvent("leave", now, `${actor.name} left the table.`, { kind: "win" }));
@@ -527,6 +687,10 @@ export function executeDraftMove(
   if (game.pendingHuff && game.pendingHuff.bySide === actor.side) {
     game.pendingHuff = null;
   }
+  if (game.drawOfferBy && game.drawOfferBy !== actor.side) {
+    game.drawOfferBy = null;
+    appendEvent(game, makeEvent("draw-declined", now, `${actor.name} declined the draw offer by moving.`, { kind: "draw", actorId: actor.id }));
+  }
 
   // Check if huffRule is on and player made a quiet move while captures existed.
   let missedCaptureSquares: DraftCoord[] = [];
@@ -544,6 +708,8 @@ export function executeDraftMove(
   }
 
   const piece = game.board[chosen.from.r][chosen.from.c]!;
+  const movedPieceWasKing = piece.king;
+  const chaseBefore = kingChaseSide(game.board);
   game.board[chosen.from.r][chosen.from.c] = null;
   game.board[chosen.to.r][chosen.to.c] = piece;
   game.lastMove = chosen;
@@ -553,7 +719,7 @@ export function executeDraftMove(
     game.captures[actor.side]++;
     appendEvent(game, makeEvent("cap", now, `${actor.name} captured a piece!`, { kind: "capture", actorId: actor.id }));
 
-    // Check for mandatory multi-jump continuation BEFORE crowning (Jamaican Draft rule:
+    // Check for mandatory multi-jump continuation BEFORE crowning (Jamaican Draughts rule:
     // passing through the back row mid-capture does NOT crown the piece).
     const nextJumps = capturesFromSquare(game.board, chosen.to.r, chosen.to.c);
     if (nextJumps.length > 0) {
@@ -573,11 +739,27 @@ export function executeDraftMove(
 
   game.mustContinueAt = null;
   game.turn = otherSide(actor.side);
+  game.kingOnlyMoves = movedPieceWasKing && !chosen.captured
+    ? (game.kingOnlyMoves ?? 0) + 1
+    : 0;
+  const chaseAfter = kingChaseSide(game.board);
+  if (!chaseAfter) {
+    game.kingChase = null;
+  } else if (chosen.captured || !chaseBefore || chaseBefore !== chaseAfter) {
+    game.kingChase = { attacker: chaseAfter, moves: 0 };
+  } else {
+    const previousMoves = game.kingChase?.attacker === chaseAfter ? game.kingChase.moves : 0;
+    game.kingChase = {
+      attacker: chaseAfter,
+      moves: previousMoves + (actor.side === chaseAfter ? 1 : 0),
+    };
+  }
   if (missedCaptureSquares.length > 0) {
     game.pendingHuff = { bySide: game.turn, squares: missedCaptureSquares };
   }
   game.revision++;
   game.updatedAt = now;
+  recordPosition(game);
   checkGameEnd(game, now);
   return game;
 }

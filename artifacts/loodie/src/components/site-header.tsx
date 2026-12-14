@@ -25,11 +25,11 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
           <Link
             href="/draft"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold hover:bg-foreground/5"
-            aria-label="Flip board to Jamaican Draft"
-            title="Flip board to Jamaican Draft"
+            aria-label="Flip board to Jamaican Draughts"
+            title="Flip board to Jamaican Draughts"
             data-testid="link-nav-draft"
           >
-            <Repeat2 className="w-4 h-4" /><span className="hidden sm:inline">Draft</span>
+            <Repeat2 className="w-4 h-4" /><span className="hidden sm:inline">Draughts</span>
           </Link>
           <Link
             href="/leaderboard"
