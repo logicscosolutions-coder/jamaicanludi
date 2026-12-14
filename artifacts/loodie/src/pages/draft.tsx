@@ -17,7 +17,7 @@ import {
   type PublicDraftRoom,
 } from '@workspace/ludi-engine/draft';
 import { SiteHeader } from '@/components/site-header';
-import { DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
+import { DraftBoardPreview, DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 import { createDraftRoom, getDraftRoom, joinDraftRoom, sendDraftAction } from '@/lib/draft-api';
@@ -104,6 +104,22 @@ export function DraftHubPage() {
             <Repeat2 className="w-4 h-4" /> Flip back to Ludi
           </Link>
         </div>
+
+        <section
+          className="rounded-3xl border-2 border-[#163b30]/15 bg-card p-4 sm:p-5"
+          aria-label="Jamaican Draughts board preview"
+          data-testid="draft-hub-board-preview"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wide text-[#0f8a43]">Starting position</p>
+              <h2 className="font-display text-xl text-[#163b30]">Jamaican Draughts board</h2>
+            </div>
+            <span className="rounded-full bg-[#163b30] px-3 py-1 text-xs font-bold text-[#fff6e6]">8 × 8 · 12 men each</span>
+          </div>
+          <DraftBoardPreview className="mx-auto w-full max-w-[460px]" />
+          <p className="mt-3 text-center text-xs text-foreground/70">Black moves first. Pieces start on the dark squares.</p>
+        </section>
 
         <div className="grid gap-5 md:grid-cols-2">
           <section className="rounded-2xl bg-card sticker p-5 space-y-4" data-testid="card-draft-solo">
