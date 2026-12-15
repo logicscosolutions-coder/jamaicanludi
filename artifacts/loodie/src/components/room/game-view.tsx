@@ -539,7 +539,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(Math.min(n, MAX_PLAYERS))} />}
       </div>
 
-      <aside className="space-y-4">
+      <aside className="space-y-3">
         {sidePanel}
         {mySeat >= 0 && room.mode !== 'quick' && !allowMomentPreview && (
           <TauntBar
@@ -565,11 +565,27 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           </div>
         )}
 
+        <section className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker" data-testid="panel-table-talk">
+          <h2 className="font-display text-lg sm:text-xl">Table talk</h2>
+          {room.events.length === 0 ? (
+            <p className="mt-1.5 text-sm text-[#f6e9c9]/60">Quiet so far.</p>
+          ) : (
+            <ol className="mt-2.5 space-y-1.5 max-h-52 overflow-y-auto pr-1 text-sm" data-testid="list-events">
+              {[...room.events].reverse().slice(0, 40).map((e, i) => (
+                <motion.li key={e.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i === 0 ? 1 : 0.7, x: 0 }} className="flex gap-2">
+                  <span className="text-[#f6c218] font-mono">/</span>
+                  <span>{e.text}</span>
+                </motion.li>
+              ))}
+            </ol>
+          )}
+        </section>
+
         {playing && (
-          <details className="rounded-2xl bg-card sticker p-4" data-testid="panel-move-list">
-            <summary className="font-bold cursor-pointer">Move list (optional)</summary>
+          <details className="rounded-2xl bg-card sticker px-4 py-3" data-testid="panel-move-list">
+            <summary className="font-bold text-sm cursor-pointer">Move list (optional)</summary>
             {myTurn && moves.length > 0 ? (
-              <div className="mt-4">
+              <div className="mt-3">
                 <div className="flex items-center justify-between mb-2">
                   <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                     {selPiece === null ? 'All your moves' : `Piece ${selPiece + 1}`}
@@ -605,13 +621,15 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                   ))}
                 </div>
               </div>
-            ) : <p className="mt-3 text-sm text-foreground/60">{myTurn ? 'Roll the dice to see your legal moves.' : 'Moves appear here on your turn.'}</p>}
-            <p className="mt-3 text-[11px] text-foreground/50">{rollNote}</p>
+            ) : <p className="mt-2.5 text-sm text-foreground/60">{myTurn ? 'Roll the dice to see your legal moves.' : 'Moves appear here on your turn.'}</p>}
+            <p className="mt-2.5 text-[11px] text-foreground/50">{rollNote}</p>
           </details>
         )}
 
-        <section className="rounded-2xl bg-card sticker p-4">
-          <h2 className="font-display text-xl">Players</h2>
+        <details className="rounded-2xl bg-card sticker px-4 py-3" data-testid="panel-players-rules">
+          <summary className="font-bold text-sm cursor-pointer">
+            Players &amp; table rules <span className="font-normal text-foreground/55">({room.players.length} seated)</span>
+          </summary>
           <ul className="mt-3 space-y-2">
             {room.players.map((p, i) => {
               const c = colorOf(p.color);
@@ -620,7 +638,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
               const turn = playing && i === room.turnIndex;
               return (
                 <li key={p.id} className={cn('rounded-xl border-2 px-3 py-2 flex items-center gap-3 transition-colors', turn ? 'border-foreground bg-[#f6c218]/25' : 'border-foreground/15')} data-testid={`row-game-player-${p.id}`}>
-                  <span className="w-7 h-7 rounded-full border-2 border-foreground shrink-0" style={{ background: c.fill }} />
+                  <span className="w-6 h-6 rounded-full border-2 border-foreground shrink-0" style={{ background: c.fill }} />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate text-sm">
                       {!p.isCpu ? (
@@ -645,9 +663,17 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                       {home}/4 in Heaven &middot; {inBase} in base
                     </p>
                   </div>
-                  <div className="flex gap-0.5" aria-label={`${home} of 4 pieces in Heaven`}>
+                  <div className="flex gap-1" aria-label={`${home} of 4 pieces in Heaven`}>
                     {[0, 1, 2, 3].map((k) => (
-                      <span key={k} className="w-2 h-4 rounded-sm border border-foreground" style={{ background: k < home ? c.fill : 'transparent' }} />
+                      <span
+                        key={k}
+                        className="w-2.5 h-2.5 rounded-full border"
+                        style={{
+                          borderColor: c.fill,
+                          background: k < home ? c.fill : 'transparent',
+                          opacity: k < home ? 1 : 0.4,
+                        }}
+                      />
                     ))}
                   </div>
                   <span title="Follow your own arrow into Heaven after a lap. No partner needed." data-testid={`status-home-${p.id}`}>
@@ -657,22 +683,30 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
               );
             })}
           </ul>
-          <p className="mt-2 text-[11px] text-foreground/50">
+          <p className="mt-2.5 text-[11px] text-foreground/55">
             {room.homeEntranceBlock
               ? 'Home Entrance Block is on: stack two pieces on your entrance square to unlock your home lane. The final count into Heaven must be exact.'
               : 'After a lap, follow your own arrow straight up the lane. No entrance block required; the final count into Heaven must be exact.'}
           </p>
-          <p className="mt-2 text-[11px] text-foreground/65">
+          <p className="mt-1.5 text-[11px] text-foreground/65">
             {room.firstPlaceWins
               ? 'First-place-only is on: the first player to bring all four pieces home wins and the game ends immediately.'
               : 'First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.'}
           </p>
-        </section>
+        </details>
 
         {mySeat >= 0 && room.status !== 'finished' && room.mode !== 'quick' && (
-          <section className="rounded-2xl bg-card sticker p-4" data-testid="panel-corner">
-            <CornerEditor room={room} act={act} busy={busy} compact />
-          </section>
+          <details className="rounded-2xl bg-card sticker px-4 py-3" data-testid="panel-corner">
+            <summary className="font-bold text-sm cursor-pointer">
+              Your corner name{' '}
+              <span className="font-normal text-foreground/55">
+                · {room.players[mySeat]?.cornerName?.trim() || room.players[mySeat]?.name}
+              </span>
+            </summary>
+            <div className="mt-3">
+              <CornerEditor room={room} act={act} busy={busy} compact />
+            </div>
+          </details>
         )}
 
         {room.openingRolls.length > 0 && (
@@ -693,22 +727,6 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
             </div>
           </section>
         )}
-
-        <section className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
-          <h2 className="font-display text-xl">Table talk</h2>
-          {room.events.length === 0 ? (
-            <p className="mt-2 text-sm text-[#f6e9c9]/60">Quiet so far.</p>
-          ) : (
-            <ol className="mt-3 space-y-1.5 max-h-60 overflow-y-auto pr-1 text-sm" data-testid="list-events">
-              {[...room.events].reverse().slice(0, 40).map((e, i) => (
-                <motion.li key={e.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i === 0 ? 1 : 0.7, x: 0 }} className="flex gap-2">
-                  <span className="text-[#f6c218] font-mono">/</span>
-                  <span>{e.text}</span>
-                </motion.li>
-              ))}
-            </ol>
-          )}
-        </section>
 
         {mySeat >= 0 && room.status !== 'finished' && (
           <button onClick={onLeave} disabled={busy} className="w-full inline-flex items-center justify-center gap-2 text-sm font-semibold text-foreground/60 hover:text-[#d9342b] py-2" data-testid="button-leave-game">
