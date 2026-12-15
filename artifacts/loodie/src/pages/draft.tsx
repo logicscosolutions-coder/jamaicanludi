@@ -794,7 +794,7 @@ export function DraftRoomPage() {
           </p>
         )}
 
-        {!me && room.status === 'lobby' && room.recordingStatus !== 'different_account' && (
+        {!me && room.status === 'lobby' && room.players.length < 2 && room.recordingStatus !== 'different_account' && (
           <form onSubmit={submitJoin} className="rounded-2xl bg-card sticker p-5 max-w-md mx-auto space-y-3">
             <h2 className="font-display text-2xl text-[#163b30]">Join this Draughts table</h2>
             <p className="text-xs text-foreground/70">{room.players[0]?.name} is waiting to play Jamaican Draughts.</p>
@@ -810,6 +810,18 @@ export function DraftRoomPage() {
               Pull up a chair
             </button>
           </form>
+        )}
+
+        {!me && room.status === 'lobby' && room.players.length >= 2 && (
+          <section className="rounded-2xl border border-[#d4a017]/50 bg-[#fff8df] p-5 max-w-md mx-auto space-y-3" role="status">
+            <h2 className="font-display text-2xl text-[#163b30]">This Draughts table is full</h2>
+            <p className="text-sm text-foreground/75">
+              Both seats are taken. If you already joined this table, open the invite in the same browser where you joined. Otherwise, ask the host for a new invite.
+            </p>
+            <Link href="/draft" className="inline-flex min-h-11 items-center rounded-xl bg-[#163b30] px-4 py-2 text-sm font-bold text-[#fff6e6]">
+              Back to Draughts
+            </Link>
+          </section>
         )}
 
         {room.status === 'lobby' ? (
