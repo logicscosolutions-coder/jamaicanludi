@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Bot, Eye, Loader2, Lock, LogOut, Unlock, UserCheck, WifiOff } from 'lucide-react';
+import { ArrowUpRight, Bot, Eye, HelpCircle, Loader2, Lock, LogOut, Unlock, UserCheck, WifiOff } from 'lucide-react';
 import { getGetRoomQueryKey, type ActionInput, type LegalMove, type Room } from '@workspace/api-client-react';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
@@ -21,7 +21,7 @@ import { useGameMoments } from '@/hooks/use-game-moments';
 import { useTableTaunts } from '@/hooks/use-table-taunts';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { useTurnClock } from '@/hooks/use-turn-clock';
-import { TableClock } from '@/components/room/table-clock';
+import { PausedBanner, TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { previewResults } from '@/components/room/result-model';
@@ -177,6 +177,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const [show3D, setShow3D] = useState(true);
   const [replay3D, setReplay3D] = useState(0);
   const [profileTarget, setProfileTarget] = useState<{ name: string; isSelf: boolean } | null>(null);
+  const [showStripLegend, setShowStripLegend] = useState(false);
   const [resultsPreview, setResultsPreview] = useState<number | null>(allowMomentPreview && initialResultsPreview !== undefined ? Math.min(initialResultsPreview, MAX_PLAYERS) : null);
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
@@ -246,213 +247,257 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
       <div className={playing ? 'lg:sticky lg:top-4' : undefined}>
         <p className="sr-only" role="status" aria-live="polite" data-testid="status-moment">{momentAnnouncement(moment)}</p>
         {moment?.kind === 'win' && <MomentNotice moment={moment} inFlow onDismiss={dismiss} />}
-        <div className="gm-slot">
-        {moment && moment.kind !== 'win' && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
-        <AnimatePresence mode="wait">
+        <div className="gm-slot mx-auto max-w-[680px]">
+          {moment && moment.kind !== 'win' && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
           {playing && current && cc && (
-            <motion.div
-              key={current.id}
-              initial={{ y: -12, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 12, opacity: 0 }}
-              className="mb-3 flex items-center gap-3 rounded-2xl sticker px-4 py-3"
-              style={{ background: cc.fill, color: cc.ink }}
-              data-testid="banner-turn"
-            >
-              <span className="font-display text-xl sm:text-2xl leading-none flex-1 truncate">{myTurn ? 'Your turn.' : current.isCpu ? `${current.name} (computer) is playing` : `${current.name}'s turn`}</span>
-              {room.extraTurn && <span className="rounded-full bg-[#1a1410] text-[#f6c218] font-mono text-[11px] uppercase tracking-wider px-2.5 py-1" data-testid="badge-extra-turn">Six! Extra turn</span>}
-              <span className="font-mono text-[11px] uppercase opacity-80 hidden sm:inline">{cc.label}</span>
-            </motion.div>
+            <div className="mb-2 overflow-hidden rounded-2xl border border-[#d2dbce] bg-card shadow-xs">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={current.id}
+                  initial={{ opacity: 0.7 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0.7 }}
+                  transition={{ duration: 0.16 }}
+                  className="flex items-center gap-2 px-3 py-2"
+                  style={{ background: cc.fill, color: cc.ink }}
+                  data-testid="banner-turn"
+                >
+                  <span className="font-display text-base sm:text-xl leading-none flex-1 truncate">
+                    {myTurn ? 'Your turn.' : current.isCpu ? `${current.name} (CPU)` : `${current.name}'s turn`}
+                  </span>
+                  {room.extraTurn && (
+                    <span className="rounded-full bg-[#1a1410] text-[#f6c218] font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 shrink-0" data-testid="badge-extra-turn">
+                      Six! Bonus
+                    </span>
+                  )}
+                  <TableClock
+                    room={room}
+                    secondsLeft={secondsLeft}
+                    isHost={room.meId === room.hostId}
+                    disabled={busy || stale}
+                    act={act}
+                    inline
+                  />
+                </motion.div>
+              </AnimatePresence>
+              <PausedBanner room={room} isHost={room.meId === room.hostId} />
+              <MoveControls
+                room={room}
+                myTurn={myTurn}
+                disabled={locked}
+                pending={busy || submitting}
+                paused={paused}
+                timeUp={secondsLeft === 0}
+                guidance={guidance}
+                pauseMessage={controlsDisabled ? 'Use the guide buttons above to continue.' : undefined}
+                selectedPiece={selPiece}
+                choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
+                rollKey={lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}
+                hoveredDice={hover?.dice}
+                onRoll={() => void submitAction({ type: 'roll' })}
+                onMove={move => void doMove(move)}
+                onClear={() => { setSelPiece(null); setChosenDestination(null); setHover(null); }}
+                embedded
+              />
+            </div>
           )}
-        </AnimatePresence>
         </div>
 
         {playing && <Standings room={room} compact />}
-        {playing && <TableClock room={room} secondsLeft={secondsLeft} isHost={room.meId === room.hostId} disabled={busy || stale} act={act} />}
-        {playing && <MoveControls room={room} myTurn={myTurn} disabled={locked} pending={busy || submitting} paused={paused} timeUp={secondsLeft === 0}
-          guidance={guidance}
-          pauseMessage={controlsDisabled ? 'Use the guide buttons above to continue.' : undefined}
-          selectedPiece={selPiece} choices={groups.find(g => g.destination === chosenDestination)?.moves ?? []}
-          rollKey={lastRollId ?? `${room.turnIndex}-${room.dice.join('')}`}
-          hoveredDice={hover?.dice}
-          onRoll={() => void submitAction({ type: 'roll' })}
-          onMove={move => void doMove(move)}
-          onClear={() => { setSelPiece(null); setChosenDestination(null); setHover(null); }}
-        />}
         {enable3DPreview && playing && <div className="jm-3d-options">
           <label><input type="checkbox" checked={show3D} onChange={e => setShow3D(e.target.checked)} data-testid="toggle-dice-3d" /> 3D dice preview</label>
           <button type="button" onClick={() => { setShow3D(true); setSelPiece(null); setChosenDestination(null); setHover(null); setReplay3D(v => v + 1); }} title="Replay the animation only; this does not roll or use dice." data-testid="button-replay-3d">Replay throw</button>
         </div>}
         {stale && <p role="status" className="mb-2 text-sm font-semibold text-red-700">Connection shaky. Moves are paused until the board reconnects.</p>}
-        {error && <div className="mb-3"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
+        {error && <div className="mb-2"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
         {playing && (
           <div
-            className="mx-auto mb-2.5 max-w-[680px] rounded-2xl border border-[#d2dbce] bg-card/95 px-3 py-2 shadow-xs"
+            className="mx-auto mb-2 max-w-[680px] rounded-2xl border border-[#d2dbce] bg-card/95 px-2 py-1.5 shadow-xs"
             aria-label="Live table status and Race to Heaven progress"
             data-testid="ludi-heaven-strip"
           >
-            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
-              {room.players.map((p, idx) => {
-                const homeCount = piecesHome(p.pieces, L);
-                const onTrackCount = p.pieces.filter(pos => pos >= 0 && pos < L + 5).length;
-                const baseCount = p.pieces.length - homeCount - onTrackCount;
-                const col = colorOf(p.color);
-                const active = idx === room.turnIndex;
-                const isMe = p.id === room.meId;
-                const isOnlineRoom = room.code !== 'PRACTICE';
-                const isAway = isOnlineRoom && !p.isCpu && p.online === false;
-                const showHomeLock = room.homeEntranceBlock !== false;
-                const placeIdx = room.finishOrder?.indexOf(p.id) ?? -1;
-                const pips: Array<'heaven' | 'track' | 'base'> = [
-                  ...Array<'heaven'>(homeCount).fill('heaven'),
-                  ...Array<'track'>(onTrackCount).fill('track'),
-                  ...Array<'base'>(Math.max(0, baseCount)).fill('base'),
-                ].slice(0, 4);
+            <div className="flex items-start gap-1">
+              <div className="grid flex-1 grid-cols-2 gap-1.5">
+                {room.players.map((p, idx) => {
+                  const homeCount = piecesHome(p.pieces, L);
+                  const onTrackCount = p.pieces.filter(pos => pos >= 0 && pos < L + 5).length;
+                  const baseCount = p.pieces.length - homeCount - onTrackCount;
+                  const col = colorOf(p.color);
+                  const active = idx === room.turnIndex;
+                  const isMe = p.id === room.meId;
+                  const isOnlineRoom = room.code !== 'PRACTICE';
+                  const isAway = isOnlineRoom && !p.isCpu && p.online === false;
+                  const showHomeLock = room.homeEntranceBlock !== false;
+                  const placeIdx = room.finishOrder?.indexOf(p.id) ?? -1;
+                  const pips: Array<'heaven' | 'track' | 'base'> = [
+                    ...Array<'heaven'>(homeCount).fill('heaven'),
+                    ...Array<'track'>(onTrackCount).fill('track'),
+                    ...Array<'base'>(Math.max(0, baseCount)).fill('base'),
+                  ].slice(0, 4);
 
-                const pillContent = (
-                  <>
-                    {/* Live presence / CPU indicator */}
-                    {p.isCpu ? (
-                      <Bot className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
-                    ) : isOnlineRoom ? (
-                      <span
-                        className={cn(
-                          'inline-block h-2 w-2 shrink-0 rounded-full',
-                          isAway
-                            ? 'border-[1.5px] border-[#b45309] bg-[#fef3c7]'
-                            : 'bg-[#16a34a] shadow-[0_0_0_2px_rgba(22,163,74,0.2)]',
+                  const pillContent = (
+                    <>
+                      <div className="flex min-w-0 flex-1 items-center gap-1">
+                        {p.isCpu ? (
+                          <Bot className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                        ) : isOnlineRoom ? (
+                          <span
+                            className={cn(
+                              'inline-block h-2 w-2 shrink-0 rounded-full',
+                              isAway
+                                ? 'border-[1.5px] border-[#b45309] bg-[#fef3c7]'
+                                : 'bg-[#16a34a] shadow-[0_0_0_2px_rgba(22,163,74,0.2)]',
+                            )}
+                            title={isAway ? `${p.name} appears away or disconnected` : `${p.name} is online`}
+                            aria-label={isAway ? 'Away' : 'Online'}
+                            data-testid={`presence-${p.id}`}
+                          />
+                        ) : null}
+                        <span className="truncate">{isMe ? 'You' : p.name}</span>
+                        {isAway && (
+                          <span
+                            className="shrink-0 rounded-full bg-[#fef3c7] px-1 text-[8px] font-extrabold uppercase tracking-wide text-[#9a5b00]"
+                            data-testid={`badge-away-${p.id}`}
+                          >
+                            Away
+                          </span>
                         )}
-                        title={isAway ? `${p.name} appears away or disconnected` : `${p.name} is online`}
-                        aria-label={isAway ? 'Away' : 'Online'}
-                        data-testid={`presence-${p.id}`}
-                      />
-                    ) : null}
+                      </div>
 
-                    <span className="max-w-[78px] truncate">{isMe ? 'You' : p.name}</span>
-
-                    {isAway && (
-                      <span
-                        className="rounded-full bg-[#fef3c7] px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wide text-[#9a5b00]"
-                        data-testid={`badge-away-${p.id}`}
-                      >
-                        Away
-                      </span>
-                    )}
-
-                    {/* 4 smart pips: solid = Heaven, bullseye = on track, hollow = in base */}
-                    <span
-                      className="flex items-center gap-0.5"
-                      aria-label={`${homeCount} in Heaven, ${onTrackCount} on track, ${baseCount} in base`}
-                      title={`${homeCount} in Heaven · ${onTrackCount} on track · ${baseCount} in base`}
-                    >
-                      {pips.map((state, pipIdx) => (
+                      <div className="flex shrink-0 items-center gap-1">
                         <span
-                          key={pipIdx}
-                          className="inline-flex h-2.5 w-2.5 items-center justify-center rounded-full border"
-                          style={{
-                            borderColor: col.fill,
-                            background: state === 'heaven' ? col.fill : state === 'track' ? `${col.fill}22` : 'transparent',
-                            opacity: state === 'base' ? 0.38 : 1,
-                          }}
+                          className="flex items-center gap-0.5"
+                          aria-label={`${homeCount} in Heaven, ${onTrackCount} on track, ${baseCount} in base`}
+                          title={`${homeCount} in Heaven · ${onTrackCount} on track · ${baseCount} in base`}
                         >
-                          {state === 'track' && (
+                          {pips.map((state, pipIdx) => (
                             <span
-                              className="inline-block h-1.5 w-1.5 rounded-full"
-                              style={{ background: col.fill }}
-                            />
-                          )}
+                              key={pipIdx}
+                              className="inline-flex h-2 w-2 items-center justify-center rounded-full border"
+                              style={{
+                                borderColor: col.fill,
+                                background: state === 'heaven' ? col.fill : state === 'track' ? `${col.fill}22` : 'transparent',
+                                opacity: state === 'base' ? 0.38 : 1,
+                              }}
+                            >
+                              {state === 'track' && (
+                                <span
+                                  className="inline-block h-1 w-1 rounded-full"
+                                  style={{ background: col.fill }}
+                                />
+                              )}
+                            </span>
+                          ))}
                         </span>
-                      ))}
-                    </span>
 
-                    {/* Home entrance lock / unlocked badge when Home Entrance Block is active */}
-                    {showHomeLock && (
-                      p.homeUnlocked ? (
-                        <span
-                          className="inline-flex items-center rounded-full bg-[#e6f7ec] p-0.5 text-[#0f8a43]"
-                          title="Home lane unlocked — cleared for Heaven"
-                          aria-label="Home lane unlocked"
-                          data-testid={`badge-home-unlocked-${p.id}`}
-                        >
-                          <Unlock className="h-2.5 w-2.5" aria-hidden="true" />
-                        </span>
-                      ) : (
-                        <span
-                          className="inline-flex items-center text-foreground/40"
-                          title="Home lane locked — stack 2 pieces on entrance to unlock"
-                          aria-label="Home lane locked"
-                          data-testid={`badge-home-locked-${p.id}`}
-                        >
-                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                        </span>
-                      )
-                    )}
+                        {showHomeLock && (
+                          p.homeUnlocked ? (
+                            <span
+                              className="inline-flex items-center rounded-full bg-[#e6f7ec] p-0.5 text-[#0f8a43]"
+                              title="Home lane unlocked — cleared for Heaven"
+                              aria-label="Home lane unlocked"
+                              data-testid={`badge-home-unlocked-${p.id}`}
+                            >
+                              <Unlock className="h-2.5 w-2.5" aria-hidden="true" />
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center text-foreground/35"
+                              title="Home lane locked — stack 2 pieces on entrance to unlock"
+                              aria-label="Home lane locked"
+                              data-testid={`badge-home-locked-${p.id}`}
+                            >
+                              <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                            </span>
+                          )
+                        )}
 
-                    {placeIdx >= 0 ? (
-                      <span className="rounded-full bg-[#163b30] px-1.5 py-0.2 font-mono text-[9px] font-black text-[#f6c218]">
-                        {ordinal(placeIdx + 1)}
-                      </span>
-                    ) : (
-                      <span className="font-mono text-[10px] opacity-75">{homeCount}/4</span>
-                    )}
-                  </>
-                );
-
-                const pillClass = cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-all',
-                  active
-                    ? 'border-[#e8b952] bg-[#fff8df] text-[#163b30] shadow-xs ring-1 ring-[#e8b952]/40'
-                    : isAway
-                      ? 'border-[#e5c98b]/60 bg-[#fffaf0]/80 text-foreground/70'
-                      : 'border-transparent bg-background/65 text-foreground/85',
-                  !p.isCpu && 'cursor-pointer hover:border-[#156a4b]/50 hover:bg-[#eef9f1]',
-                );
-
-                if (p.isCpu) {
-                  return (
-                    <div key={p.id} className={pillClass} data-testid={`strip-player-${p.id}`}>
-                      {pillContent}
-                    </div>
+                        {placeIdx >= 0 ? (
+                          <span className="rounded-full bg-[#163b30] px-1 font-mono text-[9px] font-black text-[#f6c218]">
+                            {ordinal(placeIdx + 1)}
+                          </span>
+                        ) : (
+                          <span className="font-mono text-[10px] opacity-75">{homeCount}/4</span>
+                        )}
+                      </div>
+                    </>
                   );
-                }
 
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setProfileTarget({ name: p.name, isSelf: isMe })}
-                    className={pillClass}
-                    title={`View ${isMe ? 'your' : `${p.name}'s`} stats & head-to-head history`}
-                    data-testid={`strip-player-${p.id}`}
-                  >
-                    {pillContent}
-                  </button>
-                );
-              })}
+                  const pillClass = cn(
+                    'flex min-w-0 items-center justify-between gap-1 rounded-xl border px-2 py-1 text-[11px] sm:text-xs font-bold transition-all',
+                    active
+                      ? 'border-[#e8b952] bg-[#fff8df] text-[#163b30] shadow-xs ring-1 ring-[#e8b952]/40'
+                      : isAway
+                        ? 'border-[#e5c98b]/60 bg-[#fffaf0]/80 text-foreground/70'
+                        : 'border-transparent bg-background/65 text-foreground/85',
+                    !p.isCpu && 'cursor-pointer hover:border-[#156a4b]/50 hover:bg-[#eef9f1]',
+                  );
+
+                  if (p.isCpu) {
+                    return (
+                      <div key={p.id} className={pillClass} data-testid={`strip-player-${p.id}`}>
+                        {pillContent}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setProfileTarget({ name: p.name, isSelf: isMe })}
+                      className={pillClass}
+                      title={`View ${isMe ? 'your' : `${p.name}'s`} stats & head-to-head history`}
+                      data-testid={`strip-player-${p.id}`}
+                    >
+                      {pillContent}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStripLegend(v => !v)}
+                aria-expanded={showStripLegend}
+                aria-label={showStripLegend ? 'Hide icon legend' : 'Show icon legend'}
+                title="What do these icons mean?"
+                data-testid="button-toggle-strip-legend"
+                className={cn(
+                  'mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-foreground/50 hover:bg-foreground/10 hover:text-foreground transition-colors cursor-pointer',
+                  showStripLegend && 'bg-foreground/10 text-foreground',
+                )}
+              >
+                <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
             </div>
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[10px] font-medium text-foreground/55">
-              <span className="inline-flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-full border border-foreground/45" aria-hidden="true" /> Base
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="inline-flex h-2 w-2 items-center justify-center rounded-full border border-foreground/70" aria-hidden="true">
-                  <span className="h-1 w-1 rounded-full bg-foreground/70" />
-                </span> On track
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="inline-block h-2 w-2 rounded-full bg-foreground/75" aria-hidden="true" /> Heaven
-              </span>
-              {room.homeEntranceBlock !== false && (
+            {showStripLegend && (
+              <div
+                className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-foreground/10 pt-1.5 text-[10px] font-medium text-foreground/65"
+                data-testid="panel-strip-legend"
+              >
                 <span className="inline-flex items-center gap-1">
-                  <Unlock className="h-2.5 w-2.5 text-[#0f8a43]" aria-hidden="true" /> Home unlocked
+                  <span className="inline-block h-2 w-2 rounded-full border border-foreground/45" aria-hidden="true" /> Base
                 </span>
-              )}
-              {room.code !== 'PRACTICE' && (
                 <span className="inline-flex items-center gap-1">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#16a34a]" aria-hidden="true" /> Online
+                  <span className="inline-flex h-2 w-2 items-center justify-center rounded-full border border-foreground/70" aria-hidden="true">
+                    <span className="h-1 w-1 rounded-full bg-foreground/70" />
+                  </span> On track
                 </span>
-              )}
-            </div>
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-2 w-2 rounded-full bg-foreground/75" aria-hidden="true" /> Heaven
+                </span>
+                {room.homeEntranceBlock !== false && (
+                  <span className="inline-flex items-center gap-1">
+                    <Unlock className="h-2.5 w-2.5 text-[#0f8a43]" aria-hidden="true" /> Home unlocked
+                  </span>
+                )}
+                {room.code !== 'PRACTICE' && (
+                  <span className="inline-flex items-center gap-1">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#16a34a]" aria-hidden="true" /> Online
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
         <div className="relative max-w-[680px] mx-auto">

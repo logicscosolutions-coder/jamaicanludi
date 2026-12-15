@@ -21,9 +21,11 @@ interface Props {
   pauseMessage?: string;
   paused?: boolean;
   timeUp?: boolean;
+  /** Render seamlessly inside the unified command bar without duplicate outer card chrome. */
+  embedded?: boolean;
 }
 
-export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, guidance, pauseMessage, paused = false, timeUp = false }: Props) {
+export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, guidance, pauseMessage, paused = false, timeUp = false, embedded = false }: Props) {
   const canRoll = myTurn && room.remainingDice.length === 0 && !paused && !timeUp && !pauseMessage;
   const current = room.players[room.turnIndex];
   const homeHelp = homeEntryHelp(room, selectedPiece);
@@ -38,24 +40,30 @@ export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, c
     : 'No legal moves with these dice. You need a six to enter from base.');
 
   // The taller lesson card must scroll away instead of sticking over SVG targets.
-  return <section className="jm-play-controls" style={guidance ? { position: 'static' } : undefined} data-testid="panel-dice" aria-label="Board controls">
+  const dieSize = embedded ? 38 : 44;
+  return <section
+    className={embedded ? 'px-3 py-2' : 'jm-play-controls'}
+    style={!embedded && guidance ? { position: 'static' } : undefined}
+    data-testid="panel-dice"
+    aria-label="Board controls"
+  >
     {guidance}
     <div className="jm-play-controls-row">
-      <div className="flex gap-2 shrink-0">
+      <div className="flex gap-1.5 shrink-0">
         {room.dice.length ? room.dice.map((value, i) => <Die
-          key={i} value={value} size={44} index={i} rollKey={`${rollKey}-${i}`}
+          key={i} value={value} size={dieSize} index={i} rollKey={`${rollKey}-${i}`}
           used={!room.remainingDice.includes(i)} selected={hoveredDice?.includes(i)}
           testId={`die-${i}`}
-        />) : <><EmptyDie size={44} /><EmptyDie size={44} /></>}
+        />) : <><EmptyDie size={dieSize} /><EmptyDie size={dieSize} /></>}
       </div>
       <div className="min-w-0 flex-1">
-        {canRoll ? <PaintButton tone="gold" className="w-full !py-2" onClick={onRoll} disabled={disabled} data-testid="button-roll">
-          {pending ? <Loader2 size={18} className="animate-spin" /> : <Dices size={18} />} Roll
-        </PaintButton> : <p className="text-sm font-bold leading-tight" aria-live="polite" data-testid="text-turn-hint">{hint}</p>}
+        {canRoll ? <PaintButton tone="gold" className="w-full !py-1.5 !text-sm" onClick={onRoll} disabled={disabled} data-testid="button-roll">
+          {pending ? <Loader2 size={16} className="animate-spin" /> : <Dices size={16} />} Roll
+        </PaintButton> : <p className="text-xs sm:text-sm font-bold leading-snug" aria-live="polite" data-testid="text-turn-hint">{hint}</p>}
       </div>
-      {selectedPiece !== null && <button type="button" className="jm-clear-piece" onClick={onClear} aria-label="Cancel piece selection" data-testid="button-clear-piece"><X size={18} /></button>}
+      {selectedPiece !== null && <button type="button" className="jm-clear-piece" onClick={onClear} aria-label="Cancel piece selection" data-testid="button-clear-piece"><X size={16} /></button>}
     </div>
-    {canRoll && <p className="jm-play-hint" data-testid="text-turn-hint">{hint}</p>}
+    {canRoll && <p className="jm-play-hint !mt-1 !text-[11px]" data-testid="text-turn-hint">{hint}</p>}
     {homeHelp && <div className="mt-2 rounded-lg border border-[#176a4b]/25 bg-[#eef4e6] px-2.5 py-2" data-testid="panel-home-entry">
       <p className="text-xs font-extrabold text-[#163b30]" role="status" data-testid="status-home-entrance">
         Follow your arrow to Heaven
