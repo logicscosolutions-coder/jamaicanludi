@@ -46,7 +46,7 @@ export interface DraftEvent {
   id: string;
   at: number;
   text: string;
-  kind?: "capture" | "king" | "huff" | "win" | "taunt" | "draw";
+  kind?: "move" | "capture" | "king" | "huff" | "win" | "taunt" | "draw" | "timeout";
   actorId?: string;
   tauntId?: string;
 }
@@ -65,6 +65,10 @@ export interface DraftGame {
   status: DraftStatus;
   hostId: string;
   huffRule: boolean;
+  /** Optional 60-second turn timer; off (0) by default. */
+  turnSeconds?: 0 | 60;
+  /** Epoch ms when the active turn expires (only set when playing with turnSeconds = 60). */
+  turnDeadline?: number | null;
   squareLayout?: DraftSquareLayout;
   board: DraftBoard;
   turn: DraftSide;
@@ -95,6 +99,8 @@ export interface PublicDraftRoom extends Omit<DraftGame, "members" | "tauntCoold
 export type DraftAction =
   | { type: "start" }
   | { type: "set_huff"; huffRule: boolean }
+  | { type: "set_timer"; turnSeconds: 0 | 60 }
+  | { type: "tick" }
   | { type: "move"; from: DraftCoord; to: DraftCoord }
   | { type: "huff"; target?: DraftCoord }
   | { type: "offer_draw" }
@@ -355,6 +361,41 @@ function isBareKingsDraw(board: DraftBoard): boolean {
   return men === 0 && darkKings === 1 && lightKings === 1;
 }
 
+function formatDraftSquare(coord: DraftCoord): string {
+  const file = String.fromCharCode(65 + coord.c);
+  const rank = 8 - coord.r;
+  return `${file}${rank}`;
+}
+
+function freshDraftDeadline(game: DraftGame, now: number): number | null {
+  return game.status === "playing" && game.turnSeconds === 60 ? now + 60_000 : null;
+}
+
+export function expireDraftTurnIfNeeded(game: DraftGame, now = Date.now()): boolean {
+  if (game.status !== "playing" || game.turnSeconds !== 60 || !game.turnDeadline) return false;
+  if (now < game.turnDeadline) return false;
+
+  const timedOutSide = game.turn;
+  const nextSide = otherSide(timedOutSide);
+  const timedOutName = game.players.find(p => p.side === timedOutSide)?.name ?? (timedOutSide === "dark" ? "Dark" : "Light");
+  const nextName = game.players.find(p => p.side === nextSide)?.name ?? (nextSide === "dark" ? "Dark" : "Light");
+
+  game.mustContinueAt = null;
+  game.pendingHuff = null;
+  game.drawOfferBy = null;
+  game.turn = nextSide;
+  game.turnDeadline = freshDraftDeadline(game, now);
+  game.revision++;
+  game.updatedAt = now;
+  appendEvent(
+    game,
+    makeEvent("timeout", now, `${timedOutName}'s 60-second turn ran out. Turn passes to ${nextName}.`, {
+      kind: "timeout",
+    }),
+  );
+  return true;
+}
+
 function finishDraw(
   game: DraftGame,
   reason: NonNullable<DraftGame["drawReason"]>,
@@ -366,6 +407,7 @@ function finishDraw(
   game.winReason = null;
   game.drawReason = reason;
   game.drawOfferBy = null;
+  game.turnDeadline = null;
   game.revision++;
   game.updatedAt = now;
   appendEvent(game, makeEvent("draw", now, text, { kind: "draw" }));
@@ -375,12 +417,13 @@ export function createDraftGame(
   code: string,
   hostName: string,
   hostGuestId: string,
-  options?: { huffRule?: boolean; solo?: boolean; cpuDifficulty?: DraftDifficulty; now?: number },
+  options?: { huffRule?: boolean; turnSeconds?: 0 | 60; solo?: boolean; cpuDifficulty?: DraftDifficulty; now?: number },
 ): DraftGame {
   const now = options?.now ?? Date.now();
   const hostId = "draft-dark";
   const players: DraftPlayer[] = [{ id: hostId, name: hostName.trim() || "Player 1", side: "dark" }];
   const members: Record<string, string> = { [hostId]: hostGuestId };
+  const turnSeconds: 0 | 60 = options?.turnSeconds === 60 ? 60 : 0;
 
   if (options?.solo) {
     players.push({
@@ -398,6 +441,8 @@ export function createDraftGame(
     status: options?.solo ? "playing" : "lobby",
     hostId,
     huffRule: options?.huffRule ?? true,
+    turnSeconds,
+    turnDeadline: options?.solo && turnSeconds === 60 ? now + 60_000 : null,
     squareLayout: "traditional",
     board: createInitialDraftBoard(),
     turn: "dark",
@@ -462,6 +507,7 @@ function checkGameEnd(game: DraftGame, now: number) {
     game.status = "finished";
     game.winner = "light";
     game.winReason = "captured_all";
+    game.turnDeadline = null;
     const winnerName = game.players.find(p => p.side === "light")?.name ?? "Light";
     appendEvent(game, makeEvent("win", now, `${winnerName} captured every piece and won!`, { kind: "win" }));
     return;
@@ -470,6 +516,7 @@ function checkGameEnd(game: DraftGame, now: number) {
     game.status = "finished";
     game.winner = "dark";
     game.winReason = "captured_all";
+    game.turnDeadline = null;
     const winnerName = game.players.find(p => p.side === "dark")?.name ?? "Dark";
     appendEvent(game, makeEvent("win", now, `${winnerName} captured every piece and won!`, { kind: "win" }));
     return;
@@ -480,6 +527,7 @@ function checkGameEnd(game: DraftGame, now: number) {
     game.status = "finished";
     game.winner = victor;
     game.winReason = "no_moves";
+    game.turnDeadline = null;
     const winnerName = game.players.find(p => p.side === victor)?.name ?? victor;
     appendEvent(game, makeEvent("win", now, `${winnerName} locked the board and won!`, { kind: "win" }));
     return;
@@ -549,6 +597,25 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     return game;
   }
 
+  if (action.type === "set_timer") {
+    if (game.status !== "lobby") throw new DraftError("Turn timer can only change before the game starts.", 409);
+    if (actor.id !== game.hostId) throw new DraftError("Only the host can change table rules.", 403);
+    const secs: 0 | 60 = action.turnSeconds === 60 ? 60 : 0;
+    game.turnSeconds = secs;
+    game.turnDeadline = null;
+    game.revision++;
+    game.updatedAt = now;
+    appendEvent(game, makeEvent("rule", now, secs === 60
+      ? "60-second turn timer enabled."
+      : "Turn timer turned off (no time limit)."));
+    return game;
+  }
+
+  if (action.type === "tick") {
+    expireDraftTurnIfNeeded(game, now);
+    return game;
+  }
+
   if (action.type === "start") {
     if (game.status !== "lobby") throw new DraftError("Game has already started.", 409);
     if (actor.id !== game.hostId) throw new DraftError("Only the host can start the game.", 403);
@@ -568,6 +635,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.positionCounts = {};
     game.kingOnlyMoves = 0;
     game.kingChase = null;
+    game.turnDeadline = freshDraftDeadline(game, now);
     recordPosition(game);
     game.revision++;
     game.updatedAt = now;
@@ -591,6 +659,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
 
   if (action.type === "huff") {
     if (game.status !== "playing") throw new DraftError("Game is not in progress.", 409);
+    if (expireDraftTurnIfNeeded(game, now)) return game;
     if (actor.side !== game.turn) throw new DraftError("You can only remove a missed-capture piece on your turn.", 409);
     if (!game.pendingHuff || game.pendingHuff.bySide !== actor.side || game.pendingHuff.squares.length === 0) {
       throw new DraftError("There is no missed-capture piece to remove.", 409);
@@ -618,6 +687,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
 
   if (action.type === "move") {
     if (game.status !== "playing") throw new DraftError("Game is not in progress.", 409);
+    if (expireDraftTurnIfNeeded(game, now)) return game;
     if (actor.side !== game.turn) throw new DraftError("Wait for your turn.", 409);
     return executeDraftMove(game, actor, action.from, action.to, now);
   }
@@ -643,6 +713,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.kingOnlyMoves = 0;
     game.kingChase = null;
     game.status = "playing";
+    game.turnDeadline = freshDraftDeadline(game, now);
     recordPosition(game);
     game.revision++;
     game.updatedAt = now;
@@ -658,6 +729,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
       game.winner = winner;
       game.winReason = "forfeit";
       game.drawOfferBy = null;
+      game.turnDeadline = null;
       game.revision++;
       game.updatedAt = now;
       appendEvent(game, makeEvent("leave", now, `${actor.name} left the table.`, { kind: "win" }));
@@ -720,10 +792,16 @@ export function executeDraftMove(
   game.board[chosen.to.r][chosen.to.c] = piece;
   game.lastMove = chosen;
 
+  const fromSq = formatDraftSquare(chosen.from);
+  const toSq = formatDraftSquare(chosen.to);
+
   if (chosen.captured) {
     game.board[chosen.captured.r][chosen.captured.c] = null;
     game.captures[actor.side]++;
-    appendEvent(game, makeEvent("cap", now, `${actor.name} captured a piece!`, { kind: "capture", actorId: actor.id }));
+    appendEvent(
+      game,
+      makeEvent("cap", now, `${actor.name} captured (${fromSq} → ${toSq})!`, { kind: "capture", actorId: actor.id }),
+    );
 
     // Check for mandatory multi-jump continuation BEFORE crowning (Jamaican Draughts rule:
     // passing through the back row mid-capture does NOT crown the piece).
@@ -734,17 +812,28 @@ export function executeDraftMove(
       game.updatedAt = now;
       return game;
     }
+  } else {
+    appendEvent(
+      game,
+      makeEvent(
+        "move",
+        now,
+        `${actor.name} moved${movedPieceWasKing ? " a Flying King" : ""} ${fromSq} → ${toSq}.`,
+        { kind: "move", actorId: actor.id },
+      ),
+    );
   }
 
   // Turn ends — check promotion ONLY when finishing on the opponent's back row.
   const backRow = actor.side === "dark" ? 0 : 7;
   if (!piece.king && chosen.to.r === backRow) {
     piece.king = true;
-    appendEvent(game, makeEvent("king", now, `${actor.name} crowned a Flying King!`, { kind: "king", actorId: actor.id }));
+    appendEvent(game, makeEvent("king", now, `${actor.name} crowned a Flying King at ${toSq}!`, { kind: "king", actorId: actor.id }));
   }
 
   game.mustContinueAt = null;
   game.turn = otherSide(actor.side);
+  game.turnDeadline = freshDraftDeadline(game, now);
   game.kingOnlyMoves = movedPieceWasKing && !chosen.captured
     ? (game.kingOnlyMoves ?? 0) + 1
     : 0;

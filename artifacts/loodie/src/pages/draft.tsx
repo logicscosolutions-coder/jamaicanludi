@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
-import { ArrowLeft, Bot, Check, Copy, Crown, Flame, RefreshCw, Repeat2, Share2, ShieldAlert, Sparkles, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Bot, Check, Clock, Copy, Crown, Flame, RefreshCw, Repeat2, Share2, ShieldAlert, Sparkles, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
 import {
   applyDraftAction,
   chooseDraftCpuMove,
@@ -8,6 +8,7 @@ import {
   createDraftGame,
   DRAFT_DIFFICULTIES,
   executeDraftMove,
+  expireDraftTurnIfNeeded,
   legalDraftMoves,
   publicDraftRoom,
   type DraftCoord,
@@ -30,6 +31,28 @@ import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTaunt
 import { createDraftRoom, getDraftRoom, joinDraftRoom, linkDraftAccount, sendDraftAction, type DraftRoomData } from '@/lib/draft-api';
 
 const NAME_KEY = 'loodie:name';
+
+function DraftTimerPill({ secondsLeft }: { secondsLeft: number }) {
+  const urgent = secondsLeft <= 10;
+  const warn = secondsLeft <= 20;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-extrabold ${
+        urgent
+          ? 'border-[#d9342b] bg-[#fff0ef] text-[#b51f18] animate-pulse'
+          : warn
+            ? 'border-[#d4a017] bg-[#fff8df] text-[#7c5600]'
+            : 'border-[#163b30]/25 bg-[#f2fbf5] text-[#163b30]'
+      }`}
+      role="timer"
+      aria-label={`${secondsLeft} seconds left in turn`}
+      data-testid="draft-turn-timer"
+    >
+      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+      {secondsLeft}s
+    </span>
+  );
+}
 
 function countKings(board: PublicDraftRoom['board']): { dark: number; light: number } {
   let dark = 0;
@@ -318,8 +341,10 @@ export function DraftSoloPage() {
 
   const [difficulty, setDifficulty] = useState<DraftDifficulty>(initDiff);
   const [huffRule, setHuffRule] = useState<boolean>(initHuff);
+  const [turnSeconds, setTurnSeconds] = useState<0 | 60>(0);
+  const [soloClockNow, setSoloClockNow] = useState(() => Date.now());
   const [game, setGame] = useState<DraftGame>(() =>
-    createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: initHuff, cpuDifficulty: initDiff }),
+    createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: initHuff, turnSeconds: 0, cpuDifficulty: initDiff }),
   );
   const [selected, setSelected] = useState<DraftCoord | null>(null);
   const [activeAnimation, setActiveAnimation] = useState<ActiveDraftAnimation | null>(null);
@@ -379,6 +404,25 @@ export function DraftSoloPage() {
   const kings = useMemo(() => countKings(room.board), [room.board]);
   const myTurn = room.status === 'playing' && room.turn === 'dark';
   const hasCapture = myTurn && room.legalMoves.some(m => Boolean(m.captured));
+  const soloSecondsLeft = room.status === 'playing' && room.turnSeconds === 60 && room.turnDeadline
+    ? Math.max(0, Math.ceil((room.turnDeadline - soloClockNow) / 1000))
+    : null;
+
+  useEffect(() => {
+    if (room.status !== 'playing' || room.turnSeconds !== 60 || !room.turnDeadline) return;
+    setSoloClockNow(Date.now());
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setSoloClockNow(now);
+      if (room.turnDeadline && now >= room.turnDeadline) {
+        setGame(prev => {
+          const next = structuredClone(prev);
+          return expireDraftTurnIfNeeded(next, now) ? next : prev;
+        });
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [room.status, room.turnSeconds, room.turnDeadline]);
 
   useEffect(() => {
     if (room.status !== 'finished') {
@@ -610,7 +654,7 @@ export function DraftSoloPage() {
     }
   }
 
-  function reset(newDiff = difficulty, newHuff = huffRule) {
+  function reset(newDiff = difficulty, newHuff = huffRule, newTurnSeconds = turnSeconds) {
     setSelected(null);
     setActiveAnimation(null);
     setJustLandedAt(null);
@@ -623,7 +667,12 @@ export function DraftSoloPage() {
     setSeries(readDraftSeries(`solo:${newDiff}`));
     setLastCpuMove(null);
     setBlockedHint(false);
-    setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
+    setGame(createDraftGame('SOLO', 'You', 'solo-human', {
+      solo: true,
+      huffRule: newHuff,
+      turnSeconds: newTurnSeconds,
+      cpuDifficulty: newDiff,
+    }));
   }
 
   const soloHint = room.status === 'finished'
@@ -707,6 +756,7 @@ export function DraftSoloPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
+                  {soloSecondsLeft !== null && <DraftTimerPill secondsLeft={soloSecondsLeft} />}
                   {lastCpuMove && myTurn && !activeAnimation && (
                     <button
                       type="button"
@@ -815,6 +865,25 @@ export function DraftSoloPage() {
                   ? 'If a player skips an available capture, the opponent may remove one piece that could have captured.'
                   : 'Strict mode: the game blocks non-capturing moves whenever a capture is available.'}
               </p>
+              <label className="flex items-center gap-2 border-t border-foreground/10 pt-2 text-xs text-foreground/80">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[#0f8a43]"
+                  checked={turnSeconds === 60}
+                  data-testid="toggle-solo-draft-timer"
+                  onChange={e => {
+                    const nextSecs: 0 | 60 = e.target.checked ? 60 : 0;
+                    setTurnSeconds(nextSecs);
+                    reset(difficulty, huffRule, nextSecs);
+                  }}
+                />
+                60-second turn timer (off by default)
+              </label>
+              <p className="text-[11px] text-foreground/65">
+                {turnSeconds === 60
+                  ? 'Each turn has 60 seconds before passing to the other player.'
+                  : 'Untimed: take as long as you need — turns never skip automatically.'}
+              </p>
             </div>
 
             <div className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
@@ -858,6 +927,8 @@ export function DraftRoomPage() {
   const [voiceEnabled, setVoiceEnabled] = useState(() => readVoicePreference());
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
+  const [roomClockNow, setRoomClockNow] = useState(() => Date.now());
+  const tickSentDeadlineRef = useRef<number | null>(null);
   const seenEvents = useRef<Set<string> | null>(null);
   const prevRoomRef = useRef<DraftRoomData | null>(null);
   const chainCountRef = useRef(0);
@@ -1068,6 +1139,25 @@ export function DraftRoomPage() {
   const isHost = Boolean(me && room && me.id === room.hostId);
   const myTurn = Boolean(room && me && room.status === 'playing' && room.turn === me.side);
   const [roomBlockedHint, setRoomBlockedHint] = useState(false);
+  const roomSecondsLeft = room && room.status === 'playing' && room.turnSeconds === 60 && room.turnDeadline
+    ? Math.max(0, Math.ceil((room.turnDeadline - roomClockNow) / 1000))
+    : null;
+
+  useEffect(() => {
+    if (!room || room.status !== 'playing' || room.turnSeconds !== 60 || !room.turnDeadline) return;
+    setRoomClockNow(Date.now());
+    const id = window.setInterval(() => {
+      const currentNow = Date.now();
+      setRoomClockNow(currentNow);
+      if (me && room.turnDeadline && currentNow >= room.turnDeadline && tickSentDeadlineRef.current !== room.turnDeadline) {
+        tickSentDeadlineRef.current = room.turnDeadline;
+        void sendDraftAction(room.code, { type: 'tick' })
+          .then(updated => setRoom(updated))
+          .catch(() => { tickSentDeadlineRef.current = null; });
+      }
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [room?.code, room?.status, room?.turnSeconds, room?.turnDeadline, me]);
 
   useEffect(() => {
     if (!myTurn || !room) {
@@ -1293,6 +1383,22 @@ export function DraftRoomPage() {
                 ? 'If a player skips an available capture, the opponent may remove one piece that could have captured before moving.'
                 : 'Strict mode: the game blocks non-capturing moves whenever a capture is available.'}
             </p>
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#0f8a43]"
+                checked={room.turnSeconds === 60}
+                disabled={!isHost || busy}
+                data-testid="toggle-room-draft-timer"
+                onChange={e => void act({ type: 'set_timer', turnSeconds: e.target.checked ? 60 : 0 })}
+              />
+              60-second turn timer (host setting; off by default)
+            </label>
+            <p className="text-[11px] text-foreground/65">
+              {room.turnSeconds === 60
+                ? 'Each player has 60 seconds per turn before the turn passes automatically.'
+                : 'Untimed: no turn clock — turns never skip automatically.'}
+            </p>
             {isHost ? (
               <button
                 type="button"
@@ -1325,7 +1431,10 @@ export function DraftRoomPage() {
                             : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
                     </span>
                   </div>
-                  <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+                  <div className="flex items-center gap-2">
+                    {roomSecondsLeft !== null && <DraftTimerPill secondsLeft={roomSecondsLeft} />}
+                    <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+                  </div>
                 </div>
                 {moment && <DraftMomentBanner moment={moment} />}
               </div>

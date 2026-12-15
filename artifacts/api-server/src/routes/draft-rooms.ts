@@ -58,9 +58,14 @@ function parseAction(raw: unknown): DraftAction | null {
     case "offer_draw":
     case "accept_draw":
     case "decline_draw":
+    case "tick":
       return { type: obj.type };
     case "set_huff":
       return typeof obj.huffRule === "boolean" ? { type: "set_huff", huffRule: obj.huffRule } : null;
+    case "set_timer":
+      return obj.turnSeconds === 0 || obj.turnSeconds === 60
+        ? { type: "set_timer", turnSeconds: obj.turnSeconds }
+        : null;
     case "move": {
       const from = parseCoord(obj.from);
       const to = parseCoord(obj.to);
@@ -144,6 +149,7 @@ async function mutateDraft(
 router.post("/draft-rooms", async (req: Request, res: Response): Promise<void> => {
   const name = parseName((req.body as Record<string, unknown> | null)?.name);
   const huffRule = (req.body as Record<string, unknown> | null)?.huffRule !== false;
+  const turnSeconds: 0 | 60 = (req.body as Record<string, unknown> | null)?.turnSeconds === 60 ? 60 : 0;
   if (!name) {
     res.status(400).json({ error: "Enter your name to open a Draft table." });
     return;
@@ -153,7 +159,7 @@ router.post("/draft-rooms", async (req: Request, res: Response): Promise<void> =
   let createdGame: DraftGame | undefined;
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from(randomBytes(6), n => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
-    const candidate = createDraftGame(code, name, identity, { huffRule });
+    const candidate = createDraftGame(code, name, identity, { huffRule, turnSeconds });
     const inserted = await db.transaction(async tx => {
       await roomWriteGuard(tx, account);
       const rows = await tx.insert(roomsTable)

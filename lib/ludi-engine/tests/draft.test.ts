@@ -387,3 +387,47 @@ test("bare kings draw and private players can agree to a draw", () => {
   assert.equal(agreed.drawReason, "agreement");
   assert.equal(agreed.winner, null);
 });
+
+test("ordinary moves are recorded in events and untimed games never skip turns", () => {
+  const game = createDraftGame("DRFT14", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  applyDraftAction(game, "g1", { type: "start" }, 1_000);
+  assert.equal(game.turnSeconds, 0);
+  assert.equal(game.turnDeadline, null);
+
+  // Even hours later, tick must NOT skip an untimed turn
+  applyDraftAction(game, "g1", { type: "tick" }, 1_000 + 3_600_000);
+  assert.equal(game.turn, "dark");
+
+  // Make an ordinary non-capturing move and verify it is logged in events
+  const move = legalDraftMoves(game)[0]!;
+  applyDraftAction(game, "g1", { type: "move", from: move.from, to: move.to }, 2_000);
+  assert.equal(game.turn, "light");
+  const lastEvent = game.events[game.events.length - 1];
+  assert.equal(lastEvent?.kind, "move");
+  assert.match(lastEvent?.text ?? "", /Host moved [A-H][1-8] → [A-H][1-8]\./);
+});
+
+test("optional 60-second turn timer is off by default and expires cleanly after 60s", () => {
+  const game = createDraftGame("DRFT15", "Host", "g1");
+  joinDraftGame(game, "Guest", "g2");
+  assert.equal(game.turnSeconds, 0);
+
+  // Host enables optional 60s timer in lobby
+  applyDraftAction(game, "g1", { type: "set_timer", turnSeconds: 60 }, 500);
+  assert.equal(game.turnSeconds, 60);
+
+  applyDraftAction(game, "g1", { type: "start" }, 10_000);
+  assert.equal(game.turn, "dark");
+  assert.equal(game.turnDeadline, 70_000);
+
+  // Before 60s: tick does nothing
+  applyDraftAction(game, "g1", { type: "tick" }, 69_999);
+  assert.equal(game.turn, "dark");
+
+  // At 60s: turn passes cleanly to Light with a fresh 60s deadline
+  applyDraftAction(game, "g2", { type: "tick" }, 70_000);
+  assert.equal(game.turn, "light");
+  assert.equal(game.turnDeadline, 130_000);
+  assert.equal(game.events[game.events.length - 1]?.kind, "timeout");
+});
