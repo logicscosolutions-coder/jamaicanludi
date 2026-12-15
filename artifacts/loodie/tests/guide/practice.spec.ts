@@ -64,17 +64,15 @@ for (const stage of ['second', 'capture', 'home'] as Intermediate[]) {
 
 test('board sizes require confirmation, stay locked during lessons, and restore the original size', async ({ page }) => {
   const size = (n: number) => page.getByTestId(`button-demo-size-${n}`);
-  page.once('dialog', dialog => dialog.dismiss());
-  await press(page, size(6));
   await expect(size(4)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('token-5-0')).toHaveCount(0);
+  for (const count of [5, 6]) await expect(size(count)).toHaveCount(0);
   page.on('dialog', dialog => dialog.accept());
-  for (const count of [2, 3, 4, 5, 6]) {
+  for (const count of [2, 3, 4]) {
     await press(page, size(count));
     await expect(size(count)).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-testid^="token-"]')).toHaveCount(count * 4);
-    await expect(page.getByTestId('text-board-label')).toContainText(
-      count <= 4 ? 'Traditional board' : `Expanded ${count}-sector board`);
+    await expect(page.getByTestId('text-board-label')).toContainText('Traditional board');
     const saved = JSON.parse((await savedPractice(page))!);
     expect(saved.state.players).toHaveLength(count);
     expect(saved.state.players.every((p: { pieces: number[] }) => p.pieces.every(n => n === -1))).toBe(true);
@@ -82,12 +80,12 @@ test('board sizes require confirmation, stay locked during lessons, and restore 
   await startGuide(page);
   const saved = await savedPractice(page);
   await rollGuide(page);
-  for (const count of [2, 3, 4, 5, 6]) await expect(size(count)).toBeDisabled();
+  for (const count of [2, 3, 4]) await expect(size(count)).toBeDisabled();
   await expect(size(4)).toHaveAttribute('aria-pressed', 'true');
   await move(page, 1, 'Use the other die');
   await press(page, page.getByTestId('button-skip-guide'));
-  await expect(size(6)).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('[data-testid^="token-"]')).toHaveCount(24);
+  await expect(size(4)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-testid^="token-"]')).toHaveCount(16);
   expect(await savedPractice(page)).toBe(saved);
   await resumeRandomPractice(page);
 });

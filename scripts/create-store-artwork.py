@@ -87,7 +87,7 @@ def main():
     body += '<rect x="108" y="840" width="970" height="970" rx="84" fill="#061e19"/>'
     body += image(OUT / "board-detail.png", 78, 802, 1024, 1024)
     body += text(88, 1980, "YOUR CORNER. YOUR PEOPLE.", 38, "#e8be53", True)
-    body += text(88, 2070, "Private rooms for 2–6 players.", 46, bold=True)
+    body += text(88, 2070, "Private rooms for 2–4 players.", 46, bold=True)
     body += text(88, 2150, "Four seats by default. Invite by code or link.", 35, "#cedace")
     body += text(88, 2268, "01  /  PLAY TOGETHER", 29, "#e8be53", True)
     render("01-play-together-DRAFT", body + footer())

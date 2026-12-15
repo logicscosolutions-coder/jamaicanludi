@@ -30,7 +30,7 @@ async function expectIdentifiers(page: Page, fixture: Fixture) {
   }
 }
 
-for (const count of [2, 3, 4, 5, 6]) {
+for (const count of [2, 3, 4]) {
   test(`${count} players: optional symbols match every owner surface on a phone`, async ({ page }, testInfo) => {
     const fixture = await roomFixture(page, count);
     await fixture.open();
@@ -59,8 +59,8 @@ for (const count of [2, 3, 4, 5, 6]) {
       await expect(page.getByTestId(`row-player-${player.id}`).locator('[data-player-symbol]'))
         .toHaveAttribute('data-player-symbol', names[palette.findIndex(([c]) => c === player.color)]);
     }
-    if (count === 6) {
-      await page.getByTestId('board-svg').screenshot({ path: testInfo.outputPath('six-player-symbols.png') });
+    if (count === 4) {
+      await page.getByTestId('board-svg').screenshot({ path: testInfo.outputPath('four-player-symbols.png') });
     }
     await page.reload();
     await expect(control).toBeChecked();
@@ -79,7 +79,7 @@ for (const count of [2, 3, 4, 5, 6]) {
 }
 
 test('local and remote colour changes carry their symbols, not their seat symbols', async ({ page }) => {
-  const fixture = await roomFixture(page, 2, 6);
+  const fixture = await roomFixture(page, 2, 4);
   await fixture.open();
   await page.getByTestId('toggle-player-symbols').check();
   for (const [color, label] of palette.filter(([color]) => color !== fixture.game.players[1].color)) {
@@ -96,7 +96,7 @@ test('symbols still work for this visit when storage refuses writes', async ({ p
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Storage blocked', 'SecurityError'); };
   });
-  const fixture = await roomFixture(page, 6);
+  const fixture = await roomFixture(page, 4);
   await fixture.open();
   await page.getByTestId('toggle-player-symbols').check();
   await expect(page.getByRole('status').filter({ hasText: 'could not save the setting' })).toBeVisible();
@@ -105,27 +105,41 @@ test('symbols still work for this visit when storage refuses writes', async ({ p
   await expect(page.locator('[data-player-symbol]')).toHaveCount(0);
 });
 
-for (const count of [8, 10]) {
-  test(`older ${count}-player saved rooms keep distinct symbols without enabling larger new rooms`, async ({ page }) => {
-    const fixture = await roomFixture(page, 6);
-    // Simulate a pre-limit saved snapshot, not a newly created oversized table.
+for (const count of [5, 6, 10]) {
+  test(`older ${count}-player rooms are blocked without deleting their stored data`, async ({ page }) => {
+    const fixture = await roomFixture(page, 4);
     while (fixture.game.players.length < count) {
       const seat = fixture.game.players.length;
       fixture.game.players.push({
         ...fixture.game.players[1], id: `legacy-${seat}`, name: `Legacy ${seat}`,
         cornerName: `Legacy corner ${seat}`, color: palette[seat][0], pieces: [-1, -1, -1, -1],
       });
+      fixture.game.members[`legacy-${seat}`] = `legacy-guest-${seat}`;
     }
-    fixture.game.players.forEach((player, seat) => { player.color = palette[seat][0]; });
     fixture.game.capacity = count;
     fixture.game.trackLength = count * 13;
+    const before = structuredClone(fixture.game);
     await fixture.open();
-    await page.getByTestId('toggle-player-symbols').check();
-    await expectIdentifiers(page, fixture);
-    await expect(page.getByTestId('button-start')).toBeDisabled();
+    await expect(page.getByTestId('state-room-over-limit')).toContainText('no longer playable');
+    await expect(page.getByTestId('state-room-over-limit')).toContainText('have not been deleted');
+    await expect(page.getByTestId('board-svg')).toHaveCount(0);
+    expect(fixture.game).toEqual(before);
     expect(fixture.actions).toEqual([]);
   });
 }
+
+test('Save & return explains account records without blocking guest return', async ({ page }) => {
+  const fixture = await roomFixture(page, 2);
+  fixture.setRecordingStatus('signed_out');
+  await fixture.open();
+  await page.getByTestId('button-save-room').click();
+  const note = page.getByTestId('text-save-return-recording-note');
+  await expect(note).toContainText('Sign-in is only needed for account records');
+  await expect(note).toContainText('guest return stays available on this browser');
+  await page.getByTestId('button-return-keep-seat').click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+  expect(fixture.actions).toEqual([]);
+});
 
 test('legacy blue and named gold aliases use the same symbols as their canonical colours', async ({ page }) => {
   const fixture = await roomFixture(page, 2);

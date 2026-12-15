@@ -28,7 +28,7 @@ test("duplicate and stale colour claims fail clearly without overwriting the win
 });
 
 test("every preferred colour can be created, joined and selected at every supported size", () => {
-  for (const capacity of [2, 3, 4, 5, 6]) {
+  for (const capacity of [2, 3, 4]) {
     for (const color of COLORS) {
       const game = createGame("COLOR", "Host", capacity, "host", "", color);
       assert.equal(game.players[0].color, color);
@@ -46,8 +46,8 @@ test("every preferred colour can be created, joined and selected at every suppor
   }
 });
 
-test("all ten corner colours are available across 2–6 player tables", () => {
-  for (let capacity = 2; capacity <= 6; capacity++) {
+test("all ten corner colours remain available across 2–4 player tables", () => {
+  for (let capacity = 2; capacity <= 4; capacity++) {
     const game = createGame("COLOR", "Host", capacity, "host");
     assert.equal(cornerColors(capacity).length, 10);
     applyAction(game, "host", { type: "color", color: COLORS[9] });

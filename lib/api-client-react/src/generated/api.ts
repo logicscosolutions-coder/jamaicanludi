@@ -4073,7 +4073,7 @@ return customFetch<Room>(getLinkRoomAccountUrl(code),
 
 export const getLinkRoomAccountMutationKey = () => ['linkRoomAccount'] as const;
 
-export const getLinkRoomAccountMutationOptions = <TError = ErrorType<unknown>,
+export const getLinkRoomAccountMutationOptions = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext> => {
 
@@ -4102,13 +4102,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LinkRoomAccountMutationResult = NonNullable<Awaited<ReturnType<typeof linkRoomAccount>>>
     export type LinkRoomAccountMutationBody = BodyType<SeatAccountInput>
-    export type LinkRoomAccountMutationError = ErrorType<unknown>
+    export type LinkRoomAccountMutationError = ErrorType<void>
     export type LinkRoomAccountMutationVariables = {code: string;data: BodyType<SeatAccountInput>}
 
     /**
  * @summary Explicitly link your existing lobby seat to your authenticated account
  */
-export const useLinkRoomAccount = <TError = ErrorType<unknown>,
+export const useLinkRoomAccount = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof linkRoomAccount>>, TError,LinkRoomAccountMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof linkRoomAccount>>,
@@ -4231,7 +4231,7 @@ export const getGetRoomQueryKey = (code: string,) => {
     }
 
 
-export const getGetRoomQueryOptions = <TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<unknown>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetRoomQueryOptions = <TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<void>>(code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -4250,10 +4250,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetRoomQueryResult = NonNullable<Awaited<ReturnType<typeof getRoom>>>
-export type GetRoomQueryError = ErrorType<unknown>
+export type GetRoomQueryError = ErrorType<void>
 
 
-export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<unknown>>(
+export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<void>>(
  code: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getRoom>>,
@@ -4263,7 +4263,7 @@ export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError =
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<unknown>>(
+export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<void>>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getRoom>>,
@@ -4273,12 +4273,12 @@ export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError =
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<unknown>>(
+export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<void>>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<unknown>>(
+export function useGetRoom<TData = Awaited<ReturnType<typeof getRoom>>, TError = ErrorType<void>>(
  code: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRoom>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -4336,7 +4336,7 @@ return customFetch<Room>(getJoinRoomUrl(code),
 
 export const getJoinRoomMutationKey = () => ['joinRoom'] as const;
 
-export const getJoinRoomMutationOptions = <TError = ErrorType<unknown>,
+export const getJoinRoomMutationOptions = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinRoom>>, TError,JoinRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof joinRoom>>, TError,JoinRoomMutationVariables, TContext> => {
 
@@ -4365,10 +4365,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type JoinRoomMutationResult = NonNullable<Awaited<ReturnType<typeof joinRoom>>>
     export type JoinRoomMutationBody = BodyType<PlayerInput>
-    export type JoinRoomMutationError = ErrorType<unknown>
+    export type JoinRoomMutationError = ErrorType<void>
     export type JoinRoomMutationVariables = {code: string;data: BodyType<PlayerInput>}
 
-    export const useJoinRoom = <TError = ErrorType<unknown>,
+    export const useJoinRoom = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinRoom>>, TError,JoinRoomMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof joinRoom>>,
@@ -4419,7 +4419,7 @@ return customFetch<Room>(getRoomActionUrl(code),
 
 export const getRoomActionMutationKey = () => ['roomAction'] as const;
 
-export const getRoomActionMutationOptions = <TError = ErrorType<unknown>,
+export const getRoomActionMutationOptions = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof roomAction>>, TError,RoomActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof roomAction>>, TError,RoomActionMutationVariables, TContext> => {
 
@@ -4448,10 +4448,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RoomActionMutationResult = NonNullable<Awaited<ReturnType<typeof roomAction>>>
     export type RoomActionMutationBody = BodyType<ActionInput>
-    export type RoomActionMutationError = ErrorType<unknown>
+    export type RoomActionMutationError = ErrorType<void>
     export type RoomActionMutationVariables = {code: string;data: BodyType<ActionInput>}
 
-    export const useRoomAction = <TError = ErrorType<unknown>,
+    export const useRoomAction = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof roomAction>>, TError,RoomActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof roomAction>>,

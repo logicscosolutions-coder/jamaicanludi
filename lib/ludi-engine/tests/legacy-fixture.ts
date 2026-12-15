@@ -1,10 +1,10 @@
 import { COLORS, createGame, type Game } from "../src/index.ts";
 
-/** Test-only reconstruction of snapshots made BEFORE the six-player policy.
+/** Test-only reconstruction of snapshots made BEFORE the four-player policy.
  * Never add a legacy-mode switch to the production creation API. */
 export function legacyLobby(count: number, guestFor = (i: number) => `seat-${i}`, code = "LEGACY", seated = count): Game {
-  if (count < 7 || count > 10) throw new Error("Legacy fixture expects 7–10 seats.");
-  const game = createGame(code, "Player 0", 6, guestFor(0), "Jamaica");
+  if (count < 5 || count > 10) throw new Error("Legacy fixture expects 5–10 seats.");
+  const game = createGame(code, "Player 0", 4, guestFor(0), "Jamaica");
   const host = game.players[0];
   game.capacity = count;
   game.players = Array.from({ length: seated }, (_, i) => ({

@@ -3,10 +3,10 @@ name: Player limit
 description: User's required maximum and default table size for Jamaican Ludi.
 ---
 
-The user said: “we should keep maximum player at 6 not 10.” The six-player maximum supersedes the original request for up to ten players.
+The user set Jamaican Ludi's maximum to four players, superseding the earlier six-player limit.
 
-The user also specified: “the maximum seat across the game should be 6 with 4 being the default.”
+The user chose to block existing games above four players without deleting their stored data.
 
-**Why:** The user explicitly set both the maximum and default player counts.
+**Why:** The user explicitly changed the maximum and chose to block larger existing games.
 
-**How to apply:** Default new games and board previews to four seats, with choices limited to two through six players. Enforce the six-player maximum across new-game entry points. Treat any ten-player references in older requirements as historical, not as a reason to restore ten-player options.
+**How to apply:** Keep new game choices and previews at two to four players. Block play and restore for saved rooms/practice games above four without deleting them. Preserve historical results.

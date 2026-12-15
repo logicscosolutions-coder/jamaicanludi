@@ -10,6 +10,7 @@ import {
 import { applyAction, createGame, GameError, join, playerFor, type Game } from "../lib/game";
 import { linkSeat, roomView } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
+import { isPlayableRoom, UNSUPPORTED_ROOM_MESSAGE } from "../lib/room-support";
 import { guestIdentity as guest } from "../lib/seat-identity";
 import { ownQuickSeat } from "../lib/quick-store";
 import { guardQuickAction } from "../lib/quick-lock";
@@ -35,7 +36,7 @@ router.use("/rooms", (req, res, next) => {
 router.post("/rooms", async (req, res): Promise<void> => {
   const body = CreateRoomBody.safeParse(req.body);
   if (!body.success || !body.data.name.trim()) {
-    res.status(400).json({ error: "Enter your name and choose 2–6 players." }); return;
+    res.status(400).json({ error: "Enter your name and choose 2–4 players." }); return;
   }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
@@ -60,9 +61,13 @@ router.get("/rooms/:code", async (req, res): Promise<void> => {
   const identity = guest(req, res);
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, params.code.toUpperCase()));
   if (!record) { res.status(404).json({ error: "Room not found. Check your invite code." }); return; }
-  if ((record.state as Game).mode === "quick") await ownQuickSeat(db, identity, getAuth(req).userId, record.code);
-  const view = await roomView(record.state as Game, identity, getAuth(req).userId, record.recordRoundId);
-  if (view.meId) await recordTablePresence(record.state as Game, identity, () => req.log.warn("Optional table-presence update unavailable"));
+  const state = record.state as Game;
+  if (!isPlayableRoom(state.mode, state.capacity, state.players.length)) {
+    res.status(410).json({ error: UNSUPPORTED_ROOM_MESSAGE }); return;
+  }
+  if (state.mode === "quick") await ownQuickSeat(db, identity, getAuth(req).userId, record.code);
+  const view = await roomView(state, identity, getAuth(req).userId, record.recordRoundId);
+  if (view.meId) await recordTablePresence(state, identity, () => req.log.warn("Optional table-presence update unavailable"));
   res.json(view);
 });
 router.post("/rooms/:code/join", async (req, res): Promise<void> => {

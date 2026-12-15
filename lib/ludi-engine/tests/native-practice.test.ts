@@ -4,8 +4,8 @@ import { createGame, join, applyAction, publicGame } from "../src/index.ts";
 import { encodePractice, decodePractice, PRACTICE_HUMAN as HUMAN } from "../src/practice.ts";
 import { getLayout, piecePoint, seatSector, heavenTriangle } from "../src/geometry.ts";
 
-test("native practice saves only allowlisted game data and restores paused for 2–6 players",()=>{
-  for(let count=2;count<=6;count++){
+test("native practice saves only allowlisted game data and restores paused for 2–4 players",()=>{
+  for(let count=2;count<=4;count++){
     const game=createGame("PRACTICE","You",count,HUMAN,"Jamaica");
     for(let i=1;i<count;i++){join(game,`CPU ${i}`,`demo-bot-${i}`);game.players[i]!.isCpu=true;}
     applyAction(game,HUMAN,{type:"timer",turnSeconds:60});applyAction(game,HUMAN,{type:"start"});
@@ -19,6 +19,14 @@ test("native practice saves only allowlisted game data and restores paused for 2
     const malicious=JSON.parse(raw);malicious.state.members={leak:"credential"};
     assert.throws(()=>decodePractice(JSON.stringify(malicious)));
   }
+});
+test("legacy practice snapshots above four players are rejected",()=>{
+  const game=createGame("PRACTICE","You",2,HUMAN);
+  join(game,"CPU","demo-bot-1");game.players[1]!.isCpu=true;
+  applyAction(game,HUMAN,{type:"start"});
+  const legacy=JSON.parse(encodePractice(game));
+  legacy.state.capacity=5;
+  assert.throws(()=>decodePractice(JSON.stringify(legacy)));
 });
 test("online games and malformed snapshots cannot replace isolated practice",()=>{
   const online=createGame("ABC123","Real player",4,"online-guest");

@@ -28,8 +28,8 @@ test('legacy ten-player results retain every earned rank and colour without trun
   assert.deepEqual(state, before);
 });
 
-test('sample rankings cover 2–6 players without changing live room, save state or completion receipts', () => {
-  for (let count = 2; count <= 6; count++) {
+test('sample rankings cover 2–4 players without changing live room, save state or completion receipts', () => {
+  for (let count = 2; count <= 4; count++) {
     const actual = room();
     actual.completionEvents = [{ name: 'ludi_first_place', player_count: 4, mode: 'practice', has_cpu: true, outcome: 'normal' }];
     const before = structuredClone(actual);
@@ -52,7 +52,7 @@ test('sample rankings cover 2–6 players without changing live room, save state
     });
   }
   assert.throws(() => previewResults(room(), 11));
-  for (const count of [7, 8, 9, 10]) assert.throws(() => previewResults(room(), count), /2–6/);
+  for (const count of [5, 6, 7, 8, 9, 10]) assert.throws(() => previewResults(room(), count), /2–4/);
 });
 
 test('order never comes from seats or partial progress; duplicate names retain their own ranks and colours', () => {

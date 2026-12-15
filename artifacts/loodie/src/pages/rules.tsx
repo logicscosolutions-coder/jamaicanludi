@@ -45,7 +45,7 @@ const RULES: { title: string; body: string[]; note?: string }[] = [
     ],
     note: 'Standard play needs no entrance block; hosts can optionally enable the Home Entrance Block house rule in the lobby.',
   },
-  { title: 'Winning and placings', body: ['Bring all four pieces into your own coloured Heaven triangle to claim a place. The first player home takes 1st, then the remaining players keep playing for 2nd and 3rd. In a four-player game, the last remaining player takes 4th without having to finish every piece. Expanded games continue the same way for all remaining places.'] },
+  { title: 'Winning and placings', body: ['Bring all four pieces into your own coloured Heaven triangle to claim a place. The first player home takes 1st, then the remaining players keep playing for 2nd and 3rd. In a four-player game, the last remaining player takes 4th without having to finish every piece.'] },
 ];
 
 export default function RulesPage() {
@@ -63,8 +63,7 @@ export default function RulesPage() {
             This game is played by 2, 3, or 4 players, with a game board, 4 markers or pieces per player, and a set of two dice.
           </p>
           <p className="mt-3 text-sm text-foreground/60 border-l-4 border-[#1f6fd1] pl-3">
-            Jamaican Ludi also seats 5 or 6 players on an expanded ring board, one sector per player. New tables have a maximum of six players. That layout is a custom adaptation; the rules
-            stay the same.
+            Jamaican Ludi supports two to four players on the traditional board. Rooms and saved games with more than four seats are no longer playable, but their stored data is not deleted. The traditional rules stay the same.
           </p>
         </header>
 

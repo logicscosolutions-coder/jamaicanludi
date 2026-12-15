@@ -13,23 +13,23 @@ Set `LUDI_TEST_BASE_URL` to use a different running preview; the default uses th
 The suite does not start another web server.
 
 These tests load the real application, React Query polling/mutations, CSS and SVG in Chromium at
-390 × 844. Only the PAINT room HTTP responses are intercepted, using isolated in-memory engine
+390 × 844. Only the PAINT1 room HTTP responses are intercepted, using isolated in-memory engine
 fixtures. No database records, guest cookies, external services or saved games are changed.
 They are rendered client regressions, not server locking/concurrency tests.
 
-Coverage includes non-default ownership at 2/4/5/6 players, every piece and all five lane cells,
+Coverage includes non-default ownership at 2/3/4 players, every piece and all five lane cells,
 corner/birth/Heaven surfaces, swatches and player rows, unavailable/selected/pending controls,
 successful changes and conflict recovery, an actual remote poll, starting and host rematching,
 and phone label containment, full accessible names, high-contrast board label ink and touch sizes.
 Failure screenshots and traces go under ignored `generated-artifacts/loodie-browser`.
 
-`identifiers.spec.ts` checks the optional player-symbol setting at 2/3/4/5/6 players and
+`identifiers.spec.ts` checks the optional player-symbol setting at 2/3/4 players and
 read-only legacy 8/10-player snapshots. Independent expectations cover all ten colour-symbol
 pairs across the picker, player rows, four numbered pieces, corner, birth square, all five
 lane cells and Heaven. It verifies unchanged geometry and owner fills, accessible symbol
 names, keyboard toggling, phone layout, local/remote colour changes, legacy aliases,
-reload/start/rematch persistence and blocked-storage behaviour. The six-player phone board
-is also captured as `six-player-symbols.png` in its ignored test output directory.
+reload/start/rematch persistence and blocked-storage behaviour. The four-player phone board
+is also captured as `four-player-symbols.png` in its ignored test output directory.
 ## Browser-local corner preference
 
 Run only the preference controls and persistence regressions with:
@@ -59,7 +59,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v chromium)" pnpm --filter @work
 ```
 
 `phone-moves.spec.ts` uses the real online room page and move submission code,
-with intercepted PAINT responses backed by the shared rules engine. It never
+with intercepted PAINT1 responses backed by the shared rules engine. It never
 changes a real player's table or database records.
 
 At both 360 × 844 and 390 × 844, the checks cover all 16 legal list buttons,

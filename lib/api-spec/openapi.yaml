@@ -498,6 +498,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Room" }
+        "410": { description: This older room exceeds the four-player limit and has not been deleted }
   /rooms:
     post:
       operationId: createRoom
@@ -523,6 +524,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Room" }
+        "404": { description: Room not found }
+        "410": { description: This older room exceeds the four-player limit and has not been deleted }
   /rooms/{code}/join:
     post:
       operationId: joinRoom
@@ -539,6 +542,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Room" }
+        "410": { description: This older room exceeds the four-player limit and has not been deleted }
   /rooms/{code}/action:
     post:
       operationId: roomAction
@@ -555,6 +559,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Room" }
+        "410": { description: This older room exceeds the four-player limit and has not been deleted }
   /healthz:
     get:
       operationId: healthCheck
@@ -1101,7 +1106,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 24 }
         cornerName: { type: string, maxLength: 24 }
         preferredColor: { $ref: "#/components/schemas/PreferredColor" }
-        capacity: { type: integer, minimum: 2, maximum: 6 }
+        capacity: { type: integer, minimum: 2, maximum: 4 }
     PreferredColor:
       type: string
       enum: ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"]

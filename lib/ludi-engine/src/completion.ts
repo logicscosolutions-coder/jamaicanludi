@@ -1,4 +1,5 @@
 import type { Game, PublicRoom } from "./index.ts";
+import { MAX_PLAYERS } from "./limits.ts";
 
 export type CompletionEvent = NonNullable<PublicRoom["completionEvents"]>[number];
 
@@ -6,7 +7,7 @@ export type CompletionEvent = NonNullable<PublicRoom["completionEvents"]>[number
 // already in progress. The legacy receipt envelope also carries start events.
 export function committedStarts(before: Game, after: Game, mode: CompletionEvent["mode"]): CompletionEvent[] {
   if (before.status !== "lobby" || after.status !== "playing"
-      || after.players.length < 2 || after.players.length > 6) return [];
+      || after.players.length < 2 || after.players.length > MAX_PLAYERS) return [];
   return [{
     name: "ludi_game_started", player_count: after.players.length, mode,
     has_cpu: after.players.some(p => !!p.isCpu), outcome: "normal",

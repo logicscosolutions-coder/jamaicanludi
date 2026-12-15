@@ -8,13 +8,13 @@ const player=z.object({
   homeUnlocked:z.boolean(),killTaunt:z.string().max(36).optional(),heavenTaunt:z.string().max(36).optional(),isCpu:z.boolean().optional(),cpuDifficulty:z.enum(["easy","standard","hard"]).optional(),
 }).strict();
 const snapshot=z.object({
-  code:z.literal("PRACTICE"),capacity:z.number().int().min(2).max(10),status:z.enum(["playing","finished"]),
-  hostId:z.string(),players:z.array(player).min(2).max(10),turnIndex:number,
+  code:z.literal("PRACTICE"),capacity:z.number().int().min(2).max(4),status:z.enum(["playing","finished"]),
+  hostId:z.string(),players:z.array(player).min(2).max(4),turnIndex:number,
   dice:z.array(z.number().int().min(1).max(6)).max(2),remainingDice:z.array(z.number().int().min(0).max(1)).max(2),
   events:z.array(z.object({id:z.string().min(1).max(100),text:z.string().max(500),kind:z.enum(["kill","block","heaven","win","taunt"]).optional(),
     tauntId:z.string().optional(),actorId:z.string().optional(),targetId:z.string().optional(),piece:z.number().int().min(0).max(3).optional()}).strict()).max(40),
-  trackLength:z.number().int(),winnerId:z.string().nullable(),finishOrder:z.array(z.string()).max(10).optional(),
-  extraTurn:z.boolean(),openingRolls:z.array(z.number().int().min(1).max(6)).max(10),turnSeconds:z.union([z.literal(0),z.literal(60)]),
+  trackLength:z.number().int(),winnerId:z.string().nullable(),finishOrder:z.array(z.string()).max(4).optional(),
+  extraTurn:z.boolean(),openingRolls:z.array(z.number().int().min(1).max(6)).max(4),turnSeconds:z.union([z.literal(0),z.literal(60)]),
   homeEntranceBlock:z.boolean().optional(),
   pausedRemainingMs:number.max(60_000).nullable(),cpuPausedRemainingMs:number.max(60_000).optional(),revision:number,turnSerial:number,
 }).strict().superRefine((s,ctx)=>{

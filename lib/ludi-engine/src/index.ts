@@ -3,8 +3,8 @@ export { quickAvatarSvg } from "./quick-avatar-art.ts";
 import type { GetRoomResponse } from "@workspace/api-zod";
 import { freezeClocks, restoreClocks, syncClocks, turnExpired } from "./clocks.ts";
 import { COLORS, colorIdentity, cornerColors, firstAvailableColor } from "./colors.ts";
-import { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
-export { MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
+import { isWithinPlayerLimit, MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
+export { isWithinPlayerLimit, MIN_PLAYERS, MAX_PLAYERS } from "./limits.ts";
 export { committedStarts, committedCompletions, type CompletionEvent } from "./completion.ts";
 export { COLORS, colorIdentity, cornerColors } from "./colors.ts";
 export { TAUNT_PRESETS, TAUNT_COOLDOWN_MS, TAUNT_PHRASE_MAX, findTauntPreset, presetsForContext, type TauntPreset, type TauntCategory } from "./taunts.ts";
@@ -49,7 +49,7 @@ export function event(game: Game, text: string, details: Omit<PublicRoom["events
 }
 export function createGame(code: string, name: string, capacity: number, guest: string, cornerName = "", preferredColor?: string): Game {
   if (!Number.isInteger(capacity) || capacity < MIN_PLAYERS || capacity > MAX_PLAYERS) {
-    throw new GameError("Choose 2–6 players for a new game.");
+    throw new GameError("Choose 2–4 players for a new game.");
   }
   const id = randomUUID();
   const game: Game = {
@@ -66,12 +66,15 @@ export function playerFor(game: Game, guest: string) {
   return game.players.find(p => game.members[p.id] === guest && !game.departed.includes(p.id));
 }
 export function join(game: Game, name: string, guest: string, cornerName = "", preferredColor?: string) {
+  if (!isWithinPlayerLimit(game.capacity, game.players.length)) {
+    throw new GameError("This table has more than four seats and is no longer playable. Its saved data has not been deleted.", 410);
+  }
   if (playerFor(game, guest)) return;
   if (game.status !== "lobby") throw new GameError("This game has already started. Ask the host for a new game.");
-  if (game.players.length >= MAX_PLAYERS) throw new GameError("New games allow a maximum of six players. This table already has six or more seats occupied.");
   if (game.players.length >= game.capacity) throw new GameError(game.players.some(p => p.isCpu)
     ? "This table is full. Ask the host to remove a CPU to make room."
     : "This room is full.");
+  if (game.players.length >= MAX_PLAYERS) throw new GameError("Jamaican Ludi supports up to four players.");
   const id = randomUUID();
   const color = firstAvailableColor(game.capacity, game.players, preferredColor);
   game.players.push({ id, name, cornerName: cornerName.trim(), color, pieces: [-1, -1, -1, -1], homeUnlocked: false });
@@ -212,7 +215,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       throw new GameError("Choose Easy, Standard, or Hard for the CPU difficulty.");
     }
     if (action.type === "add_cpu") {
-      if (game.players.length >= 4) throw new GameError("CPU players can fill a table up to four players.");
+      if (game.players.length >= MAX_PLAYERS) throw new GameError("CPU players can fill a table up to four players.");
       let number = 1;
       while (game.players.some(p => p.name === `Computer ${number}`)) number++;
       const id = randomUUID();
@@ -287,8 +290,8 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
   }
   if (action.type === "rematch") {
     if (me.id !== game.hostId || game.status !== "finished") throw new GameError("Only the host can arrange a rematch after the game.");
-    if (game.players.filter(p => !game.departed.includes(p.id)).length > MAX_PLAYERS) {
-      throw new GameError("New rounds allow a maximum of six players. Your finished game's rankings are safe. Ask players to leave voluntarily, or create another room before arranging a rematch.");
+    if (!isWithinPlayerLimit(game.capacity, game.players.length)) {
+      throw new GameError("This table has more than four seats and is no longer playable. Its saved data and rankings have not been deleted.", 410);
     }
     game.players = game.players.filter(p => !game.departed.includes(p.id));
     game.capacity = Math.min(game.capacity, MAX_PLAYERS);
@@ -308,7 +311,9 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
   if (action.type === "start") {
     if (me.id !== game.hostId) throw new GameError("Only the host can start the game.", 403);
     if (game.status !== "lobby" || game.players.length < 2) throw new GameError("At least two players are needed to start.");
-    if (game.players.length > MAX_PLAYERS) throw new GameError("New rounds allow a maximum of six players. Nobody has been removed. Ask players to leave voluntarily or create another room.");
+    if (!isWithinPlayerLimit(game.capacity, game.players.length)) {
+      throw new GameError("This table has more than four seats and is no longer playable. Its saved data has not been deleted.", 410);
+    }
     game.capacity = Math.min(game.capacity, MAX_PLAYERS);
     game.trackLength = Math.max(4, game.players.length) * 13;
     // There is no separate highest-roll contest or automatic birth. Begin at

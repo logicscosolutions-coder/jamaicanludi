@@ -4,7 +4,7 @@ import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { useQueryClient } from "@tanstack/react-query";
 import { useGetRoom, useRoomAction, useJoinRoom, useLinkRoomAccount, useGetRelease, getGetRoomQueryKey, useGetMySettings, getGetMySettingsQueryKey, type Room, type ActionInput } from "@workspace/api-client-react";
-import { COLORS } from "@workspace/ludi-engine";
+import { COLORS, isWithinPlayerLimit, MAX_PLAYERS } from "@workspace/ludi-engine";
 import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { GameTable } from "@/components/game-table";
 import { MilestoneNotice } from "@/components/milestone-notice";
@@ -17,6 +17,30 @@ import { useRoomVisit } from "@/hooks/use-room-visit";
 import { useLobbyArrivals } from "@/hooks/use-lobby-arrivals";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
+function saveReturnRecordMessage(room:Room) {
+  switch(room.recordingStatus){
+    case "signed_out":
+      return room.status==="lobby"
+        ?"Sign-in is only needed for account records, not Save & return. Sign in and link this seat before the host starts; guest return stays available on this device."
+        :"This round started as a guest, so it will not appear in an account record. Save & return still works on this device; link your seat before the next round.";
+    case "guest":
+      return room.status==="lobby"
+        ?"This seat is not linked yet. Link it before the host starts to record the coming round. Save & return works without linking."
+        :"This round started before the seat was linked, so it will not count toward account records. Save & return still works on this device; link it before the next round.";
+    case "linked":
+      return "Your seat is linked. This round will be added to your account record when play starts.";
+    case "recording":
+      return room.status==="finished"
+        ?"This round was linked to your account, and eligible progress was recorded as you played."
+        :"This round is linked to your account, and eligible progress is being recorded as you play.";
+    case "next_round":
+      return "This round started before linking, so it will not be in your account record. Link your seat before the next round.";
+    case "different_account":
+      return "This seat belongs to a different account. Sign in with its original account to keep recording.";
+    default:
+      return null;
+  }
+}
 export default function RoomScreen() {
   const params=useLocalSearchParams<{code?:string|string[]}>();
   const rawCode=Array.isArray(params.code)?params.code[0]:params.code;
@@ -100,6 +124,9 @@ export default function RoomScreen() {
   };
   if(!room)return <Page title={quickCode?"Quick Match table":`Room ${code}`} back><Notice>{d.onlineReady?query.isLoading?"Finding your table…":query.isError?errorText(query.error):quickCode?"This Quick Match table could not be opened.":"Enter a valid six-character room code.":"Restoring your secure device connection…"}</Notice>
     <Button title="Retry" secondary onPress={()=>{d.retry();void query.refetch();}}/></Page>;
+  if(room.mode!=="quick"&&!isWithinPlayerLimit(room.capacity,room.players.length))return <Page title="Older table unavailable" back>
+    <Notice error>Jamaican Ludi now supports up to {MAX_PLAYERS} players. This saved room and its results have not been deleted.</Notice>
+    <Button title="Back home" icon="home-outline" onPress={()=>router.replace("/")}/></Page>;
   if(quick){
     // Public tables: no invites, codes, CPU, colour, corner, timer, pause or rematch. The internal host has no privileges.
     const publicView:Room={...room,hostId:""};
@@ -113,7 +140,8 @@ export default function RoomScreen() {
       {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending} finished={room.status==="finished"} placed={!!room.finishOrder?.includes(room.meId??"")}/>}
     </Page>;
   }
-  const host=room.hostId===room.meId,hostPlayer=room.players.find(p=>p.id===room.hostId),me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError,canStart=room.players.length>=2&&room.players.length<=6;
+  const saveReturnMessage=saveReturnRecordMessage(room);
+  const host=room.hostId===room.meId,hostPlayer=room.players.find(p=>p.id===room.hostId),me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError,canStart=room.players.length>=2&&isWithinPlayerLimit(room.capacity,room.players.length);
   return <Page title={`Table ${code}`} back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
     {arrivals.banner&&<Card>
       <Notice>{arrivals.banner.headline} — {room.players.length}/{room.capacity} seated{host&&canStart?". Ready to start whenever you are.":hostPlayer?`. Waiting for ${hostPlayer.name} to start.`:"."}</Notice>
@@ -124,6 +152,9 @@ export default function RoomScreen() {
     </Card>}
     {joined&&<Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
       <Button title="Save & return" secondary onPress={()=>void saveReturn()}/></Row>}
+    {joined&&saveReturnMessage&&<Notice>{saveReturnMessage}</Notice>}
+    {joined&&room.status==="lobby"&&room.recordingStatus==="signed_out"&&<Button secondary title="Sign in to record this round" onPress={()=>router.push("/auth")}/>}
+    {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void link()}/>}
     {d.error&&<Notice error>{d.error}</Notice>}
     {!joined&&room.status==="lobby"?<Card><Copy large>{hostPlayer?`Join ${hostPlayer.name}'s table`:"Join this table"}</Copy>
       <Copy muted>{room.players.length}/{room.capacity} seated. A link or an account does not transfer an existing browser seat.</Copy>
@@ -133,7 +164,7 @@ export default function RoomScreen() {
     {!joined&&room.status!=="lobby"&&<Notice>This game has already started. You can watch; new seats wait for the next lobby.</Notice>}
     {room.status==="lobby"?<Card><Copy large>{room.players.length}/{room.capacity} seated</Copy>
       {joined&&<Notice>{host?(canStart?`${room.players.length} players ready. Tap Start game whenever you are ready.`:"Waiting for friends to join… They will appear here automatically."):`You’re seated. Waiting for ${hostPlayer?.name??"the host"} to start the game.`}</Notice>}
-      {room.players.length>6&&<Notice>This older table can keep its existing history, but new rounds support at most six. Nobody is removed automatically; players may voluntarily leave before starting again.</Notice>}
+       {(room.capacity>MAX_PLAYERS||room.players.length>MAX_PLAYERS)&&<Notice error>This older table is no longer playable. Its saved data has not been deleted.</Notice>}
       {room.players.map(p=><Row key={p.id}><Copy>{p.name}{p.id===room.meId?" · You":""}{p.isCpu?" · CPU":""}{arrivals.recentIds.has(p.id)?" · Just joined":""}</Copy>
         {host&&p.isCpu&&<><Button secondary title="Remove CPU" disabled={busy} onPress={()=>void act({type:"remove_cpu",playerId:p.id})}/>
           {(["easy","standard","hard"] as const).map(value=><Button key={value} title={value} secondary={p.cpuDifficulty!==value}
@@ -160,8 +191,6 @@ export default function RoomScreen() {
       <Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
       <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
     </Card>}
-    {joined&&<Notice>{room.recordingStatus==="recording"?"This round is recording eligible results for your account.":room.recordingStatus==="linked"?"Your seat is linked. Your next round can count toward records.":"Only eligible account-linked online rounds count. Practice never changes your record."}</Notice>}
-    {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void link()}/>}
     {room.status==="finished"&&<Card>
       <Copy large>Game finished</Copy>
       <Copy muted>{host?"Your result is recorded. Start a rematch, or head back home anytime without forfeiting.":`Your result is recorded. Head back home anytime without forfeiting, or wait for ${hostPlayer?.name??"the host"} to start a rematch.`}</Copy>

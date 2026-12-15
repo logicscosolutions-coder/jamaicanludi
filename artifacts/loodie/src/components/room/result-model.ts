@@ -70,7 +70,7 @@ export function resultModel(room: Room) {
 
 /** Presentation-only fixture. Never passed to actions, saves or reporting. */
 export function previewResults(room: Room, count: number): Room {
-  if (!Number.isInteger(count) || count < 2 || count > MAX_PLAYERS) throw new Error('Choose 2–6 sample players.');
+  if (!Number.isInteger(count) || count < 2 || count > MAX_PLAYERS) throw new Error('Choose 2–4 sample players.');
   const sample = structuredClone(room);
   const H = Math.max(4, count) * 13 + 5;
   sample.code = 'PREVIEW';

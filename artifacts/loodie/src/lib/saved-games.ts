@@ -15,10 +15,9 @@ const player = z.object({
   cpuDifficulty: z.enum(['easy', 'standard', 'hard']).optional(),
 }).strict();
 const snapshot = z.object({
-  // Read compatibility is intentionally wider than the new-game creation limit.
-  code: z.literal('PRACTICE'), capacity: z.number().int().min(2).max(10),
+  code: z.literal('PRACTICE'), capacity: z.number().int().min(2).max(4),
   status: z.enum(['playing', 'finished']), hostId: z.string(),
-  players: z.array(player).min(2).max(10), turnIndex: number,
+  players: z.array(player).min(2).max(4), turnIndex: number,
   dice: z.array(z.number().int().min(1).max(6)).max(2),
   remainingDice: z.array(z.number().int().min(0).max(1)).max(2),
   events: z.array(z.object({
@@ -28,7 +27,7 @@ const snapshot = z.object({
     piece: z.number().int().min(0).max(3).optional(),
   }).strict()).max(40),
   trackLength: z.number().int(), winnerId: z.string().nullable(),
-  finishOrder: z.array(z.string()).max(10).optional(),
+  finishOrder: z.array(z.string()).max(4).optional(),
   extraTurn: z.boolean(), openingRolls: z.array(z.number().int().min(1).max(6)).max(10),
   turnSeconds: z.union([z.literal(0), z.literal(60)]),
   pausedRemainingMs: number.max(60_000).nullable(),
@@ -84,7 +83,7 @@ export function readPractice(store?: Store): PracticeRead {
   catch { return { kind: 'error', message: 'This browser is blocking saved-game storage. Practice cannot be restored or saved here.' }; }
   if (raw === null) return { kind: 'none', raw };
   try { return { kind: 'saved', ...decodePractice(raw), raw }; }
-  catch { return { kind: 'invalid', raw, message: 'The practice save is unreadable or from an unsupported version. It has not been deleted. You can discard just this save to start again.' }; }
+  catch { return { kind: 'invalid', raw, message: 'This saved game is unreadable or uses more than four players. It has not been deleted. You can discard just this save to start again.' }; }
 }
 export function savePractice(source: Game, store?: Store, now = Date.now()): Game {
   if (source.code !== 'PRACTICE' || source.members[source.players[0]?.id] !== PRACTICE_HUMAN ||

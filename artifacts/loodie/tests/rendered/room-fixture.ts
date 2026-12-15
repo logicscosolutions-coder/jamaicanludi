@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { applyAction, createGame, join, publicGame } from '@workspace/ludi-engine';
-import type { ActionInput } from '@workspace/api-client-react';
+import type { ActionInput, Room } from '@workspace/api-client-react';
 
 // Independent display expectations: do not derive these from colorOf/seatSector.
 export const palette = [
@@ -11,7 +11,7 @@ export const palette = [
 ] as const;
 
 export async function roomFixture(page: Page, count: number, capacity = count) {
-  let game = createGame('PAINT', 'Host', capacity, 'host');
+  let game = createGame('PAINT1', 'Host', capacity, 'host');
   for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `guest-${i}`);
   const colors = palette.slice(0, capacity > 4 ? 10 : 4);
   // Non-default ownership catches implementations which colour by seat index.
@@ -20,13 +20,14 @@ export async function roomFixture(page: Page, count: number, capacity = count) {
     p.cornerName = `Kingston corner ${i + 1}`;
   });
   let revision = 1;
+  let recordingStatus: Room['recordingStatus'];
   let polls = 0;
   let release: (() => void) | undefined;
   let hold: Promise<void> | undefined;
   let rejection: string | undefined;
   const actions: ActionInput[] = [];
-  const snapshot = () => ({ ...publicGame(game, 'host'), revision, serverNow: Date.now() });
-  await page.route('**/api/rooms/PAINT{,/action}', async route => {
+  const snapshot = () => ({ ...publicGame(game, 'host'), recordingStatus, revision, serverNow: Date.now() });
+  await page.route('**/api/rooms/PAINT1{,/action}', async route => {
     if (route.request().method() === 'GET') {
       polls++;
       await route.fulfill({ json: snapshot() });
@@ -49,7 +50,8 @@ export async function roomFixture(page: Page, count: number, capacity = count) {
     get game() { return game; },
     get polls() { return polls; },
     actions,
-    open: () => page.goto('/room/PAINT'),
+    setRecordingStatus(status: Room['recordingStatus']) { recordingStatus = status; },
+    open: () => page.goto('/room/PAINT1'),
     holdNext() { hold = new Promise<void>(resolve => { release = resolve; }); },
     release() { hold = undefined; release?.(); },
     rejectNext(message: string) { rejection = message; },

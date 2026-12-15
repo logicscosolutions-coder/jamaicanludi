@@ -15,8 +15,8 @@ test('optional preference is validated without requiring old clients to send it'
   }
 });
 
-test('creation honours all ten preferences at every table size', () => {
-  for (let capacity = 2; capacity <= 6; capacity++) {
+test('creation honours all ten preferences at every supported table size', () => {
+  for (let capacity = 2; capacity <= 4; capacity++) {
     for (const preferred of COLORS) {
       const g = createGame('PREF', 'Host', capacity, 'host', 'Jamaica', preferred);
       assert.equal(g.players[0].color, preferred);
@@ -28,7 +28,7 @@ test('creation honours all ten preferences at every table size', () => {
 });
 
 test('new joins claim only their own free colour without modifying other players or seats', () => {
-  const g = createGame('PREF', 'Host', 6, 'host', '', COLORS[2]);
+  const g = createGame('PREF', 'Host', 4, 'host', '', COLORS[2]);
   const hostBefore = structuredClone(g.players[0]);
   join(g, 'Friend', 'friend', 'Brazil', COLORS[8]);
   assert.deepEqual(g.players[0], hostBefore);

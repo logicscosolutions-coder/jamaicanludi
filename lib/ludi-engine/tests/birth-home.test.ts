@@ -4,7 +4,7 @@ import { applyAction, BIRTH_POSITION, chooseCpuMove, createGame, join, legalMove
 import { legacyPlaying } from "./legacy-fixture.ts";
 
 function table(count: number, seat = 0): Game {
-  if (count > 6) { const game = legacyPlaying(count); game.turnIndex = seat; return game; }
+  if (count > 4) { const game = legacyPlaying(count); game.turnIndex = seat; return game; }
   const game = createGame("BIRTH", "Host", count, "seat-0");
   for (let i = 1; i < count; i++) join(game, `Player ${i}`, `seat-${i}`);
   applyAction(game, "seat-0", { type: "start" }, 1000);

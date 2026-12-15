@@ -25,13 +25,13 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
   const { enabled: symbols } = usePlayerSymbols();
   const isHost = room.meId === room.hostId;
   const host = room.players.find(p => p.id === room.hostId);
-  const overLimit = room.players.length > MAX_PLAYERS;
+  const overLimit = room.capacity > MAX_PLAYERS || room.players.length > MAX_PLAYERS;
   const canStart = room.players.length >= 2 && !overLimit;
   const newCapacity = Math.min(room.capacity, MAX_PLAYERS);
   const cpuCount = room.players.filter(p => p.isCpu).length;
   const canAddCpu = isHost && room.status === 'lobby' && room.players.length < 4;
   const opensSeat = room.players.length >= room.capacity;
-  const expanded = room.capacity > 4 || room.players.length > 4;
+  const expanded = overLimit;
 
   const inviteCard = (
     <div className="rounded-2xl bg-foreground text-[#f6e9c9] p-5 sticker">
@@ -50,10 +50,9 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
       <div className="order-2 lg:order-1 max-w-[600px] w-full mx-auto">
         <LudiBoard players={room.players} className="w-full drop-shadow-[0_20px_26px_rgba(60,30,10,.35)]" />
         <p className="mt-3 text-center font-mono text-xs text-foreground/60" data-testid="text-board-label">
-          {room.players.length <= 4
-            ? 'Traditional board. Seats spread across the four arms.'
-            : `Expanded ${room.players.length}-sector board, custom adaptation.`}
-          {expanded && room.players.length <= 4 && ' Grows to an expanded ring once a fifth player sits.'}
+          {overLimit
+            ? 'Unsupported older table. This room is no longer playable.'
+            : 'Traditional board. Seats spread across the four arms.'}
         </p>
       </div>
 
@@ -211,8 +210,8 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
           <ColorPicker room={room} act={act} busy={busy} />
         </div>
 
-        {room.capacity > MAX_PLAYERS && <p role="status" className="rounded-xl border border-foreground/20 bg-card p-4 text-sm" data-testid="text-legacy-lobby">
-          This is an older table. New rounds have a six-player maximum. {overLimit ? 'Nobody has been removed. Ask players to leave voluntarily, or create another room before starting.' : 'Starting a new round will use at most six seats; your players and colours stay the same.'}
+        {overLimit && <p role="status" className="rounded-xl border border-foreground/20 bg-card p-4 text-sm" data-testid="text-legacy-lobby">
+          This older table is no longer playable because Jamaican Ludi supports up to four players. Its saved data and rankings have not been deleted.
         </p>}
         {!isHost && error && <ErrorNote testId="text-lobby-error">{error}</ErrorNote>}
 

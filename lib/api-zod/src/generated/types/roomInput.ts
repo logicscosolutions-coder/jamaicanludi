@@ -18,7 +18,7 @@ export interface RoomInput {
   preferredColor?: PreferredColor;
   /**
      * @minimum 2
-     * @maximum 6
+     * @maximum 4
      */
   capacity: number;
 }

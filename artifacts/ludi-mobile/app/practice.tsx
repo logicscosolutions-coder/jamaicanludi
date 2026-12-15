@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createGame, join, applyAction, publicGame, type Game } from "@workspace/ludi-engine";
+import { createGame, join, applyAction, publicGame, MAX_PLAYERS, type Game } from "@workspace/ludi-engine";
 import { decodePractice, encodePractice, PRACTICE_HUMAN as HUMAN } from "@workspace/ludi-engine/practice";
 import type { ActionInput } from "@workspace/api-client-react";
 import { GameTable } from "@/components/game-table";
@@ -35,7 +35,7 @@ export default function PracticeScreen() {
       if(!live)return;
       if(raw===null){setChoice("none");return;}
       const result=decodePractice(raw);ref.current=result.game;setGame(result.game);setCorner(result.game.players[0]?.cornerName??"");setChoice("saved");setSaved(true);
-    }).catch(()=>{if(live){setChoice("invalid");setError("The saved practice could not be read. It was not deleted. Only a confirmed new table will replace it.");}});
+     }).catch(()=>{if(live){setChoice("invalid");setError("This saved practice is unreadable or uses more than four players. It was not deleted. Only a confirmed new table will replace it.");}});
     return()=>{live=false;};
   },[]);
   const act=useCallback(async(action:ActionInput,identity=HUMAN)=>{
@@ -80,7 +80,7 @@ export default function PracticeScreen() {
     {choice!=="loading"&&(!game||choice==="invalid")&&replace===null&&<Button title="Set up new practice" onPress={()=>setReplace(4)}/>}
     {replace!==null&&<Card><Copy large>{game||choice==="invalid"?"Replace saved practice?":"Choose your table"}</Copy>
       <Copy>Starting a new table replaces practice positions and dice on this device. Online games are untouched.</Copy>
-      <Row>{[2,3,4,5,6].map(n=><Button key={n} title={`${n} players`} secondary={replace!==n} onPress={()=>setReplace(n)}/>)}</Row>
+      <Row>{[2,3,4].map(n=><Button key={n} title={`${n} players`} secondary={replace!==n} onPress={()=>setReplace(n)}/>)}</Row>
       <Field label="Your corner name · optional" value={corner} onChangeText={setCorner} maxLength={24}/>
       <Copy muted>Computer difficulty</Copy>
       <Row>{(["easy","standard","hard"] as const).map(level=><Button key={level} title={level} secondary={difficulty!==level} onPress={()=>setDifficulty(level)}/>)}</Row>
@@ -91,7 +91,7 @@ export default function PracticeScreen() {
     {game&&choice==="none"&&<><GameTable room={publicGame(game,HUMAN)} act={act} busy={false} error={error}/>
       <Copy muted>{saved?"A paused return point is saved on this device.":"Saving practice…"}</Copy>
       <Button title="Save & return" icon="save-outline" onPress={()=>void saveReturn()}/>
-      <Button secondary title="Reset practice table" onPress={()=>setReplace(Math.min(game.players.length,6))}/></>}
+       <Button secondary title="Reset practice table" onPress={()=>setReplace(Math.min(game.players.length,MAX_PLAYERS))}/></>}
     <Card><Copy large>The table rules</Copy><Copy>Everyone begins in base. Roll your own six to born a piece one block up. Kill a single opponent; two together make a block. After a full lap, follow your own arrow straight toward Heaven. Land there with an exact count. First place celebrates while the others keep playing.</Copy></Card>
   </Page>;
 }

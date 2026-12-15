@@ -4,7 +4,7 @@ import { applyAction, committedStarts, committedCompletions, createGame, join, p
 import { legacyPlaying } from "./legacy-fixture.ts";
 
 function table(count = 4) {
-  if (count > 6) return legacyPlaying(count);
+  if (count > 4) return legacyPlaying(count);
   const g = createGame("SECRET", "Private name", count, "seat-0", "Private corner");
   for (let i = 1; i < count; i++) join(g, `Name ${i}`, `seat-${i}`);
   applyAction(g, "seat-0", { type: "start" });
@@ -19,7 +19,7 @@ function finish(g: Game, seat: number) {
 }
 
 test("starts belong to lobby -> playing commits, not rendering, restores, actions or rematch lobbies", () => {
-  for (let count = 2; count <= 6; count++) {
+  for (let count = 2; count <= 4; count++) {
     const lobby = createGame("PRIVATE", "Private name", count, "host");
     for (let i = 1; i < count; i++) join(lobby, `Name ${i}`, `guest-${i}`);
     lobby.players[1].isCpu = true;

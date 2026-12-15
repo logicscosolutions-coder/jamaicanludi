@@ -323,7 +323,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             <ColorPreference preference={preference} capacity={mode === 'create' ? seats : undefined} disabled={busy} />
             <button className="jm-submit" type="submit" disabled={busy} data-testid="button-submit-home">{busy ? 'Connecting…' : mode === 'create' ? 'Set up a room' : 'Get in the game'} {busy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}</button>
             <p className="jm-form-hint">Private by default. Share your invite link only with your crew.</p>
-            <p className="jm-form-hint" data-testid="text-board-kind">{seats <= 4 ? 'Traditional board. Start when two or more friends are seated.' : 'Expanded board for 5–6 players. Start with two or more; the board follows the number who join.'}</p>
+            <p className="jm-form-hint" data-testid="text-board-kind">Traditional board for 2–4 players. Start when two or more friends are seated.</p>
             {error && <div className="jm-notice jm-error" role="alert" data-testid="text-home-error">{error}</div>}
           </form>
           <label className="jm-board-mode">
@@ -331,13 +331,13 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             Board preview
             <select aria-label="Preview board topology" value={boardSize} onChange={(event) => setBoardSize(Number(event.target.value))}>
               {Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => i + MIN_PLAYERS).map(count =>
-                <option key={count} value={count}>{count <= 4 ? 'Classic cross' : 'Expanded ring'} · {count} seats</option>)}
+                <option key={count} value={count}>Classic cross · {count} seats</option>)}
             </select>
           </label>
         </section>
         )}
       </main>
-      <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draughts' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 black squares' : '2–6 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
+      <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draughts' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 black squares' : '2–4 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
     </div>
   </div>;
 }

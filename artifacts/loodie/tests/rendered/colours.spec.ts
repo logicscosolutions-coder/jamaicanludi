@@ -84,7 +84,7 @@ test('local colour mutation disables pending controls, commits all surfaces, and
 });
 
 test('remote polling releases the old colour and reserves the new colour without a local mutation or reload', async ({ page }) => {
-  const fixture = await roomFixture(page, 6, 6);
+  const fixture = await roomFixture(page, 4, 4);
   await fixture.open();
   await expectOwnerSurfaces(page, fixture);
   const polls = fixture.polls;

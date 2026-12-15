@@ -7,6 +7,7 @@
     "test:record-history": "node ./scripts/test-record-history.mjs",
     "test:completion": "node ./scripts/test-completion.mjs",
     "test:room-colours": "node ./scripts/test-room-colours.mjs",
+    "test:room-support": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/tests/room-support.test.ts",
     "test:room-colours:types": "tsc -p tsconfig.room-colours.json --noEmit",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",

@@ -114,7 +114,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         <h2 className="font-display text-xl">Rankings preview — sample only</h2>
         <p className="mt-1 text-sm">These are sample placings, not your game result. Previewing does not save a result, earn achievements or report a completed game.</p>
         <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sample player count">
-          {[2, 3, 4, 5, 6].map(n => <button key={n} className="jm-ghost" style={resultsPreview === n ? { background: '#f2bd54' } : undefined} aria-pressed={resultsPreview === n} onClick={() => setResultsPreview(n)} data-testid={`button-sample-count-${n}`}>{n} players</button>)}
+          {[2, 3, 4].map(n => <button key={n} className="jm-ghost" style={resultsPreview === n ? { background: '#f2bd54' } : undefined} aria-pressed={resultsPreview === n} onClick={() => setResultsPreview(n)} data-testid={`button-sample-count-${n}`}>{n} players</button>)}
         </div>
         <button className="jm-ghost mt-3" onClick={() => setResultsPreview(null)} data-testid="button-close-results-preview">Back to practice table</button>
       </div>
@@ -199,7 +199,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           {moment && <MomentBoardEffect moment={moment} />}
         </div>
         <p className="mt-2 text-center font-mono text-[11px] text-foreground/55" data-testid="text-board-label">
-          {n <= 4 ? 'Traditional board' : `Expanded ${n}-sector board, custom adaptation`} &middot; {L} track squares &middot; play runs clockwise
+          Traditional board &middot; {L} track squares &middot; play runs clockwise
         </p>
         {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
           {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}

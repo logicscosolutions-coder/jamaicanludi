@@ -24,7 +24,7 @@ DESCRIPTION = """Bring the Jamaican Ludi table to your phone.
 Create a private room, invite friends with a room code or link, and make your corner your own. Name it after a country, a place, or whatever comes to mind.
 
 YOUR CORNER. YOUR PEOPLE.
-Play with 2–6 players, with four seats by default. For a smaller table, the host can add optional computer players before starting, up to four total players. One person with computers can start a game too.
+Play with 2–4 players, with four seats by default. For a smaller table, the host can add optional computer players before starting, up to four total players. One person with computers can start a game too.
 
 BORN. KILL. BLOCK. HEAVEN.
 Everyone starts in base. Roll your own six to born a piece, send opponents back to base with a kill, and form blocks. Complete a lap, follow your own arrow toward Heaven, and finish with an exact count.

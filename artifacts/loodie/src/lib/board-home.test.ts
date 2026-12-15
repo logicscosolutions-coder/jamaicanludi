@@ -10,7 +10,7 @@ test('recolouring preserves board geometry and uses readable names for every pal
   assert.deepEqual(COLORS.map(c => colorOf(c).label),
     ['Red', 'Green', 'Gold', 'Black', 'Purple', 'Orange', 'Pink', 'Teal', 'Lime', 'Violet']);
   for (let count = 2; count <= 10; count++) {
-    const game = count > 6 ? legacyLobby(count, () => 'host', 'COLOR', 1) : createGame('COLOR', 'Host', count, 'host');
+    const game = count > 4 ? legacyLobby(count, () => 'host', 'COLOR', 1) : createGame('COLOR', 'Host', count, 'host');
     const layout = getLayout(count);
     const before = [-1, 1, layout.trackLength, layout.trackLength + 5].map(progress => piecePoint(layout, 0, count, 0, progress));
     applyAction(game, 'host', { type: 'color', color: COLORS[count > 4 ? 9 : 3] });
@@ -50,8 +50,8 @@ test('birth markers and actual six destinations move one square without moving h
   for (let count = 2; count <= 10; count++) {
     const layout = getLayout(count);
     for (let seat = 0; seat < count; seat++) {
-      let game = count > 6 ? legacyPlaying(count, i => i === 0 ? 'host' : `friend-${i}`) : createGame('BORN', 'You', count, 'host');
-      if (count <= 6) {
+      let game = count > 4 ? legacyPlaying(count, i => i === 0 ? 'host' : `friend-${i}`) : createGame('BORN', 'You', count, 'host');
+      if (count <= 4) {
         for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `friend-${i}`);
         applyAction(game, 'host', { type: 'start' });
       }
@@ -109,8 +109,8 @@ test('pieces sharing an engine global square still share a rendered square', () 
 
 test('forming the entrance block then entering home works with the real engine', () => {
   for (const count of [2, 3, 4, 6, 10]) {
-    let game = count > 6 ? legacyPlaying(count, i => i === 0 ? 'host' : `friend-${i}`) : createGame('GATE', 'You', count, 'host');
-    if (count <= 6) {
+    let game = count > 4 ? legacyPlaying(count, i => i === 0 ? 'host' : `friend-${i}`) : createGame('GATE', 'You', count, 'host');
+    if (count <= 4) {
       for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `friend-${i}`);
       applyAction(game, 'host', { type: 'start' });
     }

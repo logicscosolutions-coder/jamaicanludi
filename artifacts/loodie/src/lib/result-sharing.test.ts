@@ -6,8 +6,8 @@ import { canShareResult, previewResults, resultModel, shareResultRows } from '..
 import { downloadResultFile, resultCardFile, shareResultFile, wrapCardText } from '../components/room/result-card.ts';
 
 function finished(count = 4) {
-  const game = count > 6 ? legacyPlaying(count) : createGame('ONLINE', 'Host', count, 'host');
-  if (count <= 6) for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `guest-${i}`);
+  const game = count > 4 ? legacyPlaying(count) : createGame('ONLINE', 'Host', count, 'host');
+  if (count <= 4) for (let i = 1; i < count; i++) join(game, `Friend ${i}`, `guest-${i}`);
   game.status = 'finished';
   game.players.forEach((p, i) => {
     p.name = i === 0 ? 'A very long name '.repeat(10) : `Friend ${i}`;
@@ -15,7 +15,7 @@ function finished(count = 4) {
   });
   game.finishOrder = game.players.map(p => p.id).reverse();
   game.winnerId = game.finishOrder[0];
-  const room = publicGame(game, count > 6 ? 'seat-0' : 'host');
+  const room = publicGame(game, count > 4 ? 'seat-0' : 'host');
   room.meId = game.players[0].id;
   return room;
 }

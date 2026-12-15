@@ -17,7 +17,7 @@ import { reportPracticeCommit } from '@/lib/analytics';
 const HUMAN = PRACTICE_HUMAN;
 const BOT_NAMES = ['Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 const BOT_CORNERS = ['Trinidad', 'Ghana', 'Brazil', 'Montego Bay', 'Japan', 'Nigeria', 'Canada', 'Haiti', 'Portland'];
-const SIZES = [2, 3, 4, 5, 6] as const;
+const SIZES = [2, 3, 4] as const;
 const BOT_DELAY = 950;
 
 function LessonChooser({ onChoose }: { onChoose: (stage: GuideStage) => void }) {
@@ -364,11 +364,10 @@ export default function DemoPage() {
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
               <button key={n} type="button" disabled={!!guide} aria-pressed={size === n} onClick={() => { if (n !== size) restart(n); }} data-testid={`button-demo-size-${n}`}>
-                {n <= 4 ? `Classic ${n}` : `Expanded ${n}`}
+                `Classic ${n}`
               </button>
             ))}
           </div>
-          {size > MAX_PLAYERS && <p role="status" data-testid="text-legacy-practice">Your older {size}-player save is preserved and can finish normally. New practice tables are limited to six players; resetting will ask before replacing this save.</p>}
           {!guide && <button type="button" className="jm-ghost" onClick={() => restart()} aria-label="Reset practice table" data-testid="button-demo-reset"><RotateCcw size={14} aria-hidden="true" /><span className="hidden sm:inline">Reset</span></button>}
         </div>}
         <GameView

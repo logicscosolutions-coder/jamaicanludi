@@ -11,10 +11,10 @@ function store() {
   return { data, getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, v: string) => { data.set(key, v); }, removeItem: (key: string) => { data.delete(key); } };
 }
 function practice(count = 4) {
-  const game = count > 6 ? legacyPlaying(count, i => i === 0 ? PRACTICE_HUMAN : `demo-bot-${i}`, 'PRACTICE') : createGame('PRACTICE', 'You', count, PRACTICE_HUMAN, 'Jamaica');
-  if (count <= 6) for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `demo-bot-${i}`, `Corner ${i}`);
+  const game = count > 4 ? legacyPlaying(count, i => i === 0 ? PRACTICE_HUMAN : `demo-bot-${i}`, 'PRACTICE') : createGame('PRACTICE', 'You', count, PRACTICE_HUMAN, 'Jamaica');
+  if (count <= 4) for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `demo-bot-${i}`, `Corner ${i}`);
   game.players.forEach((p, i) => { if (i) { p.isCpu = true; p.cpuDifficulty = 'hard'; } });
-  if (count <= 6) applyAction(game, PRACTICE_HUMAN, { type: 'start' }, 1000);
+  if (count <= 4) applyAction(game, PRACTICE_HUMAN, { type: 'start' }, 1000);
   game.turnIndex = 0; game.players[0].pieces = [50, 10, -1, -1];
   game.dice = [3, 4]; game.remainingDice = [0, 1]; game.extraTurn = false;
   return game;
@@ -200,8 +200,8 @@ test('invalid placings never replace an existing save; older saves without placi
     assert.equal(s.getItem(PRACTICE_KEY), raw);
   }
 });
-test('partial two-die turn round-trips paused, with positions, names, settings and no private identities', () => {
-  for (const count of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+test('saved practice round-trips paused for supported 2–4 player tables', () => {
+  for (const count of [2, 3, 4]) {
     const s = store();
     let g = practice(count);
     g = applyAction(g, PRACTICE_HUMAN, { type: 'move', piece: 1, dice: [0] }, 1100);
@@ -221,6 +221,18 @@ test('partial two-die turn round-trips paused, with positions, names, settings a
     const resumed = applyAction(r.game, PRACTICE_HUMAN, { type: 'resume' }, 1400);
     assert.ok(publicGame(resumed, PRACTICE_HUMAN, 1400).legalMoves.some(m => m.piece === 1 && m.destination === 17));
   }
+});
+
+test('legacy local practice above four players stays stored but cannot be restored', () => {
+  const s = store();
+  savePractice(practice(4), s, 1200);
+  const prior = JSON.parse(s.getItem(PRACTICE_KEY)!);
+  prior.state.capacity = 5;
+  const raw = JSON.stringify(prior);
+  s.setItem(PRACTICE_KEY, raw);
+  const result = readPractice(s);
+  assert.equal(result.kind, 'invalid');
+  assert.equal(s.getItem(PRACTICE_KEY), raw, 'unsupported saved data is not deleted');
 });
 test('CPU-turn and timed snapshots remain frozen until Resume, then preserve the pending die', () => {
   const s = store(), g = practice();

@@ -12,6 +12,7 @@ import { GameView } from '@/components/room/game-view';
 import { errorMessage, errorStatus } from '@/lib/game';
 import { useCpuTurns } from '@/hooks/use-cpu-turns';
 import { newestRoom } from '@/lib/room-time';
+import { isWithinPlayerLimit, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { rememberRoom, forgetRoom } from '@/lib/saved-games';
 import { ReturnControls } from '@/components/room/return-controls';
 import { reportCompletions } from '@/lib/analytics';
@@ -133,14 +134,14 @@ export default function RoomPage() {
             <span className="rounded-full bg-[#f6c218]/30" />
             <span className="rounded-full bg-[#0f8a43]" />
           </div>
-          <h1 className="font-display text-4xl mt-8">{status === 404 ? 'No table by that code.' : 'The table went quiet.'}</h1>
+          <h1 className="font-display text-4xl mt-8">{status === 404 ? 'No table by that code.' : status === 410 ? 'This older table is no longer playable.' : 'The table went quiet.'}</h1>
           <p className="mt-3 text-foreground/70">
             {status === 404
               ? `We couldn't find room ${code}. Check the code with whoever sent it, or open your own.`
               : errorMessage(roomQ.error)}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {status !== 404 && (
+            {status !== 404 && status !== 410 && (
               <PaintButton tone="gold" onClick={() => roomQ.refetch()} data-testid="button-retry">
                 <RefreshCw className="w-4 h-4" /> Try again
               </PaintButton>
@@ -149,6 +150,22 @@ export default function RoomPage() {
               <HomeIcon className="w-4 h-4" /> Back home
             </Link>
           </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (room.mode !== 'quick' && !isWithinPlayerLimit(room.capacity, room.players.length)) {
+    return (
+      <Shell>
+        <div className="max-w-md mx-auto text-center py-16 rise" data-testid="state-room-over-limit">
+          <h1 className="font-display text-4xl">This older table is no longer playable.</h1>
+          <p className="mt-3 text-foreground/70">
+            Jamaican Ludi now supports up to {MAX_PLAYERS} players. This saved room and its results have not been deleted.
+          </p>
+          <Link href="/" className="sticker btn-press mt-8 inline-flex items-center gap-2 rounded-xl px-5 py-3 font-bold bg-[#0f8a43] text-[#fff6e6]" data-testid="link-back-home">
+            <HomeIcon className="w-4 h-4" /> Back home
+          </Link>
         </div>
       </Shell>
     );

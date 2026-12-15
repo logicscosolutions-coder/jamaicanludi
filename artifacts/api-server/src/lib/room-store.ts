@@ -7,6 +7,7 @@ import type { MilestoneDelivery } from "./accomplishments";
 import { recordAdultMove } from "./player-activity";
 import { lockQuick } from "./quick-lock";
 import { ownQuickSeat } from "./quick-store";
+import { isPlayableRoom, UNSUPPORTED_ROOM_MESSAGE } from "./room-support";
 
 /** The room snapshot and its official results commit or roll back together. */
 export async function mutateRoom(code: string, identity: string, account: string | null, update: (game: Game, tx: RecordTx) => Game | Promise<Game>, forceWrite = false, trackMove = false, onAnalyticsError?: () => void) {
@@ -18,6 +19,10 @@ export async function mutateRoom(code: string, identity: string, account: string
     const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, code)).for("update");
     if (!record) throw new GameError("Room not found. Check your invite code.", 404);
     if ((record.state as Game).mode === "quick") await ownQuickSeat(tx, identity, account, code);
+    const state = record.state as Game;
+    if (!isPlayableRoom(state.mode, state.capacity, state.players.length)) {
+      throw new GameError(UNSUPPORTED_ROOM_MESSAGE, 410);
+    }
     await requireSeatOwner(tx, record.state as Game, identity, account);
     const previousRevision = (record.state as Game).revision ?? 0;
     const before = JSON.stringify(record.state);

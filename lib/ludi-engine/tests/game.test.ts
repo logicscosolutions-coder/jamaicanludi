@@ -4,7 +4,7 @@ import { applyAction, chooseCpuMove, CPU_TURN_DELAY, createGame, join, legalMove
 import { legacyPlaying } from "./legacy-fixture.ts";
 
 function playing(count = 4): Game {
-  if (count > 6) return legacyPlaying(count, i => i === 0 ? "human" : `bot-${i}`);
+  if (count > 4) return legacyPlaying(count, i => i === 0 ? "human" : `bot-${i}`);
   const game = createGame("DEMO", "Player", count, "human", "Jamaica");
   for (let i = 1; i < count; i++) join(game, `Bot ${i}`, `bot-${i}`, `Corner ${i}`);
   applyAction(game, "human", { type: "start" });
@@ -12,8 +12,8 @@ function playing(count = 4): Game {
   return game;
 }
 
-test("new tables keep every piece in base and start clockwise without an opening contest, for 2–6 players", () => {
-  for (let count = 2; count <= 6; count++) {
+test("new tables keep every piece in base and start clockwise without an opening contest, for 2–4 players", () => {
+  for (let count = 2; count <= 4; count++) {
     const game = createGame("START", "Host", count, "host");
     for (let i = 1; i < count; i++) join(game, `Player ${i}`, `guest-${i}`);
     applyAction(game, "host", { type: "start" });
@@ -117,7 +117,7 @@ test("a lone piece enters home directly, even with an old locked flag, and finis
   assert.ok(!legalMoves(game).some(m => m.piece === 0 && m.dice.includes(1)));
 });
 
-test("expanded boards and repeated simulated turns use the same rules", () => {
+test("supported and legacy engine snapshots use consistent board rules", () => {
   for (const count of [2, 4, 6, 10]) {
     let game = playing(count);
     assert.equal(game.trackLength, Math.max(4, count) * 13);
@@ -298,15 +298,10 @@ test("host transfers to a person, not a CPU, and unattended CPU tables stop", ()
   assert.equal(game.hostId, game.players[0].id);
 });
 
-test("full CPU tables explain how to invite friends; human-only large rooms still work", () => {
+test("CPU tables stop at four players and larger new rooms are rejected", () => {
   const game = cpuTable(3);
   assert.throws(() => join(game, "Friend", "friend"), /remove a CPU/);
-  const large = createGame("LARGE", "Host", 6, "host");
-  for (let i = 1; i < 6; i++) join(large, `Friend ${i}`, `friend-${i}`);
-  applyAction(large, "host", { type: "start" });
-  assert.equal(large.players.length, 6);
-  assert.equal(large.trackLength, 78);
-  assert.ok(large.players.every(p => !p.isCpu));
+  assert.throws(() => createGame("LARGE", "Host", 5, "host"), /2–4/);
 });
 
 test("CPU difficulty defaults to standard and hosts can configure each CPU separately", () => {

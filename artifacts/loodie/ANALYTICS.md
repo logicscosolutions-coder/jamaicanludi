@@ -6,7 +6,7 @@
 | A player has committed all four pieces to Heaven and earned first place | `ludi_first_place` |
 | Play has ended and the final available placings have been recorded | `ludi_game_completed` |
 
-All events send only `player_count` (2–10; new starts are 2–6), `mode` (`practice` or `online`),
+All events send only `player_count` (2–10 for historical compatibility; new starts are 2–4), `mode` (`practice` or `online`),
 `has_cpu` (boolean), `outcome` (`normal` or `forfeit`), and `table_type`
 (`practice`, `private` or `quick`). Forfeit means a
 departed player lacked an earned placing; a placed player leaving is not a
