@@ -19,6 +19,7 @@ import {
 import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
 import { DraftBoardPreview, DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
+import { DraftMomentBanner, type DraftMoment } from '@/components/draft/draft-moments';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 import { createDraftRoom, getDraftRoom, joinDraftRoom, linkDraftAccount, sendDraftAction, type DraftRoomData } from '@/lib/draft-api';
@@ -304,8 +305,27 @@ export function DraftSoloPage() {
   const [activeAnimation, setActiveAnimation] = useState<ActiveDraftAnimation | null>(null);
   const [justLandedAt, setJustLandedAt] = useState<DraftCoord | null>(null);
   const [showLastMoveHint, setShowLastMoveHint] = useState(false);
+  const [lastMoveSeq, setLastMoveSeq] = useState(0);
+  const [moment, setMoment] = useState<DraftMoment | null>(null);
   const [lastCpuMove, setLastCpuMove] = useState<{ move: DraftMove; piece: { side: 'dark' | 'light'; king: boolean } } | null>(null);
   const [blockedHint, setBlockedHint] = useState(false);
+  const chainCountRef = useRef(0);
+  const momentTimerRef = useRef<number | null>(null);
+
+  function triggerMoment(next: DraftMoment, durationMs: number) {
+    if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
+    setMoment(next);
+    momentTimerRef.current = window.setTimeout(() => {
+      setMoment(null);
+      momentTimerRef.current = null;
+    }, durationMs);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
+    };
+  }, []);
 
   const room = useMemo(() => publicDraftRoom(game, 'solo-human'), [game]);
   const counts = useMemo(() => countPieces(room.board), [room.board]);
@@ -324,12 +344,12 @@ export function DraftSoloPage() {
     }
   }, [myTurn, room.mustContinueAt]);
 
-  // Fade the quiet last-move square tint after 3.5s so the board stays clean
+  // Fade the temporary last-move arrow after 3.4s so the board stays clean
   useEffect(() => {
     if (!showLastMoveHint) return;
-    const t = window.setTimeout(() => setShowLastMoveHint(false), 3500);
+    const t = window.setTimeout(() => setShowLastMoveHint(false), 3400);
     return () => window.clearTimeout(t);
-  }, [showLastMoveHint, room.lastMove]);
+  }, [showLastMoveHint, lastMoveSeq]);
 
   // Dramatic, clutter-free CPU turn: pause -> lift spotlight (560ms) -> smooth glide (460ms) -> commit + landing ripple
   useEffect(() => {
@@ -348,13 +368,24 @@ export function DraftSoloPage() {
       if (missedCaptureTarget) {
         const removeTimer = window.setTimeout(() => {
           if (cancelled) return;
+          const takenPiece = game.board[missedCaptureTarget.r][missedCaptureTarget.c];
           setGame(prev => {
             if (prev.status !== 'playing' || prev.turn !== 'light' || !prev.pendingHuff) return prev;
             const next = structuredClone(prev);
             const cpu = next.players.find(p => p.side === 'light')!;
             return applyDraftAction(next, cpu.id, { type: 'huff', target: missedCaptureTarget });
           });
-        }, 420);
+          playDraftSound('huff');
+          triggerMoment({
+            id: `solo-huff-${Date.now()}`,
+            kind: 'huff',
+            title: 'MISSED CAPTURE!',
+            text: 'Computer took your piece for skipping a capture.',
+            side: 'light',
+            at: missedCaptureTarget,
+            removedPiece: takenPiece ? { ...takenPiece } : undefined,
+          }, 2100);
+        }, 520);
         timers.push(removeTimer);
         return;
       }
@@ -373,21 +404,60 @@ export function DraftSoloPage() {
           if (cancelled) return;
           setActiveAnimation(null);
           setLastCpuMove({ move, piece: { ...piece } });
+          setLastMoveSeq(s => s + 1);
           setShowLastMoveHint(true);
           setJustLandedAt(move.to);
           const clearLand = window.setTimeout(() => setJustLandedAt(null), 900);
           timers.push(clearLand);
 
-          setGame(prev => {
-            if (prev.status !== 'playing' || prev.turn !== 'light') return prev;
-            const next = structuredClone(prev);
-            const cpu = next.players.find(p => p.side === 'light')!;
-            const beforeKing = prev.board[move.from.r][move.from.c]?.king ?? false;
-            const updated = executeDraftMove(next, cpu, move.from, move.to);
-            const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
-            playDraftSound(!beforeKing && afterKing ? 'king' : move.captured ? 'capture' : 'move');
-            return updated;
-          });
+          const beforeKing = game.board[move.from.r][move.from.c]?.king ?? false;
+          const capturedPiece = move.captured ? game.board[move.captured.r][move.captured.c] : null;
+          const next = structuredClone(game);
+          const cpu = next.players.find(p => p.side === 'light')!;
+          const updated = executeDraftMove(next, cpu, move.from, move.to);
+          const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
+          const promoted = !beforeKing && afterKing;
+          const won = updated.status === 'finished' && updated.winner !== null;
+          setGame(updated);
+
+          if (move.captured) chainCountRef.current += 1;
+          const streak = chainCountRef.current;
+          if (!updated.mustContinueAt) chainCountRef.current = 0;
+
+          if (won) {
+            playDraftSound('win');
+            triggerMoment({
+              id: `solo-win-${Date.now()}`,
+              kind: 'win',
+              title: updated.winner === 'dark' ? 'VICTORY!' : 'COMPUTER WINS!',
+              text: updated.winner === 'dark' ? 'You won Jamaican Draughts!' : 'Computer took the table.',
+              side: updated.winner!,
+              at: move.to,
+            }, 3000);
+          } else if (promoted) {
+            playDraftSound('king');
+            triggerMoment({
+              id: `solo-king-${Date.now()}`,
+              kind: 'king',
+              title: 'FLYING KING!',
+              text: 'Computer crowned a Flying King!',
+              side: 'light',
+              at: move.to,
+            }, 2400);
+          } else if (move.captured) {
+            playDraftSound('capture');
+            triggerMoment({
+              id: `solo-cap-${Date.now()}`,
+              kind: 'capture',
+              title: streak >= 3 ? 'MULTI-TAKE!' : streak === 2 ? 'DOUBLE TAKE!' : 'CAPTURED!',
+              text: streak >= 2 ? `Computer chained ${streak} captures!` : 'Computer captured your piece!',
+              side: 'light',
+              at: move.captured,
+              removedPiece: capturedPiece ? { ...capturedPiece } : undefined,
+            }, 1800);
+          } else {
+            playDraftSound('move');
+          }
         }, 460);
         timers.push(commitTimer);
       }, 560);
@@ -404,12 +474,13 @@ export function DraftSoloPage() {
   function replayLastCpuMove() {
     if (!lastCpuMove || activeAnimation) return;
     setSelected(null);
-    setShowLastMoveHint(true);
     setActiveAnimation({ move: lastCpuMove.move, piece: lastCpuMove.piece, phase: 'telegraph', isCpu: true });
     window.setTimeout(() => {
       setActiveAnimation({ move: lastCpuMove.move, piece: lastCpuMove.piece, phase: 'glide', isCpu: true });
       window.setTimeout(() => {
         setActiveAnimation(null);
+        setLastMoveSeq(s => s + 1);
+        setShowLastMoveHint(true);
         setJustLandedAt(lastCpuMove.move.to);
         window.setTimeout(() => setJustLandedAt(null), 700);
       }, 460);
@@ -420,16 +491,57 @@ export function DraftSoloPage() {
     if (!myTurn) return;
     setSelected(null);
     setBlockedHint(false);
+    setLastMoveSeq(s => s + 1);
     setShowLastMoveHint(true);
     setJustLandedAt(move.to);
-    window.setTimeout(() => setJustLandedAt(null), 600);
-    setGame(prev => {
-      const beforeKing = prev.board[move.from.r][move.from.c]?.king ?? false;
-      const updated = applyDraftAction(structuredClone(prev), 'solo-human', { type: 'move', from: move.from, to: move.to });
-      const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
-      playDraftSound(!beforeKing && afterKing ? 'king' : move.captured ? 'capture' : 'move');
-      return updated;
-    });
+    window.setTimeout(() => setJustLandedAt(null), 700);
+
+    const beforeKing = game.board[move.from.r][move.from.c]?.king ?? false;
+    const capturedPiece = move.captured ? game.board[move.captured.r][move.captured.c] : null;
+    const updated = applyDraftAction(structuredClone(game), 'solo-human', { type: 'move', from: move.from, to: move.to });
+    const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
+    const promoted = !beforeKing && afterKing;
+    const won = updated.status === 'finished' && updated.winner !== null;
+    setGame(updated);
+
+    if (move.captured) chainCountRef.current += 1;
+    const streak = chainCountRef.current;
+    if (!updated.mustContinueAt) chainCountRef.current = 0;
+
+    if (won) {
+      playDraftSound('win');
+      triggerMoment({
+        id: `solo-win-${Date.now()}`,
+        kind: 'win',
+        title: 'VICTORY!',
+        text: 'You cleared the board and won!',
+        side: 'dark',
+        at: move.to,
+      }, 3000);
+    } else if (promoted) {
+      playDraftSound('king');
+      triggerMoment({
+        id: `solo-king-${Date.now()}`,
+        kind: 'king',
+        title: 'FLYING KING!',
+        text: 'You crowned a Flying King!',
+        side: 'dark',
+        at: move.to,
+      }, 2400);
+    } else if (move.captured) {
+      playDraftSound('capture');
+      triggerMoment({
+        id: `solo-cap-${Date.now()}`,
+        kind: 'capture',
+        title: streak >= 3 ? 'MULTI-TAKE!' : streak === 2 ? 'DOUBLE TAKE!' : 'CAPTURED!',
+        text: streak >= 2 ? `Wicked! ${streak} pieces taken in one turn!` : 'Nice take! Piece off the board.',
+        side: 'dark',
+        at: move.captured,
+        removedPiece: capturedPiece ? { ...capturedPiece } : undefined,
+      }, 1800);
+    } else {
+      playDraftSound('move');
+    }
   }
 
   function reset(newDiff = difficulty, newHuff = huffRule) {
@@ -437,6 +549,9 @@ export function DraftSoloPage() {
     setActiveAnimation(null);
     setJustLandedAt(null);
     setShowLastMoveHint(false);
+    setLastMoveSeq(0);
+    setMoment(null);
+    chainCountRef.current = 0;
     setLastCpuMove(null);
     setBlockedHint(false);
     setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
@@ -503,25 +618,28 @@ export function DraftSoloPage() {
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
-                <span className="font-bold text-sm text-[#163b30]">
-                  {soloHint}
-                </span>
+            <div className="dm-slot">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
+                  <span className="font-bold text-sm text-[#163b30]">
+                    {soloHint}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {lastCpuMove && myTurn && !activeAnimation && (
+                    <button
+                      type="button"
+                      onClick={replayLastCpuMove}
+                      className="rounded-full border border-foreground/20 bg-[#fffaf0] px-2.5 py-0.5 text-[11px] font-bold text-[#163b30] hover:bg-[#eaf7ee] cursor-pointer"
+                    >
+                      Replay CPU move
+                    </button>
+                  )}
+                  <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                {lastCpuMove && myTurn && !activeAnimation && (
-                  <button
-                    type="button"
-                    onClick={replayLastCpuMove}
-                    className="rounded-full border border-foreground/20 bg-[#fffaf0] px-2.5 py-0.5 text-[11px] font-bold text-[#163b30] hover:bg-[#eaf7ee] cursor-pointer"
-                  >
-                    Replay CPU move
-                  </button>
-                )}
-                <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
-              </div>
+              {moment && <DraftMomentBanner moment={moment} />}
             </div>
 
             <DraftBoardView
@@ -530,11 +648,13 @@ export function DraftSoloPage() {
               selected={selected}
               mustContinueAt={room.mustContinueAt}
               lastMove={room.lastMove}
+              lastMoveKey={lastMoveSeq}
               showLastMoveHint={showLastMoveHint}
               activeAnimation={activeAnimation}
               justLandedAt={justLandedAt}
-              huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
-              selectedHuffTarget={room.canHuff && !myTurn ? room.pendingHuff?.squares[0] ?? null : null}
+              moment={moment}
+              huffSquares={room.pendingHuff ? room.pendingHuff.squares : []}
+              selectedHuffTarget={room.pendingHuff && !myTurn ? room.pendingHuff.squares[0] ?? null : null}
               squareLayout={room.squareLayout ?? 'legacy'}
               disabled={!myTurn}
               onSelect={coord => {
@@ -595,6 +715,10 @@ export function DraftRoomPage() {
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<DraftCoord | null>(null);
   const [selectedHuffTarget, setSelectedHuffTarget] = useState<DraftCoord | null>(null);
+  const [showLastMoveHint, setShowLastMoveHint] = useState(false);
+  const [lastMoveSeq, setLastMoveSeq] = useState(0);
+  const [justLandedAt, setJustLandedAt] = useState<DraftCoord | null>(null);
+  const [moment, setMoment] = useState<DraftMoment | null>(null);
   const [joinName, setJoinName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
   });
@@ -603,14 +727,39 @@ export function DraftRoomPage() {
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
   const seenEvents = useRef<Set<string> | null>(null);
+  const prevRoomRef = useRef<DraftRoomData | null>(null);
+  const chainCountRef = useRef(0);
+  const momentTimerRef = useRef<number | null>(null);
+
+  function triggerRoomMoment(next: DraftMoment, durationMs: number) {
+    if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
+    setMoment(next);
+    momentTimerRef.current = window.setTimeout(() => {
+      setMoment(null);
+      momentTimerRef.current = null;
+    }, durationMs);
+  }
 
   useEffect(() => {
     const cleanup = installTauntAudioUnlock();
     return () => {
       cleanup();
       stopTauntVoice();
+      if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!showLastMoveHint) return;
+    const t = window.setTimeout(() => setShowLastMoveHint(false), 3400);
+    return () => window.clearTimeout(t);
+  }, [showLastMoveHint, lastMoveSeq]);
+
+  useEffect(() => {
+    if (!justLandedAt) return;
+    const t = window.setTimeout(() => setJustLandedAt(null), 850);
+    return () => window.clearTimeout(t);
+  }, [justLandedAt]);
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
@@ -646,19 +795,108 @@ export function DraftRoomPage() {
     if (!room?.canHuff) setSelectedHuffTarget(null);
   }, [room?.canHuff]);
 
-  // Play Jamaican voice clips when new taunt/capture/king events arrive
+  // React to new committed moves, captures, kingings, missed-capture takes, taunts, and wins
   useEffect(() => {
     if (!room) return;
     const ids = new Set(room.events.map(e => e.id));
-    if (seenEvents.current === null) {
+    if (seenEvents.current === null || prevRoomRef.current === null) {
       seenEvents.current = ids;
+      prevRoomRef.current = room;
       return;
     }
+
+    const prev = prevRoomRef.current;
     const incoming = room.events.filter(e => !seenEvents.current!.has(e.id));
     seenEvents.current = ids;
+    prevRoomRef.current = room;
+
     for (const ev of incoming) {
       if (ev.kind === 'taunt' && ev.tauntId) playTauntVoice(ev.tauntId, voiceEnabled);
       else if (ev.kind === 'king') playTauntVoice('wicked', voiceEnabled);
+    }
+
+    if (room.revision === prev.revision) return;
+
+    const moveChanged = Boolean(
+      room.lastMove && (
+        !prev.lastMove
+        || prev.lastMove.from.r !== room.lastMove.from.r
+        || prev.lastMove.from.c !== room.lastMove.from.c
+        || prev.lastMove.to.r !== room.lastMove.to.r
+        || prev.lastMove.to.c !== room.lastMove.to.c
+        || room.revision !== prev.revision && room.lastMove.to.r === prev.lastMove.to.r && room.lastMove.to.c === prev.lastMove.to.c && incoming.some(e => e.kind === 'capture' || e.kind === 'king')
+      ),
+    );
+
+    const huffEvent = incoming.find(e => e.kind === 'huff');
+    const winEvent = incoming.find(e => e.kind === 'win');
+    const kingEvent = incoming.find(e => e.kind === 'king');
+    const captureEvent = incoming.find(e => e.kind === 'capture');
+
+    if (moveChanged && room.lastMove && !huffEvent) {
+      setLastMoveSeq(s => s + 1);
+      setShowLastMoveHint(true);
+      setJustLandedAt(room.lastMove.to);
+    }
+
+    const actorSide = (actorId?: string): 'dark' | 'light' => {
+      const p = room.players.find(pl => pl.id === actorId);
+      return p?.side ?? (room.turn === 'dark' ? 'light' : 'dark');
+    };
+
+    if (captureEvent) chainCountRef.current += 1;
+    const streak = chainCountRef.current;
+    if (!room.mustContinueAt) chainCountRef.current = 0;
+
+    if (winEvent && room.winner) {
+      const winnerName = room.players.find(p => p.side === room.winner)?.name ?? 'Winner';
+      playDraftSound('win');
+      triggerRoomMoment({
+        id: `room-win-${room.revision}`,
+        kind: 'win',
+        title: 'VICTORY!',
+        text: `${winnerName} takes the table!`,
+        side: room.winner,
+        at: room.lastMove?.to,
+      }, 3000);
+    } else if (kingEvent) {
+      playDraftSound('king');
+      triggerRoomMoment({
+        id: `room-king-${room.revision}`,
+        kind: 'king',
+        title: 'FLYING KING!',
+        text: kingEvent.text,
+        side: actorSide(kingEvent.actorId),
+        at: room.lastMove?.to,
+      }, 2400);
+    } else if (huffEvent) {
+      const removedCoord = prev.pendingHuff?.squares.find(sq => prev.board[sq.r][sq.c] && !room.board[sq.r][sq.c]);
+      const removedPiece = removedCoord ? prev.board[removedCoord.r][removedCoord.c] : null;
+      playDraftSound('huff');
+      triggerRoomMoment({
+        id: `room-huff-${room.revision}`,
+        kind: 'huff',
+        title: 'MISSED CAPTURE!',
+        text: huffEvent.text,
+        side: actorSide(huffEvent.actorId),
+        at: removedCoord,
+        removedPiece: removedPiece ? { ...removedPiece } : undefined,
+      }, 2100);
+    } else if (captureEvent && room.lastMove?.captured) {
+      const cap = room.lastMove.captured;
+      const takenPiece = prev.board[cap.r][cap.c];
+      playDraftSound('capture');
+      triggerRoomMoment({
+        id: `room-cap-${room.revision}`,
+        kind: 'capture',
+        title: streak >= 3 ? 'MULTI-TAKE!' : streak === 2 ? 'DOUBLE TAKE!' : 'CAPTURED!',
+        text: streak >= 2 ? `${captureEvent.text} (${streak}× chain!)` : captureEvent.text,
+        side: actorSide(captureEvent.actorId),
+        at: cap,
+        removedPiece: takenPiece ? { ...takenPiece } : undefined,
+      }, 1800);
+    } else if (moveChanged && room.lastMove && !huffEvent) {
+      playDraftSound('move');
     }
   }, [room, voiceEnabled]);
 
@@ -882,22 +1120,25 @@ export function DraftRoomPage() {
         ) : (
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
-                  <span className="font-bold text-sm text-[#163b30]">
-                    {room.status === 'finished'
-                      ? room.winner
-                        ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
-                        : drawResultLabel(room.drawReason)
-                      : room.mustContinueAt && myTurn
-                        ? 'Multi-jump — continue capturing.'
-                        : myTurn
-                          ? (roomBlockedHint ? 'Capture required — jump with a piece that can take.' : 'Your turn')
-                          : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
-                  </span>
+              <div className="dm-slot">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card sticker px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <span className={`h-3.5 w-3.5 rounded-full border border-[#163b30] ${room.turn === 'dark' ? 'bg-[#1a1410]' : 'bg-[#d9342b]'}`} />
+                    <span className="font-bold text-sm text-[#163b30]">
+                      {room.status === 'finished'
+                        ? room.winner
+                          ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} wins!`
+                          : drawResultLabel(room.drawReason)
+                        : room.mustContinueAt && myTurn
+                          ? 'Multi-jump — continue capturing.'
+                          : myTurn
+                            ? (roomBlockedHint ? 'Capture required — jump with a piece that can take.' : 'Your turn')
+                            : `${room.players.find(p => p.side === room.turn)?.name ?? 'Opponent'}’s turn`}
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
                 </div>
-                <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
+                {moment && <DraftMomentBanner moment={moment} />}
               </div>
               {room.recordingStatus === 'recording' && <p className="text-xs font-semibold text-[#0f8a43]" role="status">This Draughts round is linked to your account.</p>}
               {room.recordingStatus === 'next_round' && account.kind === 'signed-in' && <p className="rounded-lg bg-[#fff8df] px-3 py-2 text-xs text-[#163b30]">This round started before your account was linked. Sign in and link your seat in the next lobby to start earning Draughts milestones.</p>}
@@ -941,19 +1182,32 @@ export function DraftRoomPage() {
                 </button>
               )}
 
-              {room.canHuff && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
-                  <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
-                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Choose one of the highlighted capturers to remove.
-                  </p>
-                  <button type="button" disabled={busy || !selectedHuffTarget} onClick={() => {
-                    if (!selectedHuffTarget) return;
-                    void act({ type: 'huff', target: selectedHuffTarget });
-                  }} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6] disabled:opacity-45">
-                    Remove selected piece
-                  </button>
-                </div>
-              )}
+              {room.canHuff && (() => {
+                const eligible = room.pendingHuff?.squares ?? [];
+                const singleTarget = eligible.length === 1 ? eligible[0] : null;
+                const activeTarget = singleTarget ?? selectedHuffTarget;
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
+                    <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
+                      <ShieldAlert className="w-4 h-4 shrink-0" />
+                      {singleTarget
+                        ? 'Opponent skipped a capture! Tap the marked piece on the board to take it.'
+                        : 'Opponent skipped a capture! Tap a marked piece to pick it, then tap again to take.'}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy || !activeTarget}
+                      onClick={() => {
+                        if (!activeTarget) return;
+                        void act({ type: 'huff', target: activeTarget });
+                      }}
+                      className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6] shadow-sm hover:bg-[#b51f18] disabled:opacity-45 cursor-pointer"
+                    >
+                      {singleTarget ? 'Take piece' : 'Take selected piece'}
+                    </button>
+                  </div>
+                );
+              })()}
 
               <DraftBoardView
                 board={room.board}
@@ -961,19 +1215,24 @@ export function DraftRoomPage() {
                 selected={selected}
                 mustContinueAt={room.mustContinueAt}
                 lastMove={room.lastMove}
+                lastMoveKey={lastMoveSeq}
+                showLastMoveHint={showLastMoveHint}
+                justLandedAt={justLandedAt}
+                moment={moment}
                 huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
                 selectedHuffTarget={selectedHuffTarget}
                 flipped={me?.side === 'light'}
                 squareLayout={room.squareLayout ?? 'legacy'}
                 disabled={!myTurn || busy}
                 onHuffTarget={room.canHuff ? setSelectedHuffTarget : undefined}
+                onHuffCapture={room.canHuff ? coord => void act({ type: 'huff', target: coord }) : undefined}
                 onSelect={coord => {
                   setRoomBlockedHint(false);
+                  if (coord) setShowLastMoveHint(false);
                   setSelected(coord);
                 }}
                 onBlockedSelect={() => setRoomBlockedHint(true)}
                 onMove={m => {
-                  playDraftSound(m.captured ? 'capture' : 'move');
                   void act({ type: 'move', from: m.from, to: m.to });
                 }}
               />
