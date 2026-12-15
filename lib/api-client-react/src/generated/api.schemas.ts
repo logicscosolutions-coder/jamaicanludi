@@ -800,6 +800,7 @@ export interface Player {
   heavenTaunt?: string;
   isCpu?: boolean;
   cpuDifficulty?: CpuDifficulty;
+  online?: boolean;
 }
 
 export interface LegalMove {

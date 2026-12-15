@@ -1063,7 +1063,8 @@ export const LinkRoomAccountResponse = zod.object({
   "killTaunt": zod.string().max(linkRoomAccountResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(linkRoomAccountResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
-  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
+  "online": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -1173,7 +1174,8 @@ export const CreateRoomResponse = zod.object({
   "killTaunt": zod.string().max(createRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(createRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
-  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
+  "online": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -1271,7 +1273,8 @@ export const GetRoomResponse = zod.object({
   "killTaunt": zod.string().max(getRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(getRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
-  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
+  "online": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -1381,7 +1384,8 @@ export const JoinRoomResponse = zod.object({
   "killTaunt": zod.string().max(joinRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(joinRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
-  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
+  "online": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),
@@ -1511,7 +1515,8 @@ export const RoomActionResponse = zod.object({
   "killTaunt": zod.string().max(roomActionResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(roomActionResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
-  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.')
+  "cpuDifficulty": zod.enum(['easy', 'standard', 'hard']).optional().describe('CPU strategy. Omitted difficulty uses the existing standard strategy.'),
+  "online": zod.boolean().optional()
 })),
   "turnIndex": zod.int(),
   "dice": zod.array(zod.int()),

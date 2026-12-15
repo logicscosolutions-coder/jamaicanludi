@@ -1148,6 +1148,7 @@ components:
         heavenTaunt: { type: string, maxLength: 36 }
         isCpu: { type: boolean }
         cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
+        online: { type: boolean }
     LegalMove:
       type: object
       required: [piece, dice, destination]

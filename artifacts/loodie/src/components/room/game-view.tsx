@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Bot, Eye, Loader2, LogOut, UserCheck, WifiOff } from 'lucide-react';
+import { ArrowUpRight, Bot, Eye, Loader2, Lock, LogOut, Unlock, UserCheck, WifiOff } from 'lucide-react';
 import { getGetRoomQueryKey, type ActionInput, type LegalMove, type Room } from '@workspace/api-client-react';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
@@ -287,40 +287,172 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         {error && <div className="mb-3"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
         {playing && (
           <div
-            className="mx-auto mb-2.5 flex max-w-[680px] flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#d2dbce] bg-card/90 px-3 py-2"
-            aria-label="Race to Heaven progress"
+            className="mx-auto mb-2.5 max-w-[680px] rounded-2xl border border-[#d2dbce] bg-card/95 px-3 py-2 shadow-xs"
+            aria-label="Live table status and Race to Heaven progress"
             data-testid="ludi-heaven-strip"
           >
-            {room.players.map((p, idx) => {
-              const homeCount = piecesHome(p.pieces, L);
-              const col = colorOf(p.color);
-              const active = idx === room.turnIndex;
-              return (
-                <div
-                  key={p.id}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors',
-                    active ? 'border-[#e8b952] bg-[#fff8df] text-[#163b30] shadow-xs' : 'border-transparent bg-background/60 text-foreground/80',
-                  )}
-                >
-                  <span className="max-w-[84px] truncate">{p.id === room.meId ? 'You' : p.name}</span>
-                  <span className="flex items-center gap-0.5" aria-label={`${homeCount} of 4 in Heaven`}>
-                    {[0, 1, 2, 3].map(pip => (
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              {room.players.map((p, idx) => {
+                const homeCount = piecesHome(p.pieces, L);
+                const onTrackCount = p.pieces.filter(pos => pos >= 0 && pos < L + 5).length;
+                const baseCount = p.pieces.length - homeCount - onTrackCount;
+                const col = colorOf(p.color);
+                const active = idx === room.turnIndex;
+                const isMe = p.id === room.meId;
+                const isOnlineRoom = room.code !== 'PRACTICE';
+                const isAway = isOnlineRoom && !p.isCpu && p.online === false;
+                const showHomeLock = room.homeEntranceBlock !== false;
+                const placeIdx = room.finishOrder?.indexOf(p.id) ?? -1;
+                const pips: Array<'heaven' | 'track' | 'base'> = [
+                  ...Array<'heaven'>(homeCount).fill('heaven'),
+                  ...Array<'track'>(onTrackCount).fill('track'),
+                  ...Array<'base'>(Math.max(0, baseCount)).fill('base'),
+                ].slice(0, 4);
+
+                const pillContent = (
+                  <>
+                    {/* Live presence / CPU indicator */}
+                    {p.isCpu ? (
+                      <Bot className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+                    ) : isOnlineRoom ? (
                       <span
-                        key={pip}
-                        className="inline-block h-2.5 w-2.5 rounded-full border"
-                        style={{
-                          background: pip < homeCount ? col.fill : 'transparent',
-                          borderColor: col.fill,
-                          opacity: pip < homeCount ? 1 : 0.45,
-                        }}
+                        className={cn(
+                          'inline-block h-2 w-2 shrink-0 rounded-full',
+                          isAway
+                            ? 'border-[1.5px] border-[#b45309] bg-[#fef3c7]'
+                            : 'bg-[#16a34a] shadow-[0_0_0_2px_rgba(22,163,74,0.2)]',
+                        )}
+                        title={isAway ? `${p.name} appears away or disconnected` : `${p.name} is online`}
+                        aria-label={isAway ? 'Away' : 'Online'}
+                        data-testid={`presence-${p.id}`}
                       />
-                    ))}
-                  </span>
-                  <span className="font-mono text-[10px] opacity-75">{homeCount}/4</span>
-                </div>
-              );
-            })}
+                    ) : null}
+
+                    <span className="max-w-[78px] truncate">{isMe ? 'You' : p.name}</span>
+
+                    {isAway && (
+                      <span
+                        className="rounded-full bg-[#fef3c7] px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wide text-[#9a5b00]"
+                        data-testid={`badge-away-${p.id}`}
+                      >
+                        Away
+                      </span>
+                    )}
+
+                    {/* 4 smart pips: solid = Heaven, bullseye = on track, hollow = in base */}
+                    <span
+                      className="flex items-center gap-0.5"
+                      aria-label={`${homeCount} in Heaven, ${onTrackCount} on track, ${baseCount} in base`}
+                      title={`${homeCount} in Heaven · ${onTrackCount} on track · ${baseCount} in base`}
+                    >
+                      {pips.map((state, pipIdx) => (
+                        <span
+                          key={pipIdx}
+                          className="inline-flex h-2.5 w-2.5 items-center justify-center rounded-full border"
+                          style={{
+                            borderColor: col.fill,
+                            background: state === 'heaven' ? col.fill : state === 'track' ? `${col.fill}22` : 'transparent',
+                            opacity: state === 'base' ? 0.38 : 1,
+                          }}
+                        >
+                          {state === 'track' && (
+                            <span
+                              className="inline-block h-1.5 w-1.5 rounded-full"
+                              style={{ background: col.fill }}
+                            />
+                          )}
+                        </span>
+                      ))}
+                    </span>
+
+                    {/* Home entrance lock / unlocked badge when Home Entrance Block is active */}
+                    {showHomeLock && (
+                      p.homeUnlocked ? (
+                        <span
+                          className="inline-flex items-center rounded-full bg-[#e6f7ec] p-0.5 text-[#0f8a43]"
+                          title="Home lane unlocked — cleared for Heaven"
+                          aria-label="Home lane unlocked"
+                          data-testid={`badge-home-unlocked-${p.id}`}
+                        >
+                          <Unlock className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center text-foreground/40"
+                          title="Home lane locked — stack 2 pieces on entrance to unlock"
+                          aria-label="Home lane locked"
+                          data-testid={`badge-home-locked-${p.id}`}
+                        >
+                          <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                        </span>
+                      )
+                    )}
+
+                    {placeIdx >= 0 ? (
+                      <span className="rounded-full bg-[#163b30] px-1.5 py-0.2 font-mono text-[9px] font-black text-[#f6c218]">
+                        {ordinal(placeIdx + 1)}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[10px] opacity-75">{homeCount}/4</span>
+                    )}
+                  </>
+                );
+
+                const pillClass = cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-all',
+                  active
+                    ? 'border-[#e8b952] bg-[#fff8df] text-[#163b30] shadow-xs ring-1 ring-[#e8b952]/40'
+                    : isAway
+                      ? 'border-[#e5c98b]/60 bg-[#fffaf0]/80 text-foreground/70'
+                      : 'border-transparent bg-background/65 text-foreground/85',
+                  !p.isCpu && 'cursor-pointer hover:border-[#156a4b]/50 hover:bg-[#eef9f1]',
+                );
+
+                if (p.isCpu) {
+                  return (
+                    <div key={p.id} className={pillClass} data-testid={`strip-player-${p.id}`}>
+                      {pillContent}
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setProfileTarget({ name: p.name, isSelf: isMe })}
+                    className={pillClass}
+                    title={`View ${isMe ? 'your' : `${p.name}'s`} stats & head-to-head history`}
+                    data-testid={`strip-player-${p.id}`}
+                  >
+                    {pillContent}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[10px] font-medium text-foreground/55">
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-block h-2 w-2 rounded-full border border-foreground/45" aria-hidden="true" /> Base
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-flex h-2 w-2 items-center justify-center rounded-full border border-foreground/70" aria-hidden="true">
+                  <span className="h-1 w-1 rounded-full bg-foreground/70" />
+                </span> On track
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="inline-block h-2 w-2 rounded-full bg-foreground/75" aria-hidden="true" /> Heaven
+              </span>
+              {room.homeEntranceBlock !== false && (
+                <span className="inline-flex items-center gap-1">
+                  <Unlock className="h-2.5 w-2.5 text-[#0f8a43]" aria-hidden="true" /> Home unlocked
+                </span>
+              )}
+              {room.code !== 'PRACTICE' && (
+                <span className="inline-flex items-center gap-1">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#16a34a]" aria-hidden="true" /> Online
+                </span>
+              )}
+            </div>
           </div>
         )}
         <div className="relative max-w-[680px] mx-auto">
