@@ -5,6 +5,8 @@ import { COLORS, createGame, type Game } from "../src/index.ts";
 export function legacyLobby(count: number, guestFor = (i: number) => `seat-${i}`, code = "LEGACY", seated = count): Game {
   if (count < 5 || count > 10) throw new Error("Legacy fixture expects 5–10 seats.");
   const game = createGame(code, "Player 0", 4, guestFor(0), "Jamaica");
+  game.homeEntranceBlock = false;
+  delete game.firstPlaceWins;
   const host = game.players[0];
   game.capacity = count;
   game.players = Array.from({ length: seated }, (_, i) => ({

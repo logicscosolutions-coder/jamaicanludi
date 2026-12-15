@@ -30,6 +30,7 @@ const snapshot = z.object({
   finishOrder: z.array(z.string()).max(4).optional(),
   extraTurn: z.boolean(), openingRolls: z.array(z.number().int().min(1).max(6)).max(10),
   turnSeconds: z.union([z.literal(0), z.literal(60)]),
+  homeEntranceBlock: z.boolean().optional(), firstPlaceWins: z.boolean().optional(),
   pausedRemainingMs: number.max(60_000).nullable(),
   cpuPausedRemainingMs: number.max(60_000).optional(),
   revision: number, turnSerial: number,
@@ -40,7 +41,7 @@ const snapshot = z.object({
     new Set(order).size !== order.length || order.some(id => !ids.has(id)) ||
     (order[0] ?? null) !== s.winnerId ||
     (s.status === 'playing' && (order.length >= s.players.length - 1 || order.includes(s.players[s.turnIndex]?.id))) ||
-    (s.status === 'finished' && order.length !== s.players.length) ||
+     (s.status === 'finished' && order.length !== s.players.length && !(s.firstPlaceWins === true && order.length === 1)) ||
     s.players.some(p => p.pieces.every(v => v === s.trackLength + 5) && !order.includes(p.id)) ||
     order.some((id, i) => !(s.status === 'finished' && i === s.players.length - 1) &&
       !s.players.find(p => p.id === id)?.pieces.every(p => p === s.trackLength + 5))
@@ -99,6 +100,8 @@ export function savePractice(source: Game, store?: Store, now = Date.now()): Gam
     events: game.events, trackLength: game.trackLength, winnerId: game.winnerId,
     finishOrder: game.finishOrder,
     extraTurn: game.extraTurn, openingRolls: game.openingRolls, turnSeconds: game.turnSeconds ?? 0,
+    ...(game.homeEntranceBlock === undefined ? {} : { homeEntranceBlock: game.homeEntranceBlock }),
+    ...(game.firstPlaceWins === undefined ? {} : { firstPlaceWins: game.firstPlaceWins }),
     pausedRemainingMs: game.pausedRemainingMs ?? null, cpuPausedRemainingMs: game.cpuPausedRemainingMs,
     revision: game.revision ?? 0, turnSerial: game.turnSerial ?? 0,
   };

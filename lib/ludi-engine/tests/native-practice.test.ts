@@ -13,12 +13,29 @@ test("native practice saves only allowlisted game data and restores paused for 2
     const raw=encodePractice(game),restored=decodePractice(raw).game;
     assert.equal(raw.includes("members"),false);assert.equal(raw.includes(HUMAN),false);
     assert.equal(restored.paused,true);assert.equal(restored.turnDeadline,null);
+     assert.equal(restored.homeEntranceBlock,true);assert.equal(restored.firstPlaceWins,false);
     assert.deepEqual(restored.players,game.players);assert.deepEqual(restored.dice,game.dice);
     assert.deepEqual(restored.remainingDice,game.remainingDice);assert.equal(restored.players.length,count);
     assert.deepEqual(publicGame(restored,HUMAN).meId,game.players[0]!.id);
     const malicious=JSON.parse(raw);malicious.state.members={leak:"credential"};
     assert.throws(()=>decodePractice(JSON.stringify(malicious)));
   }
+});
+test("first-place-only practice results save and restore a single awarded place",()=>{
+  const game=createGame("PRACTICE","You",2,HUMAN);
+  join(game,"CPU","demo-bot-1");game.players[1]!.isCpu=true;
+  game.firstPlaceWins=true;
+  applyAction(game,HUMAN,{type:"start"});
+  const heaven=game.trackLength+5;
+  game.players[0]!.homeUnlocked=true;game.players[0]!.pieces=[heaven-1,heaven,heaven,heaven];
+  game.dice=[1,6];game.remainingDice=[0,1];game.extraTurn=true;
+  const finished=applyAction(game,HUMAN,{type:"move",piece:0,dice:[0]});
+  assert.equal(finished.status,"finished");assert.deepEqual(finished.finishOrder,[game.players[0]!.id]);
+  const raw=encodePractice(finished),restored=decodePractice(raw).game;
+  assert.equal(restored.firstPlaceWins,true);assert.equal(restored.homeEntranceBlock,true);
+  assert.deepEqual(restored.finishOrder,[game.players[0]!.id]);
+  const invalid=JSON.parse(raw);invalid.state.firstPlaceWins=false;
+  assert.throws(()=>decodePractice(JSON.stringify(invalid)),/Inconsistent practice save/);
 });
 test("legacy practice snapshots above four players are rejected",()=>{
   const game=createGame("PRACTICE","You",2,HUMAN);

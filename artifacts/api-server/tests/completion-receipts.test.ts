@@ -110,6 +110,7 @@ test("HTTP room GETs never replay mutation completion receipts to a seat or spec
     const state = row.state as Game;
     state.turnIndex = seat;
     const heaven = state.trackLength + 5;
+    state.players[seat].homeUnlocked = true;
     state.players[seat].pieces = [heaven - 1, heaven, heaven, heaven];
     state.dice = [1, 2]; state.remainingDice = [0];
     await db.update(roomsTable).set({ state }).where(eq(roomsTable.code, code));

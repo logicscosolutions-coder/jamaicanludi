@@ -709,6 +709,7 @@ export const ActionInputType = {
   game_tick: 'game_tick',
   timer: 'timer',
   home_entrance_block: 'home_entrance_block',
+  first_place_wins: 'first_place_wins',
   taunt: 'taunt',
   taunt_phrase: 'taunt_phrase',
   pause: 'pause',
@@ -762,6 +763,8 @@ export interface ActionInput {
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** When enabled, stop the game after the first player reaches Heaven and leave all other places unassigned. */
+  firstPlaceWins?: boolean;
   /** @maxLength 32 */
   tauntId?: string;
   /** @maxLength 36 */
@@ -950,6 +953,8 @@ export interface Room {
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** Whether the first player to reach Heaven ends the game. False when omitted in older saved rooms. */
+  firstPlaceWins?: boolean;
   /**
      * @minimum 0
      * @nullable

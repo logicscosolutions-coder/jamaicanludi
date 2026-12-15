@@ -6,6 +6,7 @@ import { legacyPlaying } from "./legacy-fixture.ts";
 function table(count: number, seat = 0): Game {
   if (count > 4) { const game = legacyPlaying(count); game.turnIndex = seat; return game; }
   const game = createGame("BIRTH", "Host", count, "seat-0");
+  game.homeEntranceBlock = false;
   for (let i = 1; i < count; i++) join(game, `Player ${i}`, `seat-${i}`);
   applyAction(game, "seat-0", { type: "start" }, 1000);
   game.turnIndex = seat;
@@ -139,10 +140,13 @@ test("existing position-zero pieces, seats, CPU settings and paused clock surviv
 test("optional Home Entrance Block rule requires 2 pieces stacked on entrance before unlocking home lane", () => {
   let game = createGame("BLOCK1", "Host", 2, "seat-0");
   join(game, "Guest", "seat-1");
-  assert.equal(game.homeEntranceBlock, false);
+  assert.equal(game.homeEntranceBlock, true, "new games enable Home Entrance Block by default");
+  assert.equal(game.firstPlaceWins, false, "first-place-only starts off");
 
   // Only host can toggle in lobby
   assert.throws(() => applyAction(game, "seat-1", { type: "home_entrance_block", homeEntranceBlock: true }));
+  game = applyAction(game, "seat-0", { type: "home_entrance_block", homeEntranceBlock: false });
+  assert.equal(game.homeEntranceBlock, false);
   game = applyAction(game, "seat-0", { type: "home_entrance_block", homeEntranceBlock: true });
   assert.equal(game.homeEntranceBlock, true);
   game = applyAction(game, "seat-0", { type: "start" });
@@ -217,6 +221,7 @@ test("private room preset taunts, cooldowns, and personal Kill/Heaven catchphras
   assert.throws(() => applyAction(game, "seat-1", { type: "taunt", tauntId: "not_a_real_taunt" }, 12000));
 
   // Heaven event includes personal heavenTaunt
+  game.players[0].homeUnlocked = true;
   game.players[0].pieces = [55, -1, -1, -1];
   game.turnIndex = 0;
   game.dice = [2, 1];

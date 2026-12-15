@@ -1,4 +1,4 @@
-import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, Shield, UserCheck, X } from 'lucide-react';
+import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, Shield, Trophy, UserCheck, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, PaintButton } from '@/components/paint';
@@ -201,7 +201,18 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
             </label>
             <p>{room.homeEntranceBlock
               ? 'Form a block of at least two pieces on your home entrance square first to unlock your home lane. Exact count still required for Heaven.'
-              : 'Off (standard): any piece can turn straight into its home lane after a lap.'}{!isHost && ' The host sets this.'}</p>
+              : 'Off: any piece can turn straight into its home lane after a lap.'}{room.homeEntranceBlock && ' On by default for new games.'}{!isHost && ' The host sets this.'}</p>
+          </div>
+          <div className="jm-timer-opt" data-testid="panel-first-place-wins">
+            <label className="flex items-center gap-2 font-bold text-[#163b30]">
+              <Trophy size={15} aria-hidden="true" />
+              <input type="checkbox" className="w-4 h-4 accent-[#176a4b]" checked={room.firstPlaceWins === true} disabled={!isHost || busy || room.status !== 'lobby'}
+                onChange={e => void act({ type: 'first_place_wins', firstPlaceWins: e.target.checked })} data-testid="input-first-place-wins" />
+              First place ends the game
+            </label>
+            <p>{room.firstPlaceWins
+              ? 'The first player to bring all four pieces to Heaven wins. No other places are awarded.'
+              : 'Off by default: after 1st place, keep playing for the remaining places.'}{!isHost && ' The host sets this.'}</p>
           </div>
           {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
         </div>

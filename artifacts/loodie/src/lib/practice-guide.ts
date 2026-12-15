@@ -38,6 +38,8 @@ export function guidePosition(base: Game, stage: GuideStage): Game {
   game.pausedBy = null;
   game.pausedRemainingMs = null;
   game.turnSeconds = 0;
+  game.homeEntranceBlock = false;
+  game.firstPlaceWins = false;
   game.turnDeadline = null;
   game.openingRolls = [];
   game.events = [];

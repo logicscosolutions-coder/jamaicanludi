@@ -18,6 +18,8 @@ export interface ActionInput {
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** When enabled, stop the game after the first player reaches Heaven and leave all other places unassigned. */
+  firstPlaceWins?: boolean;
   /** @maxLength 32 */
   tauntId?: string;
   /** @maxLength 36 */

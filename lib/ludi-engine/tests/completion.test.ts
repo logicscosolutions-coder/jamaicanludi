@@ -13,6 +13,7 @@ function table(count = 4) {
 function finish(g: Game, seat: number) {
   g.turnIndex = seat;
   const h = g.trackLength + 5;
+  g.players[seat].homeUnlocked = true;
   g.players[seat].pieces = [h - 1, h, h, h];
   g.dice = [1, 2]; g.remainingDice = [0];
   return applyAction(structuredClone(g), `seat-${seat}`, { type: "move", piece: 0, dice: [0] });
@@ -71,6 +72,7 @@ test("CPU tick receipts belong to the committed transition, not simulations, pol
   before.players[1].isCpu = true;
   before.turnIndex = 1;
   const h = before.trackLength + 5;
+  before.players[1].homeUnlocked = true;
   before.players[1].pieces = [h - 1, h, h, h];
   before.dice = [1, 2]; before.remainingDice = [0]; before.cpuNextActionAt = 1;
   const snapshot = structuredClone(before);
@@ -93,4 +95,17 @@ test("rematches generate fresh transitions without replaying the prior result", 
   const started = applyAction(structuredClone(lobby), "seat-0", { type: "start" });
   const final = finish(started, 1);
   assert.equal(committedCompletions(started, final, "online").length, 2);
+});
+
+test("first-place-only emits first place and completion together on the winning move", () => {
+  const lobby = createGame("FIRSTWIN", "Host", 4, "seat-0");
+  for (let i = 1; i < 4; i++) join(lobby, `Name ${i}`, `seat-${i}`);
+  applyAction(lobby, "seat-0", { type: "first_place_wins", firstPlaceWins: true });
+  const playing = applyAction(lobby, "seat-0", { type: "start" });
+  const final = finish(playing, 2);
+  assert.equal(final.status, "finished");
+  assert.deepEqual(committedCompletions(playing, final, "online"), [
+    { name: "ludi_first_place", player_count: 4, mode: "online", has_cpu: false, outcome: "normal" },
+    { name: "ludi_game_completed", player_count: 4, mode: "online", has_cpu: false, outcome: "normal" },
+  ]);
 });

@@ -106,6 +106,7 @@ function makeRound() {
     before = structuredClone(before);
     before.turnIndex = seat;
     const heaven = before.trackLength + 5;
+    before.players[seat].homeUnlocked = true;
     before.players[seat].pieces = [heaven - 1, heaven, heaven, heaven];
     before.dice = [1, 2];
     before.remainingDice = [0];
@@ -122,6 +123,7 @@ function primeCompletion(room) {
   const human = game.players.find(player => player.id === room.meId);
   const cpus = game.players.filter(player => player.isCpu);
   const heaven = game.trackLength + 5;
+  human.homeUnlocked = true;
   human.pieces.splice(0, 4, heaven - 1, heaven, heaven, heaven);
   cpus.slice(0, -1).forEach(player => player.pieces.splice(0, 4, heaven, heaven, heaven, heaven));
   const firstFinishers = cpus.slice(0, -1).map(player => player.id);

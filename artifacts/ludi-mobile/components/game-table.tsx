@@ -149,6 +149,8 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
       disabled={busy||stale} onPress={()=>void act({type:room.paused?"resume":"pause"})}/>}
     <Card>
       <Copy large>{room.status==="finished"?"Final placings":"Around the table"}</Copy>
+      {room.status==="finished"&&room.firstPlaceWins===true&&room.finishOrder?.length===1&&
+        <Copy muted>The game ended when first place reached Heaven. No other places were awarded.</Copy>}
       {[...room.players].sort((a,b)=>{
         const ai=placed.indexOf(a.id),bi=placed.indexOf(b.id);return(ai<0?100:ai)-(bi<0?100:bi);
       }).map(p=><Row key={p.id}>

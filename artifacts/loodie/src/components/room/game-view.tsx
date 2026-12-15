@@ -317,8 +317,16 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
               );
             })}
           </ul>
-          <p className="mt-2 text-[11px] text-foreground/50">After a lap, follow your own arrow straight up the lane. No partner needed; the final count into Heaven must be exact.</p>
-          <p className="mt-2 text-[11px] text-foreground/65">First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.</p>
+          <p className="mt-2 text-[11px] text-foreground/50">
+            {room.homeEntranceBlock
+              ? 'Home Entrance Block is on: stack two pieces on your entrance square to unlock your home lane. The final count into Heaven must be exact.'
+              : 'After a lap, follow your own arrow straight up the lane. No entrance block required; the final count into Heaven must be exact.'}
+          </p>
+          <p className="mt-2 text-[11px] text-foreground/65">
+            {room.firstPlaceWins
+              ? 'First-place-only is on: the first player to bring all four pieces home wins and the game ends immediately.'
+              : 'First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.'}
+          </p>
         </section>
 
         {mySeat >= 0 && room.status !== 'finished' && room.mode !== 'quick' && (

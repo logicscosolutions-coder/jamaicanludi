@@ -10,9 +10,10 @@ import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { errorText } from "@/lib/device";
 
 const KEY="ludi.native.practice.v1";
-function build(count:number,corner="",seconds:0|60=0,difficulty:"easy"|"standard"|"hard"="standard"):Game {
+function build(count:number,corner="",seconds:0|60=0,difficulty:"easy"|"standard"|"hard"="standard",homeEntranceBlock=true,firstPlaceWins=false):Game {
   const game=createGame("PRACTICE","You",count,HUMAN,corner);
   for(let i=1;i<count;i++){join(game,["Shanice","Andre","Keisha","Devon","Talia"][i-1]!,`demo-bot-${i}`);game.players[i]!.isCpu=true;game.players[i]!.cpuDifficulty=difficulty;}
+  game.homeEntranceBlock=homeEntranceBlock;game.firstPlaceWins=firstPlaceWins;
   applyAction(game,HUMAN,{type:"timer",turnSeconds:seconds});
   applyAction(game,HUMAN,{type:"start"});return game;
 }
@@ -21,6 +22,7 @@ export default function PracticeScreen() {
   const [error,setError]=useState<string|null>(null),[choice,setChoice]=useState<"loading"|"saved"|"invalid"|"none">("loading");
   const [replace,setReplace]=useState<number|null>(null),[corner,setCorner]=useState("");
   const [seconds,setSeconds]=useState<0|60>(0),[difficulty,setDifficulty]=useState<"easy"|"standard"|"hard">("standard");
+  const [homeEntranceBlock,setHomeEntranceBlock]=useState(true),[firstPlaceWins,setFirstPlaceWins]=useState(false);
   const writes=useRef<Promise<void>>(Promise.resolve()),[saved,setSaved]=useState(false);
   const persist=useCallback((next:Game)=>{
     const raw=encodePractice(next);
@@ -34,7 +36,8 @@ export default function PracticeScreen() {
     AsyncStorage.getItem(KEY).then(raw=>{
       if(!live)return;
       if(raw===null){setChoice("none");return;}
-      const result=decodePractice(raw);ref.current=result.game;setGame(result.game);setCorner(result.game.players[0]?.cornerName??"");setChoice("saved");setSaved(true);
+       const result=decodePractice(raw);ref.current=result.game;setGame(result.game);setCorner(result.game.players[0]?.cornerName??"");
+       setHomeEntranceBlock(result.game.homeEntranceBlock??false);setFirstPlaceWins(result.game.firstPlaceWins??false);setChoice("saved");setSaved(true);
      }).catch(()=>{if(live){setChoice("invalid");setError("This saved practice is unreadable or uses more than four players. It was not deleted. Only a confirmed new table will replace it.");}});
     return()=>{live=false;};
   },[]);
@@ -61,7 +64,7 @@ export default function PracticeScreen() {
     return()=>clearInterval(timer);
   },[game,choice,act]);
   const start=async(count:number)=>{
-    const next=build(count,corner,seconds,difficulty);
+    const next=build(count,corner,seconds,difficulty,homeEntranceBlock,firstPlaceWins);
     try{await persist(next);ref.current=next;setGame(next);setChoice("none");setReplace(null);setError(null);}
     catch{/* Existing snapshot and current table are preserved. */}
   };
@@ -84,6 +87,9 @@ export default function PracticeScreen() {
       <Field label="Your corner name · optional" value={corner} onChangeText={setCorner} maxLength={24}/>
       <Copy muted>Computer difficulty</Copy>
       <Row>{(["easy","standard","hard"] as const).map(level=><Button key={level} title={level} secondary={difficulty!==level} onPress={()=>setDifficulty(level)}/>)}</Row>
+       <Row><Button title={`Home Entrance Block · ${homeEntranceBlock?"On":"Off"}`} secondary={!homeEntranceBlock} onPress={()=>setHomeEntranceBlock(value=>!value)}/>
+         <Button title={`First place only · ${firstPlaceWins?"On":"Off"}`} secondary={!firstPlaceWins} onPress={()=>setFirstPlaceWins(value=>!value)}/></Row>
+       <Copy muted>Home Entrance Block is on for new games. First-place-only ends the game at the first Heaven finish; it is off by default.</Copy>
       <Row><Button title="Untimed" secondary={seconds!==0} onPress={()=>setSeconds(0)}/>
         <Button title="60-second turns" secondary={seconds!==60} onPress={()=>setSeconds(60)}/></Row>
       <Button title="Start new practice" onPress={()=>void start(replace)}/>
@@ -92,6 +98,6 @@ export default function PracticeScreen() {
       <Copy muted>{saved?"A paused return point is saved on this device.":"Saving practice…"}</Copy>
       <Button title="Save & return" icon="save-outline" onPress={()=>void saveReturn()}/>
        <Button secondary title="Reset practice table" onPress={()=>setReplace(Math.min(game.players.length,MAX_PLAYERS))}/></>}
-    <Card><Copy large>The table rules</Copy><Copy>Everyone begins in base. Roll your own six to born a piece one block up. Kill a single opponent; two together make a block. After a full lap, follow your own arrow straight toward Heaven. Land there with an exact count. First place celebrates while the others keep playing.</Copy></Card>
+     <Card><Copy large>The table rules</Copy><Copy>Everyone begins in base. Roll your own six to born a piece one block up. Kill a single opponent; two together make a block. Home Entrance Block is on by default: stack two pieces on your entrance to unlock the home lane. Follow your own arrow toward Heaven and land with an exact count. First-place-only is optional and off by default; otherwise, the others keep playing.</Copy></Card>
   </Page>;
 }

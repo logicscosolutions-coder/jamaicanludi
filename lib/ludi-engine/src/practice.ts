@@ -15,13 +15,13 @@ const snapshot=z.object({
     tauntId:z.string().optional(),actorId:z.string().optional(),targetId:z.string().optional(),piece:z.number().int().min(0).max(3).optional()}).strict()).max(40),
   trackLength:z.number().int(),winnerId:z.string().nullable(),finishOrder:z.array(z.string()).max(4).optional(),
   extraTurn:z.boolean(),openingRolls:z.array(z.number().int().min(1).max(6)).max(4),turnSeconds:z.union([z.literal(0),z.literal(60)]),
-  homeEntranceBlock:z.boolean().optional(),
+  homeEntranceBlock:z.boolean().optional(),firstPlaceWins:z.boolean().optional(),
   pausedRemainingMs:number.max(60_000).nullable(),cpuPausedRemainingMs:number.max(60_000).optional(),revision:number,turnSerial:number,
 }).strict().superRefine((s,ctx)=>{
   const ids=new Set(s.players.map(p=>p.id)),order=s.finishOrder;
   const badOrder=order!==undefined&&(new Set(order).size!==order.length||order.some(id=>!ids.has(id))||
     (order[0]??null)!==s.winnerId||(s.status==="playing"&&(order.length>=s.players.length-1||order.includes(s.players[s.turnIndex]?.id??"")))||
-    (s.status==="finished"&&order.length!==s.players.length)||
+     (s.status==="finished"&&order.length!==s.players.length&&!(s.firstPlaceWins===true&&order.length===1))||
     s.players.some(p=>p.pieces.every(v=>v===s.trackLength+5)&&!order.includes(p.id))||
     order.some((id,i)=>!(s.status==="finished"&&i===s.players.length-1)&&!s.players.find(p=>p.id===id)?.pieces.every(p=>p===s.trackLength+5)));
   if(s.players.length!==s.capacity||s.trackLength!==Math.max(4,s.capacity)*13||s.hostId!==s.players[0]?.id||
@@ -48,7 +48,8 @@ export function encodePractice(source:Game,now=Date.now()):string {
   const state={code:g.code,capacity:g.capacity,status:g.status,hostId:g.hostId,players:g.players,turnIndex:g.turnIndex,
     dice:g.dice,remainingDice:g.remainingDice,events:g.events,trackLength:g.trackLength,winnerId:g.winnerId,finishOrder:g.finishOrder,
     extraTurn:g.extraTurn,openingRolls:g.openingRolls,turnSeconds:g.turnSeconds??0,
-    ...(g.homeEntranceBlock ? { homeEntranceBlock: true } : {}),
+     ...(g.homeEntranceBlock === undefined ? {} : { homeEntranceBlock: g.homeEntranceBlock }),
+     ...(g.firstPlaceWins === undefined ? {} : { firstPlaceWins: g.firstPlaceWins }),
     pausedRemainingMs:g.pausedRemainingMs??null,
     cpuPausedRemainingMs:g.cpuPausedRemainingMs,revision:g.revision??0,turnSerial:g.turnSerial??0};
   return JSON.stringify(envelope.parse({version:1,savedAt:now,state}));

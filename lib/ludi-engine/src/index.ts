@@ -31,7 +31,7 @@ export type Game = Omit<PublicRoom, "legalMoves" | "meId" | "serverNow" | "forfe
   tauntCooldowns?: Record<string, number>;
 };
 type CpuDifficulty = NonNullable<PublicRoom["players"][number]["cpuDifficulty"]>;
-type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; homeEntranceBlock?: boolean; tauntId?: string; killTaunt?: string; heavenTaunt?: string; cpuDifficulty?: CpuDifficulty };
+type GameAction = { type: string; piece?: number; dice?: number[]; cornerName?: string; color?: string; playerId?: string; turnSeconds?: number; homeEntranceBlock?: boolean; firstPlaceWins?: boolean; tauntId?: string; killTaunt?: string; heavenTaunt?: string; cpuDifficulty?: CpuDifficulty };
 export const CPU_TURN_DELAY = 1100;
 // Keep the shared-track coordinate frame (including legacy position 0) intact.
 // New pieces are born one square along it; the home entrance stays at L - 1.
@@ -57,7 +57,7 @@ export function createGame(code: string, name: string, capacity: number, guest: 
     players: [{ id, name, cornerName: cornerName.trim(), color: firstAvailableColor(capacity, [], preferredColor), pieces: [-1, -1, -1, -1], homeUnlocked: false }],
     turnIndex: 0, dice: [], remainingDice: [], events: [], trackLength: 52,
     winnerId: null, finishOrder: [], extraTurn: false, openingRolls: [], members: { [id]: guest }, departed: [],
-    turnSeconds: 0, homeEntranceBlock: false, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
+    turnSeconds: 0, homeEntranceBlock: true, firstPlaceWins: false, turnDeadline: null, paused: false, pausedBy: null, pausedRemainingMs: null, revision: 0,
   };
   event(game, `${name} created the room.`);
   return game;
@@ -168,7 +168,7 @@ export function publicGame(game: Game, guest: string, now = Date.now()): PublicR
   const { members: _members, departed: _departed, cpuNextActionAt: _cpuClock,
     cpuPausedRemainingMs: _cpuPausedClock, turnSerial: _serial, tauntCooldowns: _taunts, ...state } = game;
   const me = playerFor(game, guest);
-  return { ...state, turnSeconds: game.turnSeconds ?? 0, homeEntranceBlock: game.homeEntranceBlock ?? false, paused: game.paused ?? false,
+  return { ...state, turnSeconds: game.turnSeconds ?? 0, homeEntranceBlock: game.homeEntranceBlock ?? false, firstPlaceWins: game.firstPlaceWins ?? false, paused: game.paused ?? false,
     turnDeadline: game.turnDeadline ?? null, pausedBy: game.pausedBy ?? null,
     pausedRemainingMs: game.pausedRemainingMs ?? null, serverNow: now, revision: game.revision ?? 0,
     forfeitedIds: game.departed.filter(id => !game.finishOrder?.includes(id)),
@@ -348,14 +348,22 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     if (move.destination !== result.trackLength + 5) event(result, `${me.name} moved piece ${move.piece + 1}.`);
     if (player.pieces.every(pos => pos === result.trackLength + 5)) {
       const order = result.finishOrder ??= [];
-      order.push(me.id);
-      const place = order.length;
-      result.winnerId ??= me.id;
       result.remainingDice = [];
       result.extraTurn = false;
-      event(result, `${me.name} brought all four pieces to Heaven and finished in ${ordinal(place)} place!`,
-        place === 1 ? { kind: "win", actorId: me.id } : {});
-      if (!settlePlacings(result)) nextTurn(result);
+      if (result.firstPlaceWins && order.length === 0) {
+        order.push(me.id);
+        result.winnerId = me.id;
+        result.status = "finished";
+        event(result, `${me.name} brought all four pieces to Heaven and won the game! No other places are awarded.`,
+          { kind: "win", actorId: me.id });
+      } else {
+        order.push(me.id);
+        const place = order.length;
+        result.winnerId ??= me.id;
+        event(result, `${me.name} brought all four pieces to Heaven and finished in ${ordinal(place)} place!`,
+          place === 1 ? { kind: "win", actorId: me.id } : {});
+        if (!settlePlacings(result)) nextTurn(result);
+      }
     } else if (!result.remainingDice.length || !legalMoves(result).length) {
       nextTurn(result);
     }
@@ -475,6 +483,16 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
     event(game, action.homeEntranceBlock
       ? "The host enabled the Home Entrance Block rule."
       : "The host set standard home entry (no entrance block required).");
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "first_place_wins") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can change house rules.", 403);
+    if (game.status !== "lobby") throw new GameError("Choose house rules before starting.");
+    if (typeof action.firstPlaceWins !== "boolean") throw new GameError("Choose whether first place ends the game.");
+    game.firstPlaceWins = action.firstPlaceWins;
+    event(game, action.firstPlaceWins
+      ? "The host enabled first-place-only play."
+      : "The host chose to play for all available places.");
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (action.type === "taunt_phrase") {

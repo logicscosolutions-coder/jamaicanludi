@@ -51,6 +51,7 @@ async function nearFinish(code: string, index: number) {
   const [row] = await db.select().from(roomsTable).where(eq(roomsTable.code, code));
   const g = row.state as Game;
   g.turnIndex = index;
+  g.players[index].homeUnlocked = true;
   g.players[index].pieces = [g.trackLength + 5, g.trackLength + 5, g.trackLength + 5, g.trackLength + 4];
   g.dice = [1, 2]; g.remainingDice = [0]; g.extraTurn = false;
   await db.update(roomsTable).set({ state: g }).where(eq(roomsTable.code, code));
@@ -139,6 +140,30 @@ test("verified records, private attribution and replay-safe round identities", {
     assert.equal((await myRecord(owners[0])).summary.matchesPlayed, 1);
     const links = await db.select().from(seatAccountsTable).where(eq(seatAccountsTable.roomCode, f.code));
     assert.equal(links.some(l => l.userId === owners[0]), false, "rematch removes departed-seat bindings, not old results");
+  });
+
+  await t.test("first-place-only records one winner and leaves every other place unassigned", async () => {
+    const owners = ["A", "B", "C", "D"].map(account);
+    const f = await fixture(["Only One A", "Only One B", "Only One C", "Only One D"], owners);
+    await mutateRoom(f.code, f.guests[0], owners[0], g =>
+      applyAction(g, f.guests[0], { type: "first_place_wins", firstPlaceWins: true }));
+    const opening = await start(f);
+    await nearFinish(f.code, 0);
+    const final = await mutateRoom(f.code, f.guests[0], owners[0], g =>
+      applyAction(g, f.guests[0], { type: "move", piece: 3, dice: [0] }));
+    assert.equal(final.game.status, "finished");
+    assert.deepEqual(final.game.finishOrder, [final.game.players[0]!.id]);
+    assert.equal(final.roundId, opening.roundId);
+    const winner = await myRecord(owners[0]);
+    assert.equal(winner.recentResults[0]!.place, 1);
+    assert.equal(winner.recentResults[0]!.finishKind, "home");
+    assert.equal(winner.recentResults[0]!.tableFinished, true);
+    for (const owner of owners.slice(1)) {
+      const result = (await myRecord(owner)).recentResults[0]!;
+      assert.equal(result.place, null);
+      assert.equal(result.finishKind, "unfinished");
+      assert.equal(result.tableFinished, true);
+    }
   });
 
   await t.test("forfeit wins, forfeits and CPU games are labelled without normal-win badges", async () => {

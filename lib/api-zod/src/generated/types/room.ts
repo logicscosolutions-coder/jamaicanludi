@@ -51,6 +51,8 @@ export interface Room {
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** Whether the first player to reach Heaven ends the game. False when omitted in older saved rooms. */
+  firstPlaceWins?: boolean;
   /**
      * @minimum 0
      * @nullable

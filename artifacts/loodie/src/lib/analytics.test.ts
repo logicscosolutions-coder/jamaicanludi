@@ -10,6 +10,7 @@ function transition() {
   applyAction(before, 'host', { type: 'start' });
   before.turnIndex = 0;
   const h = before.trackLength + 5;
+  before.players[0].homeUnlocked = true;
   before.players[0].pieces = [h - 1, h, h, h];
   before.dice = [1, 2]; before.remainingDice = [0];
   const after = applyAction(structuredClone(before), 'host', { type: 'move', piece: 0, dice: [0] });

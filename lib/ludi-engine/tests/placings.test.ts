@@ -13,6 +13,7 @@ function table(count = 4) {
 }
 function ready(game: Game, seat: number) {
   game.turnIndex = seat;
+  game.players[seat]!.homeUnlocked = true;
   const H = game.trackLength + 5;
   game.players[seat].pieces = [H - 1, H, H, H];
   game.dice = [1, 6]; game.remainingDice = [0, 1]; game.extraTurn = true;
@@ -46,6 +47,31 @@ test("2–10 players keep first place and play through the other places, without
     assert.equal(game.turnDeadline, null);
     assert.equal(game.cpuNextActionAt, undefined);
   }
+});
+
+test("first-place-only ends at the first Heaven finish and keeps later places unassigned", () => {
+  let game = createGame("FIRST1", "Player 0", 4, "seat-0");
+  for (let i = 1; i < 4; i++) join(game, `Player ${i}`, `seat-${i}`);
+  assert.equal(game.firstPlaceWins, false, "the optional rule starts off");
+  assert.throws(() => applyAction(game, "seat-1", { type: "first_place_wins", firstPlaceWins: true }), /Only the host/);
+  game = applyAction(game, "seat-0", { type: "first_place_wins", firstPlaceWins: true });
+  game = applyAction(game, "seat-0", { type: "start" }, 1000);
+  assert.throws(() => applyAction(game, "seat-0", { type: "first_place_wins", firstPlaceWins: false }), /before starting/);
+  game = finish(game, 2);
+  const winner = game.players[2]!.id;
+  assert.equal(game.status, "finished");
+  assert.equal(game.winnerId, winner);
+  assert.deepEqual(game.finishOrder, [winner]);
+  assert.equal(game.remainingDice.length, 0);
+  assert.equal(game.extraTurn, false);
+  assert.ok(game.players.filter(p => p.id !== winner).every(p => !p.pieces.every(v => v === game.trackLength + 5)));
+  assert.equal(publicGame(game, "seat-0").firstPlaceWins, true);
+  assert.match(game.events.at(-1)!.text, /No other places are awarded/);
+
+  game = JSON.parse(JSON.stringify(game)) as Game;
+  game = applyAction(game, "seat-0", { type: "rematch" });
+  assert.equal(game.firstPlaceWins, true, "the house rule carries into a rematch");
+  assert.deepEqual(game.finishOrder, []);
 });
 
 test("four-player order survives serialization, skipped turns, host departure and a forfeit", () => {

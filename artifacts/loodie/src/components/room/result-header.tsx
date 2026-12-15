@@ -20,7 +20,8 @@ export function TrophyMark({ fill = '#f2bd54', className }: { fill?: string; cla
 export function ResultHeader({ room }: { room: Room }) {
   const { first } = resultModel(room);
   const mode = !first ? 'closed' : first.kind === 'home' ? 'home' : 'forfeit';
-  const kicker = mode === 'home' ? '1st place - all four home' : mode === 'forfeit' ? '1st place - won by forfeit' : 'Table closed';
+  const firstOnlyEnd = room.status === 'finished' && room.firstPlaceWins === true && room.finishOrder?.length === 1 && mode === 'home';
+  const kicker = firstOnlyEnd ? 'First place only' : mode === 'home' ? '1st place - all four home' : mode === 'forfeit' ? '1st place - won by forfeit' : 'Table closed';
   const title = !first ? 'Game over' : first.isMe ? 'You take 1st!' : `${first.name} takes 1st!`;
   return (
     <div className="rh" data-mode={mode} data-testid="panel-result-header">
@@ -33,7 +34,8 @@ export function ResultHeader({ room }: { room: Room }) {
           <p className="rh-sub">
             {first ? <>
               <span className="rs-dot" style={{ background: first.fill }} />
-              {mode === 'home' ? 'Raced every piece into Heaven.' : 'Last one standing after the others left.'}
+              {firstOnlyEnd ? 'The game ended here. No other places were awarded.'
+                : mode === 'home' ? 'Raced every piece into Heaven.' : 'Last one standing after the others left.'}
             </> : 'No first place was recorded for this table.'}
           </p>
         </div>

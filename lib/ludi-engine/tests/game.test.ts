@@ -102,8 +102,9 @@ test("captures send single opponents to base and blocks stop opponents", () => {
   assert.ok(!legalMoves(game).some(m => m.destination >= 13));
 });
 
-test("a lone piece enters home directly, even with an old locked flag, and finishes exactly", () => {
+test("a lone piece enters home directly when Home Entrance Block is off, even with an old locked flag, and finishes exactly", () => {
   let game = playing();
+  game.homeEntranceBlock = false;
   game.players[0].pieces = [51, -1, -1, -1];
   game.dice = [1, 2]; game.remainingDice = [0, 1];
   assert.ok(legalMoves(game).some(m => m.piece === 0 && m.destination === 52));
@@ -388,9 +389,10 @@ test("hard considers captures, forming and preserving blocks, home unlock, and h
   game.players[0].pieces = [10, 10, 30, -1];
   assert.equal(chooseCpuMove(game)?.piece, 2); // Keep the existing block.
 
+  game.homeEntranceBlock = false;
   game.players[0].pieces = [50, 51, 30, -1];
   game.dice = [1, 2];
-  assert.equal(chooseCpuMove(game)?.piece, 1); // Enter home directly; no entrance block is needed.
+  assert.equal(chooseCpuMove(game)?.piece, 1); // Enter home directly when Home Entrance Block is off.
   game.players[0].pieces = [51, 30, -1, -1];
   game.players[0].homeUnlocked = true;
   assert.equal(chooseCpuMove(game)?.destination, 52);
@@ -413,6 +415,7 @@ test("hard avoids an exposed landing when a safe legal advance is available", ()
 for (const cpuDifficulty of ["easy", "standard", "hard"] as const) {
   test(`${cpuDifficulty} obeys blocks, exact home rolls, CPU deadlines, and privacy after reload`, () => {
     let game = cpuTable();
+    game = applyAction(game, "host", { type: "home_entrance_block", homeEntranceBlock: false });
     game = applyAction(game, "host", { type: "set_cpu_difficulty", playerId: game.players[1].id, cpuDifficulty });
     game = applyAction(game, "host", { type: "start" }, 0);
     game.turnIndex = 1;

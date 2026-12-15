@@ -35,8 +35,36 @@ function LessonChooser({ onChoose }: { onChoose: (stage: GuideStage) => void }) 
   );
 }
 
-function buildGame(players: number, corner: string): { before: Game; game: Game } {
+function PracticeRules({ homeEntranceBlock, setHomeEntranceBlock, firstPlaceWins, setFirstPlaceWins }: {
+  homeEntranceBlock: boolean;
+  setHomeEntranceBlock: (value: boolean) => void;
+  firstPlaceWins: boolean;
+  setFirstPlaceWins: (value: boolean) => void;
+}) {
+  return (
+    <details className="mt-3 rounded-xl border border-foreground/15 p-3" data-testid="panel-next-practice-rules">
+      <summary className="cursor-pointer font-bold text-sm">Rules for your next practice table</summary>
+      <p className="mt-2 text-xs text-foreground/65">These settings apply when you start or reset a table. They do not change the game already in progress.</p>
+      <div className="mt-3 grid gap-3">
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 accent-[#176a4b]" checked={homeEntranceBlock}
+            onChange={event => setHomeEntranceBlock(event.target.checked)} data-testid="input-practice-home-entrance-block" />
+          <span><strong>Home Entrance Block</strong><span className="block text-xs text-foreground/65">On by default. Stack two pieces on your entrance square before entering the home lane.</span></span>
+        </label>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 accent-[#176a4b]" checked={firstPlaceWins}
+            onChange={event => setFirstPlaceWins(event.target.checked)} data-testid="input-practice-first-place-wins" />
+          <span><strong>First place ends the game</strong><span className="block text-xs text-foreground/65">Off by default. Stop after the first player reaches Heaven; no other places are awarded.</span></span>
+        </label>
+      </div>
+    </details>
+  );
+}
+
+function buildGame(players: number, corner: string, homeEntranceBlock = true, firstPlaceWins = false): { before: Game; game: Game } {
   const game = createGame('PRACTICE', 'You', players, HUMAN, corner);
+  game.homeEntranceBlock = homeEntranceBlock;
+  game.firstPlaceWins = firstPlaceWins;
   for (let i = 0; i < players - 1; i++) join(game, BOT_NAMES[i], `demo-bot-${i + 1}`, BOT_CORNERS[i]);
   game.players.forEach((p, i) => { if (i > 0) p.isCpu = true; });
   const before = structuredClone(game);
@@ -66,7 +94,9 @@ export default function DemoPage() {
     return { saved, auto: saved.kind === 'saved' && new URLSearchParams(window.location.search).get('continue') === '1' };
   });
   const [size, setSize] = useState<number>(boot.auto && boot.saved.kind === 'saved' ? boot.saved.game.players.length : 4);
-  const [initial] = useState(() => buildGame(4, ''));
+  const [homeEntranceBlock, setHomeEntranceBlock] = useState(boot.saved.kind === 'saved' ? boot.saved.game.homeEntranceBlock ?? false : true);
+  const [firstPlaceWins, setFirstPlaceWins] = useState(boot.saved.kind === 'saved' ? boot.saved.game.firstPlaceWins ?? false : false);
+  const [initial] = useState(() => buildGame(4, '', true, false));
   const [game, setGame] = useState<Game>(() => boot.auto && boot.saved.kind === 'saved' ? boot.saved.game : initial.game);
   const [choice, setChoice] = useState(!boot.auto && boot.saved.kind !== 'none');
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -227,7 +257,7 @@ export default function DemoPage() {
     if (busyRef.current || conflictRef.current) return;
     if (!visualPreview && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
-    const { before, game: next } = buildGame(players, corner);
+    const { before, game: next } = buildGame(players, corner, homeEntranceBlock, firstPlaceWins);
     busyRef.current = true; setBusy(true);
     const paused = await persist(next);
     busyRef.current = false; setBusy(false);
@@ -250,6 +280,8 @@ export default function DemoPage() {
     gameRef.current = result.game; guideRef.current = null;
     session.adopt(result.raw); conflictRef.current = false; setConflict(false);
     setSaved(true); setSaveError(null);
+    setHomeEntranceBlock(result.game.homeEntranceBlock ?? false);
+    setFirstPlaceWins(result.game.firstPlaceWins ?? false);
     setGame(result.game); setSize(result.game.players.length); setGuide(null); setChoice(false); setError(null);
   };
   const saveReturn = async () => {
@@ -278,7 +310,7 @@ export default function DemoPage() {
       busyRef.current = false; setBusy(false);
       if (!paused || conflictRef.current) return;
     }
-    const next = guidePosition(buildGame(4, '').game, stage);
+    const next = guidePosition(buildGame(4, '', false, false).game, stage);
     gameRef.current = next;
     guideRef.current = stage;
     setSize(4);
@@ -349,6 +381,8 @@ export default function DemoPage() {
               setSaveError('Playing without reliable storage. Keep this page open; moves may not be saved.');
             }}>Play without saving</button>}
           </div>
+          <PracticeRules homeEntranceBlock={homeEntranceBlock} setHomeEntranceBlock={setHomeEntranceBlock}
+            firstPlaceWins={firstPlaceWins} setFirstPlaceWins={setFirstPlaceWins} />
         </section> : <>
         {visualPreview ? <div className="jm-demo-banner" data-testid="banner-visual-preview">
           <p><strong>Visual preview only.</strong> Your saved practice is untouched. Nothing here is saved, counted as a win or reported as a completed game.</p>
@@ -360,6 +394,8 @@ export default function DemoPage() {
           {!guide && <>
             <button type="button" className="jm-ghost" onClick={() => startGuide()} data-testid="button-start-guide">New to Ludi? Learn to play</button>
             <LessonChooser onChoose={startGuide} />
+            <PracticeRules homeEntranceBlock={homeEntranceBlock} setHomeEntranceBlock={setHomeEntranceBlock}
+              firstPlaceWins={firstPlaceWins} setFirstPlaceWins={setFirstPlaceWins} />
           </>}
           <div className="jm-seg" role="group" aria-label="Practice board size">
             {SIZES.map((n) => (
