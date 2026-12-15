@@ -23,3 +23,4 @@
 - [Computer balance experiments](balance-experiment-scope.md) — descriptive results do not authorize Standard tuning or predictable production dice.
 - [Invitation analytics privacy](invitation-analytics-privacy.md) — count aggregate outcomes without identifying friends or sending game contents; analytics cannot gate user actions.
 - [Player symbol scope](player-symbol-scope.md) — optional local identifiers follow canonical colours, not seats; never change ownership or board geometry.
+- [Champion / Grand Master terminology](champion-terminology.md) — use Champion or Grand Master instead of "AI" in player-facing Draughts labels.

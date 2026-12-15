@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'wouter';
-import { ArrowLeft, Bot, Check, Copy, Crown, Flame, RefreshCw, Repeat2, Share2, ShieldAlert, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowLeft, Bot, Check, Copy, Crown, Flame, RefreshCw, Repeat2, Share2, ShieldAlert, Sparkles, Trophy, Users, Volume2, VolumeX } from 'lucide-react';
 import {
   applyDraftAction,
   chooseDraftCpuMove,
@@ -20,11 +20,31 @@ import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
 import { DraftBoardPreview, DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
 import { DraftMomentBanner, type DraftMoment } from '@/components/draft/draft-moments';
+import { DraftBanterBubble, DraftCapturedTray, DraftSeriesPill } from '@/components/draft/draft-table-trays';
+import { DraftVictoryCard } from '@/components/draft/draft-victory-card';
+import { PlayerHistoryModal } from '@/components/player-history-panel';
+import { readDraftSoundEnabled, writeDraftSoundEnabled } from '@/lib/draft-audio';
+import { cpuPersonaName, pickCpuBanter, readDraftSeries, recordDraftSeriesResult, type BanterTrigger, type DraftSeriesScore } from '@/lib/draft-banter';
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 import { createDraftRoom, getDraftRoom, joinDraftRoom, linkDraftAccount, sendDraftAction, type DraftRoomData } from '@/lib/draft-api';
 
 const NAME_KEY = 'loodie:name';
+
+function countKings(board: PublicDraftRoom['board']): { dark: number; light: number } {
+  let dark = 0;
+  let light = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (p?.king) {
+        if (p.side === 'dark') dark++;
+        else light++;
+      }
+    }
+  }
+  return { dark, light };
+}
 
 function drawResultLabel(reason?: PublicDraftRoom['drawReason']): string {
   switch (reason) {
@@ -307,10 +327,18 @@ export function DraftSoloPage() {
   const [showLastMoveHint, setShowLastMoveHint] = useState(false);
   const [lastMoveSeq, setLastMoveSeq] = useState(0);
   const [moment, setMoment] = useState<DraftMoment | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(() => readDraftSoundEnabled());
+  const [series, setSeries] = useState<DraftSeriesScore>(() => readDraftSeries(`solo:${initDiff}`));
+  const [banter, setBanter] = useState<{ speaker: string; text: string } | null>(null);
   const [lastCpuMove, setLastCpuMove] = useState<{ move: DraftMove; piece: { side: 'dark' | 'light'; king: boolean } } | null>(null);
   const [blockedHint, setBlockedHint] = useState(false);
   const chainCountRef = useRef(0);
   const momentTimerRef = useRef<number | null>(null);
+  const banterTimerRef = useRef<number | null>(null);
+  const banterSeedRef = useRef(0);
+  const recordedFinishRef = useRef(false);
+
+  const personaName = cpuPersonaName(difficulty);
 
   function triggerMoment(next: DraftMoment, durationMs: number) {
     if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
@@ -321,16 +349,47 @@ export function DraftSoloPage() {
     }, durationMs);
   }
 
+  function triggerBanter(trigger: BanterTrigger) {
+    if (banterTimerRef.current !== null) window.clearTimeout(banterTimerRef.current);
+    banterSeedRef.current += 1;
+    setBanter(pickCpuBanter(difficulty, trigger, banterSeedRef.current));
+    banterTimerRef.current = window.setTimeout(() => {
+      setBanter(null);
+      banterTimerRef.current = null;
+    }, 4200);
+  }
+
+  function toggleSound() {
+    setSoundEnabled(prev => {
+      const next = !prev;
+      writeDraftSoundEnabled(next);
+      return next;
+    });
+  }
+
   useEffect(() => {
     return () => {
       if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
+      if (banterTimerRef.current !== null) window.clearTimeout(banterTimerRef.current);
     };
   }, []);
 
   const room = useMemo(() => publicDraftRoom(game, 'solo-human'), [game]);
   const counts = useMemo(() => countPieces(room.board), [room.board]);
+  const kings = useMemo(() => countKings(room.board), [room.board]);
   const myTurn = room.status === 'playing' && room.turn === 'dark';
   const hasCapture = myTurn && room.legalMoves.some(m => Boolean(m.captured));
+
+  useEffect(() => {
+    if (room.status !== 'finished') {
+      recordedFinishRef.current = false;
+      return;
+    }
+    if (recordedFinishRef.current) return;
+    recordedFinishRef.current = true;
+    const outcome = room.winner === 'dark' ? 'left' : room.winner === 'light' ? 'right' : 'draw';
+    setSeries(recordDraftSeriesResult(`solo:${difficulty}`, outcome));
+  }, [room.status, room.winner, difficulty]);
 
   // Auto-select ONLY during an active mid-turn multi-jump (never tell the player which piece to pick on a normal turn)
   useEffect(() => {
@@ -375,12 +434,13 @@ export function DraftSoloPage() {
             const cpu = next.players.find(p => p.side === 'light')!;
             return applyDraftAction(next, cpu.id, { type: 'huff', target: missedCaptureTarget });
           });
-          playDraftSound('huff');
+          playDraftSound('huff', soundEnabled);
+          triggerBanter('cpu_huff');
           triggerMoment({
             id: `solo-huff-${Date.now()}`,
             kind: 'huff',
             title: 'MISSED CAPTURE!',
-            text: 'Computer took your piece for skipping a capture.',
+            text: `${personaName} took your piece for skipping a capture.`,
             side: 'light',
             at: missedCaptureTarget,
             removedPiece: takenPiece ? { ...takenPiece } : undefined,
@@ -425,38 +485,41 @@ export function DraftSoloPage() {
           if (!updated.mustContinueAt) chainCountRef.current = 0;
 
           if (won) {
-            playDraftSound('win');
+            playDraftSound('win', soundEnabled);
+            triggerBanter(updated.winner === 'dark' ? 'player_win' : 'cpu_win');
             triggerMoment({
               id: `solo-win-${Date.now()}`,
               kind: 'win',
-              title: updated.winner === 'dark' ? 'VICTORY!' : 'COMPUTER WINS!',
-              text: updated.winner === 'dark' ? 'You won Jamaican Draughts!' : 'Computer took the table.',
+              title: updated.winner === 'dark' ? 'VICTORY!' : `${personaName.toUpperCase()} WINS!`,
+              text: updated.winner === 'dark' ? 'You won Jamaican Draughts!' : `${personaName} took the table.`,
               side: updated.winner!,
               at: move.to,
             }, 3000);
           } else if (promoted) {
-            playDraftSound('king');
+            playDraftSound('king', soundEnabled);
+            triggerBanter('cpu_king');
             triggerMoment({
               id: `solo-king-${Date.now()}`,
               kind: 'king',
               title: 'FLYING KING!',
-              text: 'Computer crowned a Flying King!',
+              text: `${personaName} crowned a Flying King!`,
               side: 'light',
               at: move.to,
             }, 2400);
           } else if (move.captured) {
-            playDraftSound('capture');
+            playDraftSound('capture', soundEnabled);
+            triggerBanter('cpu_capture');
             triggerMoment({
               id: `solo-cap-${Date.now()}`,
               kind: 'capture',
               title: streak >= 3 ? 'MULTI-TAKE!' : streak === 2 ? 'DOUBLE TAKE!' : 'CAPTURED!',
-              text: streak >= 2 ? `Computer chained ${streak} captures!` : 'Computer captured your piece!',
+              text: streak >= 2 ? `${personaName} chained ${streak} captures!` : `${personaName} captured your piece!`,
               side: 'light',
               at: move.captured,
               removedPiece: capturedPiece ? { ...capturedPiece } : undefined,
             }, 1800);
           } else {
-            playDraftSound('move');
+            playDraftSound('move', soundEnabled);
           }
         }, 460);
         timers.push(commitTimer);
@@ -509,17 +572,19 @@ export function DraftSoloPage() {
     if (!updated.mustContinueAt) chainCountRef.current = 0;
 
     if (won) {
-      playDraftSound('win');
+      playDraftSound('win', soundEnabled);
+      triggerBanter('player_win');
       triggerMoment({
         id: `solo-win-${Date.now()}`,
         kind: 'win',
-        title: 'VICTORY!',
+        title: difficulty === 'champion' ? 'GRAND MASTER BEATEN!' : 'VICTORY!',
         text: 'You cleared the board and won!',
         side: 'dark',
         at: move.to,
       }, 3000);
     } else if (promoted) {
-      playDraftSound('king');
+      playDraftSound('king', soundEnabled);
+      triggerBanter('player_king');
       triggerMoment({
         id: `solo-king-${Date.now()}`,
         kind: 'king',
@@ -529,7 +594,8 @@ export function DraftSoloPage() {
         at: move.to,
       }, 2400);
     } else if (move.captured) {
-      playDraftSound('capture');
+      playDraftSound('capture', soundEnabled);
+      triggerBanter('player_capture');
       triggerMoment({
         id: `solo-cap-${Date.now()}`,
         kind: 'capture',
@@ -540,7 +606,7 @@ export function DraftSoloPage() {
         removedPiece: capturedPiece ? { ...capturedPiece } : undefined,
       }, 1800);
     } else {
-      playDraftSound('move');
+      playDraftSound('move', soundEnabled);
     }
   }
 
@@ -551,7 +617,10 @@ export function DraftSoloPage() {
     setShowLastMoveHint(false);
     setLastMoveSeq(0);
     setMoment(null);
+    setBanter(null);
     chainCountRef.current = 0;
+    recordedFinishRef.current = false;
+    setSeries(readDraftSeries(`solo:${newDiff}`));
     setLastCpuMove(null);
     setBlockedHint(false);
     setGame(createDraftGame('SOLO', 'You', 'solo-human', { solo: true, huffRule: newHuff, cpuDifficulty: newDiff }));
@@ -608,6 +677,17 @@ export function DraftSoloPage() {
             })}
             <button
               type="button"
+              onClick={toggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute Draughts table sounds' : 'Enable Draughts table sounds'}
+              data-testid="button-draft-sound-toggle"
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/20 bg-card px-3 py-1 text-xs font-bold text-[#163b30] cursor-pointer"
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#0f8a43]" /> : <VolumeX className="w-3.5 h-3.5 text-foreground/50" />}
+              {soundEnabled ? 'Sound on' : 'Muted'}
+            </button>
+            <button
+              type="button"
               onClick={() => reset()}
               className="inline-flex items-center gap-1 rounded-full border border-foreground/20 bg-card px-3 py-1 text-xs font-bold text-[#163b30] cursor-pointer"
             >
@@ -633,7 +713,7 @@ export function DraftSoloPage() {
                       onClick={replayLastCpuMove}
                       className="rounded-full border border-foreground/20 bg-[#fffaf0] px-2.5 py-0.5 text-[11px] font-bold text-[#163b30] hover:bg-[#eaf7ee] cursor-pointer"
                     >
-                      Replay CPU move
+                      Replay move
                     </button>
                   )}
                   <span className="font-mono text-xs text-foreground/70">Dark {counts.dark} · Light {counts.light}</span>
@@ -641,6 +721,19 @@ export function DraftSoloPage() {
               </div>
               {moment && <DraftMomentBanner moment={moment} />}
             </div>
+
+            <DraftSeriesPill leftName="You" rightName={personaName} series={series} />
+
+            {banter && <DraftBanterBubble speaker={banter.speaker} text={banter.text} />}
+
+            <DraftCapturedTray
+              side="light"
+              label={personaName}
+              capturedCount={room.captures.light}
+              kingsCount={kings.light}
+              activeTurn={room.status === 'playing' && room.turn === 'light'}
+              seriesWins={series.rightWins}
+            />
 
             <DraftBoardView
               board={room.board}
@@ -665,6 +758,41 @@ export function DraftSoloPage() {
               onMove={handleMove}
               onBlockedSelect={() => setBlockedHint(true)}
             />
+
+            <DraftCapturedTray
+              side="dark"
+              label="You"
+              capturedCount={room.captures.dark}
+              kingsCount={kings.dark}
+              activeTurn={room.status === 'playing' && room.turn === 'dark'}
+              seriesWins={series.leftWins}
+            />
+
+            {room.status === 'finished' && (
+              <DraftVictoryCard
+                headline={
+                  room.winner === 'dark'
+                    ? (difficulty === 'champion' ? 'GRAND MASTER DEFEATED!' : 'YOU WON THE TABLE!')
+                    : room.winner === 'light'
+                      ? `${personaName.toUpperCase()} WINS`
+                      : 'DRAWN TABLE'
+                }
+                subtitle={
+                  room.winner === 'dark'
+                    ? `You defeated ${personaName} at Jamaican Draughts.`
+                    : room.winner === 'light'
+                      ? `${personaName} took this round — hit New game to run it back.`
+                      : drawResultLabel(room.drawReason)
+                }
+                leftName="You"
+                rightName={personaName}
+                leftCaptures={room.captures.dark}
+                rightCaptures={room.captures.light}
+                series={series}
+                shareUrl={`${window.location.origin}${import.meta.env.BASE_URL}draft`}
+                isChampionWin={room.winner === 'dark' && difficulty === 'champion'}
+              />
+            )}
           </div>
 
           <aside className="space-y-4">
@@ -719,6 +847,10 @@ export function DraftRoomPage() {
   const [lastMoveSeq, setLastMoveSeq] = useState(0);
   const [justLandedAt, setJustLandedAt] = useState<DraftCoord | null>(null);
   const [moment, setMoment] = useState<DraftMoment | null>(null);
+  const [soundEnabled, setSoundEnabled] = useState(() => readDraftSoundEnabled());
+  const [roomSeries, setRoomSeries] = useState<DraftSeriesScore>(() => readDraftSeries(`room:${code.toUpperCase()}`));
+  const [roomBanter, setRoomBanter] = useState<{ speaker: string; text: string } | null>(null);
+  const [profileTarget, setProfileTarget] = useState<{ name: string; isSelf: boolean } | null>(null);
   const [joinName, setJoinName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
   });
@@ -730,6 +862,7 @@ export function DraftRoomPage() {
   const prevRoomRef = useRef<DraftRoomData | null>(null);
   const chainCountRef = useRef(0);
   const momentTimerRef = useRef<number | null>(null);
+  const banterTimerRef = useRef<number | null>(null);
 
   function triggerRoomMoment(next: DraftMoment, durationMs: number) {
     if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
@@ -740,12 +873,30 @@ export function DraftRoomPage() {
     }, durationMs);
   }
 
+  function showRoomBanter(speaker: string, text: string) {
+    if (banterTimerRef.current !== null) window.clearTimeout(banterTimerRef.current);
+    setRoomBanter({ speaker, text });
+    banterTimerRef.current = window.setTimeout(() => {
+      setRoomBanter(null);
+      banterTimerRef.current = null;
+    }, 3800);
+  }
+
+  function toggleRoomSound() {
+    setSoundEnabled(prev => {
+      const next = !prev;
+      writeDraftSoundEnabled(next);
+      return next;
+    });
+  }
+
   useEffect(() => {
     const cleanup = installTauntAudioUnlock();
     return () => {
       cleanup();
       stopTauntVoice();
       if (momentTimerRef.current !== null) window.clearTimeout(momentTimerRef.current);
+      if (banterTimerRef.current !== null) window.clearTimeout(banterTimerRef.current);
     };
   }, []);
 
@@ -811,8 +962,21 @@ export function DraftRoomPage() {
     prevRoomRef.current = room;
 
     for (const ev of incoming) {
-      if (ev.kind === 'taunt' && ev.tauntId) playTauntVoice(ev.tauntId, voiceEnabled);
-      else if (ev.kind === 'king') playTauntVoice('wicked', voiceEnabled);
+      if (ev.kind === 'taunt' && ev.tauntId) {
+        playTauntVoice(ev.tauntId, voiceEnabled);
+        const speaker = room.players.find(p => p.id === ev.actorId)?.name ?? 'Table';
+        const colonIdx = ev.text.indexOf(': ');
+        showRoomBanter(speaker, colonIdx >= 0 ? ev.text.slice(colonIdx + 2) : ev.text);
+      } else if (ev.kind === 'king') {
+        playTauntVoice('wicked', voiceEnabled);
+      }
+    }
+
+    if (prev.status !== 'finished' && room.status === 'finished') {
+      const hostPlayer = room.players.find(p => p.id === room.hostId) ?? room.players[0];
+      const hostWon = Boolean(room.winner && hostPlayer && hostPlayer.side === room.winner);
+      const outcome = !room.winner ? 'draw' : hostWon ? 'left' : 'right';
+      setRoomSeries(recordDraftSeriesResult(`room:${code.toUpperCase()}`, outcome));
     }
 
     if (room.revision === prev.revision) return;
@@ -850,7 +1014,7 @@ export function DraftRoomPage() {
 
     if (winEvent && room.winner) {
       const winnerName = room.players.find(p => p.side === room.winner)?.name ?? 'Winner';
-      playDraftSound('win');
+      playDraftSound('win', soundEnabled);
       triggerRoomMoment({
         id: `room-win-${room.revision}`,
         kind: 'win',
@@ -860,7 +1024,7 @@ export function DraftRoomPage() {
         at: room.lastMove?.to,
       }, 3000);
     } else if (kingEvent) {
-      playDraftSound('king');
+      playDraftSound('king', soundEnabled);
       triggerRoomMoment({
         id: `room-king-${room.revision}`,
         kind: 'king',
@@ -872,7 +1036,7 @@ export function DraftRoomPage() {
     } else if (huffEvent) {
       const removedCoord = prev.pendingHuff?.squares.find(sq => prev.board[sq.r][sq.c] && !room.board[sq.r][sq.c]);
       const removedPiece = removedCoord ? prev.board[removedCoord.r][removedCoord.c] : null;
-      playDraftSound('huff');
+      playDraftSound('huff', soundEnabled);
       triggerRoomMoment({
         id: `room-huff-${room.revision}`,
         kind: 'huff',
@@ -885,7 +1049,7 @@ export function DraftRoomPage() {
     } else if (captureEvent && room.lastMove?.captured) {
       const cap = room.lastMove.captured;
       const takenPiece = prev.board[cap.r][cap.c];
-      playDraftSound('capture');
+      playDraftSound('capture', soundEnabled);
       triggerRoomMoment({
         id: `room-cap-${room.revision}`,
         kind: 'capture',
@@ -896,9 +1060,9 @@ export function DraftRoomPage() {
         removedPiece: takenPiece ? { ...takenPiece } : undefined,
       }, 1800);
     } else if (moveChanged && room.lastMove && !huffEvent) {
-      playDraftSound('move');
+      playDraftSound('move', soundEnabled);
     }
-  }, [room, voiceEnabled]);
+  }, [room, voiceEnabled, soundEnabled, code]);
 
   const me = room?.players.find(p => p.id === room.meId) ?? null;
   const isHost = Boolean(me && room && me.id === room.hostId);
@@ -991,8 +1155,20 @@ export function DraftRoomPage() {
   }
 
   const counts = countPieces(room.board);
+  const kings = countKings(room.board);
   const coolingDown = cooldownUntil > now;
   const cooldownSec = coolingDown ? Math.ceil((cooldownUntil - now) / 1000) : 0;
+  const hostPlayer = room.players.find(p => p.id === room.hostId) ?? room.players[0];
+  const guestPlayer = room.players.find(p => p.id !== hostPlayer?.id);
+  const flipped = me?.side === 'light';
+  const topSide: 'dark' | 'light' = flipped ? 'dark' : 'light';
+  const bottomSide: 'dark' | 'light' = flipped ? 'light' : 'dark';
+  const topPlayer = room.players.find(p => p.side === topSide);
+  const bottomPlayer = room.players.find(p => p.side === bottomSide);
+  const seriesWinsFor = (playerId?: string) => {
+    if (!playerId) return 0;
+    return playerId === hostPlayer?.id ? roomSeries.leftWins : roomSeries.rightWins;
+  };
 
   return (
     <div className="jm-shell">
@@ -1007,14 +1183,27 @@ export function DraftRoomPage() {
               {room.code}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => void copyInvite()}
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-card px-3.5 py-1.5 text-xs font-bold text-[#163b30]"
-          >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#0f8a43]" /> : <Share2 className="w-3.5 h-3.5" />}
-            {copied ? 'Invite copied!' : 'Share invite link'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleRoomSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Mute Draughts table sounds' : 'Enable Draughts table sounds'}
+              data-testid="button-draft-sound-toggle"
+              className="inline-flex items-center gap-1 rounded-full border border-foreground/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] cursor-pointer"
+            >
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-[#0f8a43]" /> : <VolumeX className="w-3.5 h-3.5 text-foreground/50" />}
+              {soundEnabled ? 'Sound' : 'Muted'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void copyInvite()}
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#163b30] bg-card px-3.5 py-1.5 text-xs font-bold text-[#163b30]"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-[#0f8a43]" /> : <Share2 className="w-3.5 h-3.5" />}
+              {copied ? 'Invite copied!' : 'Share invite link'}
+            </button>
+          </div>
         </div>
 
         {error && <p role="alert" className="rounded-xl border-2 border-[#d9342b] bg-[#fff3f2] px-4 py-2 text-xs font-bold text-[#9e1f18]">{error}</p>}
@@ -1209,6 +1398,26 @@ export function DraftRoomPage() {
                 );
               })()}
 
+              {hostPlayer && guestPlayer && (
+                <DraftSeriesPill
+                  leftName={hostPlayer.name}
+                  rightName={guestPlayer.name}
+                  series={roomSeries}
+                />
+              )}
+
+              {roomBanter && <DraftBanterBubble speaker={roomBanter.speaker} text={roomBanter.text} />}
+
+              <DraftCapturedTray
+                side={topSide}
+                label={topPlayer ? `${topPlayer.name}${topPlayer.id === room.meId ? ' (You)' : ''}` : sideLabel(topSide)}
+                capturedCount={room.captures[topSide]}
+                kingsCount={kings[topSide]}
+                activeTurn={room.status === 'playing' && room.turn === topSide}
+                seriesWins={seriesWinsFor(topPlayer?.id)}
+                onProfileClick={topPlayer ? () => setProfileTarget({ name: topPlayer.name, isSelf: topPlayer.id === room.meId }) : undefined}
+              />
+
               <DraftBoardView
                 board={room.board}
                 legalMoves={myTurn ? room.legalMoves : []}
@@ -1221,7 +1430,7 @@ export function DraftRoomPage() {
                 moment={moment}
                 huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
                 selectedHuffTarget={selectedHuffTarget}
-                flipped={me?.side === 'light'}
+                flipped={flipped}
                 squareLayout={room.squareLayout ?? 'legacy'}
                 disabled={!myTurn || busy}
                 onHuffTarget={room.canHuff ? setSelectedHuffTarget : undefined}
@@ -1237,6 +1446,25 @@ export function DraftRoomPage() {
                 }}
               />
 
+              <DraftCapturedTray
+                side={bottomSide}
+                label={bottomPlayer ? `${bottomPlayer.name}${bottomPlayer.id === room.meId ? ' (You)' : ''}` : sideLabel(bottomSide)}
+                capturedCount={room.captures[bottomSide]}
+                kingsCount={kings[bottomSide]}
+                activeTurn={room.status === 'playing' && room.turn === bottomSide}
+                seriesWins={seriesWinsFor(bottomPlayer?.id)}
+                onProfileClick={bottomPlayer ? () => setProfileTarget({ name: bottomPlayer.name, isSelf: bottomPlayer.id === room.meId }) : undefined}
+              />
+
+              <PlayerHistoryModal
+                open={profileTarget !== null}
+                playerName={profileTarget?.name ?? ''}
+                isSelf={profileTarget?.isSelf}
+                currentGame="draughts"
+                sessionSeries={roomSeries}
+                onClose={() => setProfileTarget(null)}
+              />
+
               {room.status === 'finished' && me && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#f6c218]/30 border-2 border-[#163b30] p-4">
                   <p className="font-bold text-sm text-[#163b30] flex items-center gap-1.5">
@@ -1249,11 +1477,32 @@ export function DraftRoomPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void act({ type: 'rematch' })}
-                    className="rounded-xl bg-[#163b30] px-4 py-2 text-xs font-extrabold text-[#fff6e6]"
+                    className="rounded-xl bg-[#163b30] px-4 py-2 text-xs font-extrabold text-[#fff6e6] cursor-pointer"
                   >
                     Rematch (swap sides)
                   </button>
                 </div>
+              )}
+
+              {room.status === 'finished' && hostPlayer && guestPlayer && (
+                <DraftVictoryCard
+                  headline={
+                    room.winner
+                      ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} WINS!`
+                      : 'DRAWN TABLE'
+                  }
+                  subtitle={
+                    room.winner
+                      ? `${hostPlayer.name} vs ${guestPlayer.name} · Jamaican Draughts`
+                      : drawResultLabel(room.drawReason)
+                  }
+                  leftName={hostPlayer.name}
+                  rightName={guestPlayer.name}
+                  leftCaptures={room.captures[hostPlayer.side]}
+                  rightCaptures={room.captures[guestPlayer.side]}
+                  series={roomSeries}
+                  shareUrl={`${window.location.origin}${import.meta.env.BASE_URL}draft/${room.code}`}
+                />
               )}
             </div>
 

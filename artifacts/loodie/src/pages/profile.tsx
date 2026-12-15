@@ -7,6 +7,7 @@ import {
   type PlayerProfile, type PlayerProfileInput,
 } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
+import { ProfileGameplayStats } from '@/components/player-history-panel';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
 import { AGE_BANDS, GENDERS, countryName, countryOptions, labelFor } from '@/lib/profile-options';
@@ -81,6 +82,8 @@ function ProfileForm({ userId }: { userId: string }) {
 
   return (
     <div className="grid gap-4">
+      <ProfileGameplayStats userId={userId} />
+
       <section className="ad-card" data-testid="card-confirmed-profile">
         <h2>What we have on file <small>{confirmed?.updatedAt ? `updated ${new Date(confirmed.updatedAt).toLocaleDateString()}` : ''}</small></h2>
         {profile.isLoading ? <div className="ad-skel" style={{ height: 60 }} /> : profile.isError ? (

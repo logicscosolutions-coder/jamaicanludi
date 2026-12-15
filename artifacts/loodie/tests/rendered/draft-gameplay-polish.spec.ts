@@ -88,3 +88,52 @@ test('capturing a man and crowning a Flying King show Ludi-style excitement and 
   await expect(page.getByTestId('draft-moment-banner')).toContainText('FLYING KING!');
   await expect(page.getByTestId('draft-moment-effect')).toBeVisible();
 });
+
+test('Champion level uses Grand Master branding, trays, sound toggle, and victory card on finish', async ({ page }) => {
+  await page.goto('/draft');
+  await expect(page.getByTestId('button-draft-level-champion')).toContainText('Grand Master');
+  await expect(page.getByTestId('button-draft-level-champion')).not.toContainText('AI');
+
+  let game = makeRoom(g => {
+    g.board = emptyBoard();
+    g.board[2][2] = { side: 'dark', king: false };
+    g.board[1][3] = { side: 'light', king: false };
+    g.turn = 'dark';
+  });
+
+  await page.route('**/api/draft-rooms/POLISH', route =>
+    route.fulfill({ json: publicDraftRoom(game, 'host-guest') }),
+  );
+  await page.route('**/api/draft-rooms/POLISH/actions', async route => {
+    const action = route.request().postDataJSON() as DraftAction;
+    game = applyDraftAction(structuredClone(game), 'host-guest', action, 1800);
+    await route.fulfill({ json: publicDraftRoom(game, 'host-guest') });
+  });
+
+  await page.goto('/draft/POLISH');
+  await expect(page.getByTestId('draft-tray-dark')).toBeVisible();
+  await expect(page.getByTestId('draft-tray-light')).toBeVisible();
+
+  const soundBtn = page.getByTestId('button-draft-sound-toggle');
+  await expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+  await soundBtn.click();
+  await expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
+
+  // Winning capture clears the final light piece -> triggers victory card + series scoreboard
+  await page.getByTestId('draft-sq-2-2').click();
+  await page.getByTestId('draft-sq-0-4').click();
+
+  await expect(page.getByTestId('draft-victory-card')).toBeVisible();
+  await expect(page.getByTestId('button-share-draft-card')).toBeVisible();
+  await expect(page.getByTestId('button-download-draft-card')).toBeVisible();
+  await expect(page.getByTestId('draft-series-scoreboard')).toContainText('Series: Host 1 – 0 Friend');
+
+  // Clicking opponent's profile opens head-to-head history modal with Play again options
+  await page.getByTestId('button-draft-profile-light').click();
+  await expect(page.getByTestId('modal-player-history')).toBeVisible();
+  await expect(page.getByTestId('modal-player-history')).toContainText('Friend');
+  await expect(page.getByTestId('button-modal-play-again-primary')).toBeVisible();
+  await expect(page.getByTestId('button-modal-play-again-other')).toBeVisible();
+  await page.getByTestId('button-close-player-history').click();
+  await expect(page.getByTestId('modal-player-history')).toBeHidden();
+});

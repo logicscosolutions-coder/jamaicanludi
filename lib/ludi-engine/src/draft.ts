@@ -16,7 +16,7 @@ export const DRAFT_DIFFICULTIES: readonly DraftDifficultyMeta[] = [
   { id: "easy", label: "Easy", tagline: "Verandah warm-up" },
   { id: "standard", label: "Standard", tagline: "Yard regular" },
   { id: "hard", label: "Hard", tagline: "Corner boss" },
-  { id: "champion", label: "Champion", tagline: "Grandmaster AI", badge: "EXTREME" },
+  { id: "champion", label: "Champion", tagline: "Grand Master", badge: "EXTREME" },
 ];
 
 export interface DraftCoord {

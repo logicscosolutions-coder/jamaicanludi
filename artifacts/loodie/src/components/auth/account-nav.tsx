@@ -62,7 +62,7 @@ function SignedInNav({ onDraughtsPage, mobile = false, onNavigate }: { onDraught
       <Link href="/profile" className="ac-nav-record" aria-label="Profile" title="Optional profile" data-testid="link-profile"><UserRound size={15} aria-hidden="true" /><span className="hidden lg:inline">Profile</span></Link>
       <Link href="/my-record" className="ac-nav-record" aria-label={onDraughtsPage ? 'Jamaican Ludi record' : 'My Record'} title={onDraughtsPage ? 'Jamaican Ludi record' : 'My Record'} data-testid="link-my-record"><Trophy size={15} aria-hidden="true" /><span className="hidden sm:inline">{onDraughtsPage ? 'Ludi record' : 'My Record'}</span></Link>
        <Link href={onDraughtsPage ? '/draft/accomplishments' : '/accomplishments'} className="ac-nav-record" aria-label={onDraughtsPage ? 'Draughts milestones' : 'Accomplishments'} title={onDraughtsPage ? 'Draughts milestones' : 'Accomplishments'} data-testid="link-accomplishments"><Award size={15} aria-hidden="true" /><span className="hidden md:inline">Trophies</span></Link>
-      <span className="ac-avatar" title={name} data-testid="text-account-initials">{initials(name)}</span>
+      <Link href="/profile" className="ac-avatar" title={`${name} — Gameplay stats & profile`} aria-label={`${name} profile and gameplay stats`} data-testid="text-account-initials">{initials(name)}</Link>
       <details className="relative">
         <summary className="ac-nav-record cursor-pointer list-none" aria-label="Account settings" title="Account settings" data-testid="open-account-settings"><Settings size={16} aria-hidden="true" /></summary>
         <div className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-4 text-card-foreground shadow-xl">

@@ -9,6 +9,7 @@ import {
   GetMyRecordQueryParams, GetMyRecordResponse,
 } from "@workspace/api-zod";
 import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing, revokeAllSharing } from "../lib/accomplishment-sharing";
+import { getGameplayHistory } from "../lib/opponent-history";
 import { isAppRequest } from "../lib/mobile-guest";
 
 const router: IRouter = Router();
@@ -65,5 +66,14 @@ router.get("/me/record", async (req, res): Promise<void> => {
   const query = GetMyRecordQueryParams.strict().safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: "Send only a valid results cursor." }); return; }
   res.json(GetMyRecordResponse.parse(await myRecord(account, query.data.cursor)));
+});
+router.get("/me/gameplay-history", async (req, res): Promise<void> => {
+  res.set("Cache-Control", "private, no-store");
+  res.vary("Cookie");
+  res.vary("Authorization");
+  const account = getAuth(req).userId;
+  if (!account) { res.status(401).json({ error: "Sign in to view your gameplay history and opponent stats." }); return; }
+  const opponent = typeof req.query.opponent === "string" ? req.query.opponent.slice(0, 60) : undefined;
+  res.json(await getGameplayHistory(account, opponent));
 });
 export default router;

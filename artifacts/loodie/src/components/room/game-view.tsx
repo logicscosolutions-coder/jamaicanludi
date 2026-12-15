@@ -22,6 +22,7 @@ import { Standings } from '@/components/room/standings';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
+import { PlayerHistoryModal } from '@/components/player-history-panel';
 import type { MomentKind } from '@/lib/game-moments';
 
 interface Props {
@@ -62,6 +63,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
   const [submitting, setSubmitting] = useState(false);
   const [show3D, setShow3D] = useState(true);
   const [replay3D, setReplay3D] = useState(0);
+  const [profileTarget, setProfileTarget] = useState<{ name: string; isSelf: boolean } | null>(null);
   const [resultsPreview, setResultsPreview] = useState<number | null>(allowMomentPreview && initialResultsPreview !== undefined ? Math.min(initialResultsPreview, MAX_PLAYERS) : null);
   const actionLock = useRef(false);
   // Equal consecutive rolls still animate, without re-rolling on a move or rename.
@@ -170,6 +172,44 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         </div>}
         {stale && <p role="status" className="mb-2 text-sm font-semibold text-red-700">Connection shaky. Moves are paused until the board reconnects.</p>}
         {error && <div className="mb-3"><ErrorNote testId="text-game-error">{error}</ErrorNote></div>}
+        {playing && (
+          <div
+            className="mx-auto mb-2.5 flex max-w-[680px] flex-wrap items-center justify-center gap-2 rounded-2xl border border-[#d2dbce] bg-card/90 px-3 py-2"
+            aria-label="Race to Heaven progress"
+            data-testid="ludi-heaven-strip"
+          >
+            {room.players.map((p, idx) => {
+              const homeCount = piecesHome(p.pieces, L);
+              const col = colorOf(p.color);
+              const active = idx === room.turnIndex;
+              return (
+                <div
+                  key={p.id}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors',
+                    active ? 'border-[#e8b952] bg-[#fff8df] text-[#163b30] shadow-xs' : 'border-transparent bg-background/60 text-foreground/80',
+                  )}
+                >
+                  <span className="max-w-[84px] truncate">{p.id === room.meId ? 'You' : p.name}</span>
+                  <span className="flex items-center gap-0.5" aria-label={`${homeCount} of 4 in Heaven`}>
+                    {[0, 1, 2, 3].map(pip => (
+                      <span
+                        key={pip}
+                        className="inline-block h-2.5 w-2.5 rounded-full border"
+                        style={{
+                          background: pip < homeCount ? col.fill : 'transparent',
+                          borderColor: col.fill,
+                          opacity: pip < homeCount ? 1 : 0.45,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span className="font-mono text-[10px] opacity-75">{homeCount}/4</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
         <div className="relative max-w-[680px] mx-auto">
           <LudiBoard
             players={room.players}
@@ -295,7 +335,19 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                   <span className="w-7 h-7 rounded-full border-2 border-foreground shrink-0" style={{ background: c.fill }} />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold truncate text-sm">
-                      {p.name}
+                      {!p.isCpu ? (
+                        <button
+                          type="button"
+                          onClick={() => setProfileTarget({ name: p.name, isSelf: p.id === room.meId })}
+                          data-testid={`button-ludi-profile-${p.id}`}
+                          title={`View gameplay stats & history with ${p.name}`}
+                          className="truncate text-left underline decoration-foreground/30 underline-offset-2 hover:text-[#0f8a43] hover:decoration-[#0f8a43] cursor-pointer"
+                        >
+                          {p.name}
+                        </button>
+                      ) : (
+                        p.name
+                      )}
                       {room.finishOrder?.includes(p.id) && <span className="ml-1.5 rounded-full bg-[#f6c218]/40 px-1.5 py-0.5 text-[10px]" data-testid={`badge-place-${p.id}`}>{ordinal(room.finishOrder.indexOf(p.id) + 1)}</span>}
                       {p.id === room.meId && <span className="ml-1.5 text-[10px] rounded-full bg-[#0f8a43] text-[#fff6e6] px-1.5 py-0.5 align-middle">YOU</span>}
                       {p.isCpu && <span className="jm-cpu-badge ml-1.5" aria-label="Computer player" data-testid={`badge-game-cpu-${p.id}`}><Bot size={11} aria-hidden="true" /> CPU</span>}
@@ -376,6 +428,13 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           </button>
         )}
       </aside>
+      <PlayerHistoryModal
+        open={profileTarget !== null}
+        playerName={profileTarget?.name ?? ''}
+        isSelf={profileTarget?.isSelf}
+        currentGame="ludi"
+        onClose={() => setProfileTarget(null)}
+      />
     </div>
   );
 }

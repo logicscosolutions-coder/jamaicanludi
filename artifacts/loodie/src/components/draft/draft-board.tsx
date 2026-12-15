@@ -10,6 +10,7 @@ import {
   type DraftSide,
 } from '@workspace/ludi-engine/draft';
 import { DraftMomentBoardEffect, type DraftMoment } from './draft-moments';
+import { playDraftFeedback, type DraftSoundKind } from '@/lib/draft-audio';
 
 export interface ActiveDraftAnimation {
   move: DraftMove;
@@ -46,66 +47,8 @@ function toVisual(coord: DraftCoord, flipped: boolean): { vr: number; vc: number
   return flipped ? { vr: 7 - coord.r, vc: 7 - coord.c } : { vr: coord.r, vc: coord.c };
 }
 
-function playTone(
-  ctx: AudioContext,
-  startAt: number,
-  duration: number,
-  type: OscillatorType,
-  fromHz: number,
-  toHz: number,
-  peakGain: number,
-) {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(fromHz, startAt);
-  if (toHz !== fromHz) {
-    osc.frequency.exponentialRampToValueAtTime(Math.max(20, toHz), startAt + duration);
-  }
-  gain.gain.setValueAtTime(0.0001, startAt);
-  gain.gain.linearRampToValueAtTime(peakGain, startAt + Math.min(0.015, duration * 0.25));
-  gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(startAt);
-  osc.stop(startAt + duration + 0.02);
-}
-
-export function playDraftSound(kind: 'move' | 'capture' | 'huff' | 'king' | 'win') {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-
-    if (kind === 'king') {
-      // Regal 3-note fanfare chord
-      playTone(ctx, now, 0.16, 'triangle', 523.25, 523.25, 0.14);
-      playTone(ctx, now + 0.09, 0.18, 'triangle', 659.25, 659.25, 0.14);
-      playTone(ctx, now + 0.18, 0.36, 'triangle', 783.99, 1046.5, 0.16);
-      playTone(ctx, now + 0.18, 0.34, 'sine', 523.25, 523.25, 0.08);
-    } else if (kind === 'win') {
-      // Celebratory ascending arpeggio
-      playTone(ctx, now, 0.14, 'triangle', 523.25, 523.25, 0.14);
-      playTone(ctx, now + 0.1, 0.14, 'triangle', 659.25, 659.25, 0.14);
-      playTone(ctx, now + 0.2, 0.16, 'triangle', 783.99, 783.99, 0.15);
-      playTone(ctx, now + 0.3, 0.44, 'triangle', 1046.5, 1046.5, 0.17);
-      playTone(ctx, now + 0.3, 0.42, 'sine', 523.25, 523.25, 0.09);
-    } else if (kind === 'huff') {
-      // Punchy snatch double-snap + low thump
-      playTone(ctx, now, 0.11, 'sine', 210, 72, 0.22);
-      playTone(ctx, now + 0.03, 0.09, 'triangle', 640, 320, 0.13);
-      playTone(ctx, now + 0.12, 0.14, 'triangle', 420, 150, 0.15);
-    } else if (kind === 'capture') {
-      // Satisfying weighted thump + crisp snap pop
-      playTone(ctx, now, 0.14, 'sine', 250, 78, 0.22);
-      playTone(ctx, now + 0.02, 0.1, 'triangle', 520, 260, 0.12);
-    } else {
-      // Warm wooden disc tap
-      playTone(ctx, now, 0.08, 'triangle', 220, 125, 0.11);
-    }
-    window.setTimeout(() => { void ctx.close().catch(() => {}); }, 900);
-  } catch { /* audio optional */ }
+export function playDraftSound(kind: DraftSoundKind, enabled?: boolean) {
+  playDraftFeedback(kind, enabled);
 }
 
 function PieceDisc({
