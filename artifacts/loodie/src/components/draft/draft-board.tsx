@@ -25,6 +25,7 @@ interface Props {
   lastMove: DraftMove | null;
   showLastMoveHint?: boolean;
   huffSquares?: DraftCoord[];
+  selectedHuffTarget?: DraftCoord | null;
   activeAnimation?: ActiveDraftAnimation | null;
   justLandedAt?: DraftCoord | null;
   flipped?: boolean;
@@ -33,6 +34,7 @@ interface Props {
   preview?: boolean;
   onSelect?: (coord: DraftCoord | null) => void;
   onMove?: (move: DraftMove) => void;
+  onHuffTarget?: (coord: DraftCoord) => void;
   onBlockedSelect?: () => void;
 }
 
@@ -122,6 +124,7 @@ export function DraftBoardView({
   lastMove,
   showLastMoveHint = false,
   huffSquares = [],
+  selectedHuffTarget = null,
   activeAnimation = null,
   justLandedAt = null,
   flipped = false,
@@ -130,6 +133,7 @@ export function DraftBoardView({
   preview = false,
   onSelect,
   onMove,
+  onHuffTarget,
   onBlockedSelect,
 }: Props) {
   const selectableKeys = new Set(legalMoves.map(m => `${m.from.r},${m.from.c}`));
@@ -173,6 +177,8 @@ export function DraftBoardView({
               const isLastTo = showLastMoveHint && !activeAnimation && lastMove?.to.r === r && lastMove?.to.c === c;
               const isJustLanded = justLandedAt?.r === r && justLandedAt?.c === c;
               const isHuffable = huffKeys.has(key);
+              const isHuffTargetSelected = selectedHuffTarget?.r === r && selectedHuffTarget?.c === c;
+              const canSelectHuffTarget = !disabled && !preview && isHuffable && Boolean(onHuffTarget);
               const hideStaticPiece = Boolean(activeAnimation) && animFromKey === key;
 
               const sqBg = !darkSq
@@ -183,7 +189,7 @@ export function DraftBoardView({
                     ? 'bg-[#1e5c46]'
                     : 'bg-[#174838]';
 
-              const clickable = !preview && Boolean(targetMove || canSelect || isOwnBlockedPiece || (selected && !disabled));
+              const clickable = !preview && Boolean(targetMove || canSelect || isOwnBlockedPiece || canSelectHuffTarget || (selected && !disabled));
 
               return (
                 <button
@@ -192,6 +198,10 @@ export function DraftBoardView({
                   disabled={!clickable}
                   onClick={() => {
                     if (preview || disabled) return;
+                    if (canSelectHuffTarget) {
+                      onHuffTarget?.({ r, c });
+                      return;
+                    }
                     if (targetMove) {
                       onMove?.(targetMove);
                       return;
@@ -207,7 +217,7 @@ export function DraftBoardView({
                     if (selected && !mustContinueAt) onSelect?.(null);
                   }}
                   data-testid={preview ? undefined : `draft-sq-${r}-${c}`}
-                  aria-label={preview ? undefined : `Row ${r + 1} column ${c + 1}${piece ? `, ${piece.side} ${piece.king ? 'king' : 'man'}` : ''}${targetMove ? (targetMove.captured ? ', capture here' : ', move here') : ''}`}
+                  aria-label={preview ? undefined : `Row ${r + 1} column ${c + 1}${piece ? `, ${piece.side} ${piece.king ? 'king' : 'man'}` : ''}${targetMove ? (targetMove.captured ? ', capture here' : ', move here') : ''}${isHuffable ? ', eligible to remove for missed capture' : ''}${isHuffTargetSelected ? ', selected for removal' : ''}`}
                   className={`relative flex items-center justify-center transition-colors duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c218] ${sqBg} ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   {/* Subtle fading origin dot for recent move */}
@@ -222,7 +232,9 @@ export function DraftBoardView({
 
                   {/* Huff warning ring */}
                   {isHuffable && (
-                    <span className="pointer-events-none absolute inset-1 rounded-lg border-2 border-dashed border-[#f6c218] animate-pulse" />
+                    <span className={`pointer-events-none absolute inset-1 rounded-lg animate-pulse ${
+                      isHuffTargetSelected ? 'border-4 border-solid border-[#d9342b] shadow-[0_0_0_2px_#fff6e6]' : 'border-2 border-dashed border-[#f6c218]'
+                    }`} />
                   )}
 
                   {/* Clean destination dot (only shown after player taps a piece) */}

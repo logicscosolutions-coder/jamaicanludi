@@ -237,7 +237,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
                 Mandatory capture (on by default)
               </label>
               <p className="text-[11px] text-foreground/65">
-                If a player skips an available capture, the opponent may remove one piece that could have captured. Turn this off to have the game block non-capturing moves directly.
+                If a player skips an available capture, the opponent may choose one of the pieces that could have captured. Turn this off to have the game block non-capturing moves directly.
               </p>
               <button
                 type="button"

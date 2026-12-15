@@ -206,6 +206,28 @@ test("the missed-capture penalty can remove a flying king that skipped its diago
   assert.equal(game.board[6][1], null);
 });
 
+test("opponent can choose only among pieces that had a missed capture", () => {
+  const game = createDraftGame("DRFT20", "Host", "g1", { huffRule: true });
+  joinDraftGame(game, "Guest", "g2", 500);
+  applyDraftAction(game, "g1", { type: "start" }, 600);
+
+  game.board = emptyBoard();
+  game.board[5][2] = { side: "dark", king: false };
+  game.board[4][3] = { side: "light", king: false };
+  game.board[5][6] = { side: "dark", king: false };
+  game.board[4][5] = { side: "light", king: false };
+  game.board[5][0] = { side: "dark", king: false }; // quiet mover, not a capturer
+
+  applyDraftAction(game, "g1", { type: "move", from: { r: 5, c: 0 }, to: { r: 4, c: 1 } }, 1000);
+  assert.deepEqual(game.pendingHuff?.squares, [{ r: 5, c: 2 }, { r: 5, c: 6 }]);
+  assert.throws(() => applyDraftAction(game, "g2", { type: "huff", target: { r: 4, c: 1 } }, 1200));
+
+  applyDraftAction(game, "g2", { type: "huff", target: { r: 5, c: 6 } }, 1500);
+  assert.equal(game.board[5][6], null);
+  assert.ok(game.board[5][2]);
+  assert.ok(game.board[4][1]);
+});
+
 test("CPU selects valid moves at all difficulty levels including Champion", () => {
   const game = createDraftGame("DRFT07", "Host", "g1", { solo: true });
   game.turn = "light";

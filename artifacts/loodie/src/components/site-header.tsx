@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'wouter';
-import { BookOpen, Medal, Repeat2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { BookOpen, Medal, Repeat2, Menu, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccountNav } from '@/components/auth/account-nav';
 
 export function Wordmark({ small }: { small?: boolean }) {
@@ -13,12 +13,32 @@ export function Wordmark({ small }: { small?: boolean }) {
 
 export function SiteHeader({ right, compact = false }: { right?: ReactNode; compact?: boolean }) {
   const [location] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const onDraughtsPage = location === '/draft' || location.startsWith('/draft/');
   const boardHref = onDraughtsPage ? '/' : '/draft';
   const boardLabel = onDraughtsPage ? 'Ludi' : 'Draughts';
   const boardTitle = onDraughtsPage ? 'Flip board back to Jamaican Ludi' : 'Flip board to Jamaican Draughts';
   const leaderboardHref = onDraughtsPage ? '/draft/leaderboard' : '/leaderboard';
   const leaderboardTitle = onDraughtsPage ? 'Jamaican Draughts leaderboard' : 'Jamaican Ludi leaderboard';
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        mobileToggleRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen]);
+
+  const closeMobileMenu = () => setMobileOpen(false);
 
   return (
     <header className={compact ? 'jm-nav' : 'jm-nav jm-site-nav relative z-10'}>
@@ -28,7 +48,7 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
           </span>
           <Wordmark small />
         </Link>
-        <div className="jm-nav-actions flex items-center gap-2">
+        <div className="jm-nav-actions jm-nav-desktop flex items-center gap-2">
           {right}
           <Link
             href={boardHref}
@@ -59,6 +79,37 @@ export function SiteHeader({ right, compact = false }: { right?: ReactNode; comp
           </Link>
           <AccountNav />
         </div>
+        <div className="jm-mobile-controls">
+          <button
+            ref={mobileToggleRef}
+            type="button"
+            className="jm-mobile-toggle"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls={mobileOpen ? 'jm-mobile-menu' : undefined}
+            onClick={() => setMobileOpen(open => !open)}
+            data-testid="button-mobile-navigation"
+          >
+            {mobileOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
+        </div>
+        {right && <div className="jm-mobile-right">{right}</div>}
+        {mobileOpen && (
+          <div id="jm-mobile-menu" className="jm-mobile-panel">
+            <nav className="jm-mobile-links" aria-label="Main navigation">
+              <Link href={boardHref} className="jm-mobile-link" onClick={closeMobileMenu} data-testid="mobile-link-nav-draft">
+                <Repeat2 size={17} aria-hidden="true" /><span>Switch to {boardLabel}</span>
+              </Link>
+              <Link href={leaderboardHref} className="jm-mobile-link" onClick={closeMobileMenu} data-testid="mobile-link-leaderboard">
+                <Medal size={17} aria-hidden="true" /><span>{onDraughtsPage ? 'Draughts leaderboard' : 'Ludi leaderboard'}</span>
+              </Link>
+              <Link href="/rules" className="jm-mobile-link" onClick={closeMobileMenu} data-testid="mobile-link-rules">
+                <BookOpen size={17} aria-hidden="true" /><span>Rules</span>
+              </Link>
+            </nav>
+            <AccountNav mobile onNavigate={closeMobileMenu} />
+          </div>
+        )}
     </header>
   );
 }

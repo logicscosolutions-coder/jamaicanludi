@@ -14,6 +14,52 @@
 .jl-modern .ac-avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#f2bd54; color:#142622; font:700 12px 'Space Mono',monospace; }
 .jl-modern .ac-nav-out { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; color:#587069; background:transparent; border:0; }
 .jl-modern .ac-nav-out:hover { background:#14262210; color:#142622; }
+.jl-modern .jm-mobile-controls, .jl-modern .jm-mobile-right, .jl-modern .jm-mobile-panel { display:none; }
+@media (max-width:639px) {
+  .jl-modern .jm-nav {
+    position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:8px; margin-bottom:13px;
+  }
+  .jl-modern .jm-nav .jm-brand { min-width:0; gap:8px; }
+  .jl-modern .jm-nav .jm-brand > span:last-child { overflow:hidden; text-overflow:ellipsis; font-size:16px; }
+  .jl-modern .jm-nav-desktop { display:none; }
+  .jl-modern .jm-mobile-controls { display:flex; grid-column:2; grid-row:1; align-items:center; }
+  .jl-modern .jm-mobile-toggle {
+    display:grid; place-items:center; width:44px; height:44px; border:1px solid #c9d3c6;
+    border-radius:13px; color:#156a4b; background:#fffdf5;
+  }
+  .jl-modern .jm-mobile-right { display:flex; grid-column:1 / -1; justify-content:flex-end; min-width:0; }
+  .jl-modern .jm-mobile-panel {
+    display:grid; grid-column:1 / -1; gap:10px; width:100%; max-height:min(72dvh,620px);
+    overflow-y:auto; overscroll-behavior:contain; padding:12px; border:1px solid #d9e0d4;
+    border-radius:16px; background:#fffdf5; box-shadow:0 14px 35px #14262226;
+  }
+  .jl-modern .jm-mobile-links { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .jl-modern .jm-mobile-link {
+    display:flex; align-items:center; gap:9px; width:100%; min-width:0; min-height:44px;
+    padding:9px 10px; border:1px solid #d9e0d4; border-radius:12px; background:#fffdf5;
+    color:#156a4b; font-size:13px; font-weight:800; line-height:1.25; text-align:left;
+    text-decoration:none;
+  }
+  .jl-modern .jm-mobile-link svg { flex:none; }
+  .jl-modern .jm-mobile-link span { min-width:0; overflow-wrap:anywhere; }
+  .jl-modern .jm-mobile-link:focus-visible, .jl-modern .ac-mobile-settings summary:focus-visible {
+    outline:3px solid #df8b4b; outline-offset:2px;
+  }
+  .jl-modern .ac-mobile-account { display:grid; gap:8px; padding-top:10px; border-top:1px solid #d9e0d4; }
+  .jl-modern .ac-mobile-heading { margin:0 0 2px; color:#587069; font-size:12px; overflow-wrap:anywhere; }
+  .jl-modern .ac-mobile-heading strong { color:#142622; }
+  .jl-modern .ac-mobile-settings { min-width:0; }
+  .jl-modern .ac-mobile-settings summary { list-style:none; cursor:pointer; }
+  .jl-modern .ac-mobile-settings summary::-webkit-details-marker { display:none; }
+  .jl-modern .ac-mobile-settings-content { margin-top:8px; padding:12px; border-radius:12px; background:#f4f2e9; }
+  .jl-modern .ac-mobile-signout { border-color:#e5c7bc; color:#9e3d2d; }
+  .jl-modern .ac-mobile-status { margin:0; padding:10px; border-radius:10px; background:#f7eed9; color:#684d27; font-size:12px; }
+  .jl-modern .ac-nav-skel { display:block; width:100%; }
+}
+@media (max-width:359px) {
+  .jl-modern .jm-mobile-links { grid-template-columns:1fr; }
+}
 @keyframes ac-pulse { 50% { opacity:.45; } }
 
 .jl-modern .ac-hub { display:flex; align-items:center; gap:13px; margin:0 0 14px; padding:14px 15px; border-radius:14px; background:#142622; color:#f4f2e9; transition:transform .15s; }

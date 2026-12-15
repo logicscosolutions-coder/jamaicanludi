@@ -44,7 +44,7 @@ function DraftRulesCard() {
         <li><strong>8×8 black squares:</strong> 12 pieces each, set on the first three rows. Black moves first; from Black’s side, the bottom-right square is playable and the bottom-left is light.</li>
         <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
         <li><strong>Captures &amp; Opportune Take:</strong> Captures are required. You may pick any legal capture path; you do not have to take the longest. Once started, a piece must continue capturing while another capture is available from its landing square. This applies to flying kings too.</li>
-        <li><strong>Mandatory capture (on by default):</strong> If a player skips an available capture, the opponent may remove one piece that could have captured—including a king—before moving. Turn it off to have the game block non-capturing moves directly.</li>
+        <li><strong>Mandatory capture (on by default):</strong> If a player skips an available capture, the opponent may remove one piece that could have captured—including a king—before moving. If several pieces could capture, the opponent chooses among those pieces; unrelated pieces cannot be removed. Turn it off to have the game block non-capturing moves directly.</li>
         <li><strong>Flying Kings:</strong> Crowned only when finishing a move on the opponent’s back row (passing through mid-jump does not crown). Kings slide and capture diagonally across multiple open squares.</li>
         <li><strong>Draws:</strong> Bare king against bare king; the same position with the same player to move occurring three times; 13 moves by three or more kings against one lone king (with no men on the board); or 15 consecutive king-only moves without a capture. Players in private rooms may also agree to a draw.</li>
         <li><strong>No legal move means a loss.</strong> Other material-only endings, such as two kings against one, are not automatically declared draws.</li>
@@ -141,7 +141,7 @@ export function DraftHubPage() {
                       type="button"
                       onClick={() => setDifficulty(level.id)}
                       data-testid={`button-draft-level-${level.id}`}
-                      className={`relative flex flex-col items-start rounded-xl border-2 px-3 py-2.5 text-left transition-all cursor-pointer ${
+                      className={`relative flex min-w-0 flex-col items-start rounded-xl border-2 px-3 py-2.5 text-left transition-all cursor-pointer ${
                         isChampion
                           ? active
                             ? 'border-[#f6c218] bg-gradient-to-br from-[#1f1a12] to-[#11100d] text-[#fff6e6] shadow-[0_6px_16px_rgba(246,194,24,0.28)]'
@@ -151,7 +151,7 @@ export function DraftHubPage() {
                             : 'border-foreground/15 bg-[#fffaf0] text-[#163b30] hover:border-[#163b30]/45'
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between gap-1">
+                      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-1">
                         <span className="inline-flex items-center gap-1.5 text-xs font-extrabold">
                           {level.id === 'champion' ? (
                             <Trophy className={`h-3.5 w-3.5 ${active ? 'text-[#f6c218]' : 'text-[#b8860b]'}`} />
@@ -190,7 +190,7 @@ export function DraftHubPage() {
               Mandatory capture (on by default)
             </label>
             <p className="ml-6 text-[11px] text-foreground/65">
-              On: a skipped capture lets your opponent remove one eligible piece. Off: the game blocks non-capturing moves.
+              On: your opponent may remove one piece that had a capture. Off: the game blocks non-capturing moves.
             </p>
             <button
               type="button"
@@ -266,7 +266,7 @@ export function DraftHubPage() {
                     Mandatory capture (on by default)
                   </label>
                   <p className="ml-6 text-[11px] text-foreground/65">
-                    On: a skipped capture lets your opponent remove one eligible piece. Off: the game blocks non-capturing moves.
+                    On: your opponent may remove one piece that had a capture. Off: the game blocks non-capturing moves.
                   </p>
                 </>
               )}
@@ -342,6 +342,22 @@ export function DraftSoloPage() {
 
     const startTimer = window.setTimeout(() => {
       if (cancelled) return;
+      const missedCaptureTarget = game.pendingHuff?.bySide === game.turn
+        ? game.pendingHuff.squares[0]
+        : undefined;
+      if (missedCaptureTarget) {
+        const removeTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setGame(prev => {
+            if (prev.status !== 'playing' || prev.turn !== 'light' || !prev.pendingHuff) return prev;
+            const next = structuredClone(prev);
+            const cpu = next.players.find(p => p.side === 'light')!;
+            return applyDraftAction(next, cpu.id, { type: 'huff', target: missedCaptureTarget });
+          });
+        }, 420);
+        timers.push(removeTimer);
+        return;
+      }
       const move = chooseDraftCpuMove(game, difficulty);
       if (!move) return;
       const piece = game.board[move.from.r][move.from.c];
@@ -416,10 +432,6 @@ export function DraftSoloPage() {
     });
   }
 
-  function handleHuff() {
-    setGame(prev => applyDraftAction(structuredClone(prev), 'solo-human', { type: 'huff' }));
-  }
-
   function reset(newDiff = difficulty, newHuff = huffRule) {
     setSelected(null);
     setActiveAnimation(null);
@@ -434,6 +446,8 @@ export function DraftSoloPage() {
     ? room.winner
       ? `${room.winner === 'dark' ? 'You win!' : 'Computer wins!'}`
       : drawResultLabel(room.drawReason)
+    : room.canHuff && !myTurn
+      ? 'Computer removes a missed-capture piece…'
     : activeAnimation?.isCpu
       ? (activeAnimation.move.captured ? 'Computer jumping…' : 'Computer moving…')
       : !myTurn
@@ -510,17 +524,6 @@ export function DraftSoloPage() {
               </div>
             </div>
 
-            {room.canHuff && (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
-                <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Remove one eligible piece before moving.
-                </p>
-                <button type="button" onClick={handleHuff} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
-                  Remove missed piece
-                </button>
-              </div>
-            )}
-
             <DraftBoardView
               board={room.board}
               legalMoves={myTurn ? room.legalMoves : []}
@@ -531,6 +534,7 @@ export function DraftSoloPage() {
               activeAnimation={activeAnimation}
               justLandedAt={justLandedAt}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+              selectedHuffTarget={room.canHuff && !myTurn ? room.pendingHuff?.squares[0] ?? null : null}
               squareLayout={room.squareLayout ?? 'legacy'}
               disabled={!myTurn}
               onSelect={coord => {
@@ -590,6 +594,7 @@ export function DraftRoomPage() {
   const [milestoneNotices, setMilestoneNotices] = useState<{ id: string; title: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<DraftCoord | null>(null);
+  const [selectedHuffTarget, setSelectedHuffTarget] = useState<DraftCoord | null>(null);
   const [joinName, setJoinName] = useState(() => {
     try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; }
   });
@@ -637,6 +642,10 @@ export function DraftRoomPage() {
     return () => { alive = false; window.clearInterval(timer); };
   }, [code]);
 
+  useEffect(() => {
+    if (!room?.canHuff) setSelectedHuffTarget(null);
+  }, [room?.canHuff]);
+
   // Play Jamaican voice clips when new taunt/capture/king events arrive
   useEffect(() => {
     if (!room) return;
@@ -680,6 +689,7 @@ export function DraftRoomPage() {
         setMilestoneNotices(updated.milestoneAnnouncements.map(({ id, title }) => ({ id, title })));
       }
       if (action.type === 'move') setSelected(null);
+      if (action.type === 'move' || action.type === 'huff') setSelectedHuffTarget(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not complete action.');
     } finally {
@@ -922,10 +932,13 @@ export function DraftRoomPage() {
               {room.canHuff && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
                   <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
-                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Remove one eligible piece before moving.
+                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Choose one of the highlighted capturers to remove.
                   </p>
-                  <button type="button" disabled={busy} onClick={() => void act({ type: 'huff' })} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
-                    Remove missed piece
+                  <button type="button" disabled={busy || !selectedHuffTarget} onClick={() => {
+                    if (!selectedHuffTarget) return;
+                    void act({ type: 'huff', target: selectedHuffTarget });
+                  }} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6] disabled:opacity-45">
+                    Remove selected piece
                   </button>
                 </div>
               )}
@@ -937,9 +950,11 @@ export function DraftRoomPage() {
                 mustContinueAt={room.mustContinueAt}
                 lastMove={room.lastMove}
                 huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+                selectedHuffTarget={selectedHuffTarget}
                 flipped={me?.side === 'light'}
                 squareLayout={room.squareLayout ?? 'legacy'}
                 disabled={!myTurn || busy}
+                onHuffTarget={room.canHuff ? setSelectedHuffTarget : undefined}
                 onSelect={coord => {
                   setRoomBlockedHint(false);
                   setSelected(coord);

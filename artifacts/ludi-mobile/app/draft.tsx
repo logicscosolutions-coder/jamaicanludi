@@ -56,7 +56,7 @@ async function draftFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function NativeDraftBoard({
-  board, legalMoves, selected, mustContinueAt, lastMove, pendingCpuMove = null, showLastMoveHint = false, huffSquares = [], flipped = false, squareLayout = "traditional", disabled = false, preview = false, onSelect, onMove,
+  board, legalMoves, selected, mustContinueAt, lastMove, pendingCpuMove = null, showLastMoveHint = false, huffSquares = [], selectedHuffTarget = null, flipped = false, squareLayout = "traditional", disabled = false, preview = false, onSelect, onMove, onHuffTarget,
 }: {
   board: DraftBoard;
   legalMoves: DraftMove[];
@@ -66,12 +66,14 @@ export function NativeDraftBoard({
   pendingCpuMove?: DraftMove | null;
   showLastMoveHint?: boolean;
   huffSquares?: DraftCoord[];
+  selectedHuffTarget?: DraftCoord | null;
   flipped?: boolean;
   squareLayout?: DraftSquareLayout;
   disabled?: boolean;
   preview?: boolean;
   onSelect?: (c: DraftCoord | null) => void;
   onMove?: (m: DraftMove) => void;
+  onHuffTarget?: (c: DraftCoord) => void;
 }) {
   const c = useColors();
   const cell = 44;
@@ -98,6 +100,8 @@ export function NativeDraftBoard({
             const isLastFrom = showLastMoveHint && !pendingCpuMove && lastMove?.from.r === r && lastMove?.from.c === col;
             const isLastTo = showLastMoveHint && !pendingCpuMove && lastMove?.to.r === r && lastMove?.to.c === col;
             const isHuff = huffSet.has(key);
+            const isSelectedHuffTarget = selectedHuffTarget?.r === r && selectedHuffTarget?.c === col;
+            const canSelectHuffTarget = !disabled && !preview && isHuff && Boolean(onHuffTarget);
             const x = vc * cell;
             const y = vr * cell;
             const fill = !darkSq ? "#f2ead3" : isLastTo ? "#267357" : isLastFrom ? "#1e5c46" : "#174838";
@@ -105,7 +109,8 @@ export function NativeDraftBoard({
             return (
               <G key={key} onPress={() => {
                 if (preview || disabled) return;
-                if (target) onMove?.(target);
+                if (canSelectHuffTarget) onHuffTarget?.({ r, c: col });
+                else if (target) onMove?.(target);
                 else if (canSel) onSelect?.(isSel && !mustContinueAt ? null : { r, c: col });
                 else if (selected && !mustContinueAt) onSelect?.(null);
               }}>
@@ -113,7 +118,7 @@ export function NativeDraftBoard({
                 {isLastFrom && !piece && (
                   <Circle cx={x + cell / 2} cy={y + cell / 2} r={cell * 0.14} fill="rgba(246,194,24,0.45)" />
                 )}
-                {isHuff && <Rect x={x + 2} y={y + 2} width={cell - 4} height={cell - 4} fill="none" stroke={c.gold} strokeWidth={2.5} strokeDasharray="4,3" />}
+                {isHuff && <Rect x={x + 2} y={y + 2} width={cell - 4} height={cell - 4} fill="none" stroke={isSelectedHuffTarget ? c.destructive : c.gold} strokeWidth={isSelectedHuffTarget ? 4 : 2.5} strokeDasharray={isSelectedHuffTarget ? undefined : "4,3"} />}
                 {target && (
                   <Circle
                     cx={x + cell / 2}
@@ -166,12 +171,17 @@ export default function DraftScreen() {
   const [joinCode, setJoinCode] = useState("");
   const [name, setName] = useState(d.prefs.name || "");
   const [selected, setSelected] = useState<DraftCoord | null>(null);
+  const [selectedHuffTarget, setSelectedHuffTarget] = useState<DraftCoord | null>(null);
   const [pendingCpuMove, setPendingCpuMove] = useState<DraftMove | null>(null);
   const [showLastMoveHint, setShowLastMoveHint] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const soloRoom = useMemo(() => publicDraftRoom(soloGame, "solo-human"), [soloGame]);
+
+  useEffect(() => {
+    if (view !== "room" || !room?.canHuff) setSelectedHuffTarget(null);
+  }, [view, room?.canHuff]);
 
   // Auto-select ONLY during an active mid-turn multi-jump
   useEffect(() => {
@@ -197,6 +207,18 @@ export default function DraftScreen() {
     let commitTimer: ReturnType<typeof setTimeout> | null = null;
     const t = setTimeout(() => {
       if (cancelled) return;
+      const missedCaptureTarget = soloGame.pendingHuff?.bySide === soloGame.turn
+        ? soloGame.pendingHuff.squares[0]
+        : undefined;
+      if (missedCaptureTarget) {
+        setSoloGame(prev => {
+          if (prev.status !== "playing" || prev.turn !== "light" || !prev.pendingHuff) return prev;
+          const next = structuredClone(prev);
+          const cpu = next.players.find(p => p.side === "light")!;
+          return applyDraftAction(next, cpu.id, { type: "huff", target: missedCaptureTarget });
+        });
+        return;
+      }
       const mv = chooseDraftCpuMove(soloGame, difficulty);
       if (!mv) return;
       setPendingCpuMove(mv);
@@ -237,6 +259,7 @@ export default function DraftScreen() {
 
   const startSolo = () => {
     setSelected(null);
+    setSelectedHuffTarget(null);
     setSoloGame(createDraftGame("SOLO", "You", "solo-human", { solo: true, huffRule, cpuDifficulty: difficulty }));
     setView("solo");
   };
@@ -248,7 +271,7 @@ export default function DraftScreen() {
       const created = await draftFetch<PublicDraftRoom>("", {
         method: "POST", body: JSON.stringify({ name: name.trim(), huffRule }),
       });
-      setRoom(created); setRoomCode(created.code); setSelected(null); setView("room");
+      setRoom(created); setRoomCode(created.code); setSelected(null); setSelectedHuffTarget(null); setView("room");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not open Draughts room."); }
     finally { setBusy(false); }
   };
@@ -261,7 +284,7 @@ export default function DraftScreen() {
       const joined = await draftFetch<PublicDraftRoom>(`/${code}/join`, {
         method: "POST", body: JSON.stringify({ name: name.trim() }),
       });
-      setRoom(joined); setRoomCode(joined.code); setSelected(null); setView("room");
+      setRoom(joined); setRoomCode(joined.code); setSelected(null); setSelectedHuffTarget(null); setView("room");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not join Draughts room."); }
     finally { setBusy(false); }
   };
@@ -275,6 +298,7 @@ export default function DraftScreen() {
       });
       setRoom(updated);
       if (action.type === "move") setSelected(null);
+      if (action.type === "move" || action.type === "huff") setSelectedHuffTarget(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Action failed."); }
     finally { setBusy(false); }
   };
@@ -286,6 +310,8 @@ export default function DraftScreen() {
       ? soloRoom.winner
         ? (soloRoom.winner === "dark" ? "You win!" : "Computer wins!")
         : drawResultLabel(soloRoom.drawReason)
+      : soloRoom.canHuff && !myTurn
+        ? "Computer removes a missed-capture piece…"
       : pendingCpuMove
         ? (pendingCpuMove.captured ? "Computer jumping…" : "Computer moving…")
         : !myTurn
@@ -298,7 +324,6 @@ export default function DraftScreen() {
         <Card>
           <Copy large>{statusText}</Copy>
           <Copy muted>Dark {counts.dark} · Light {counts.light} · {huffRule ? "Mandatory capture · missed-piece penalty on" : "Strict mandatory capture"}</Copy>
-          {soloRoom.canHuff && <Button title="Remove missed piece" onPress={() => setSoloGame(p => applyDraftAction(structuredClone(p), "solo-human", { type: "huff" }))} />}
         </Card>
         <NativeDraftBoard
           board={soloRoom.board}
@@ -309,6 +334,7 @@ export default function DraftScreen() {
           pendingCpuMove={pendingCpuMove}
           showLastMoveHint={showLastMoveHint}
           huffSquares={soloRoom.canHuff ? soloRoom.pendingHuff?.squares : []}
+          selectedHuffTarget={!myTurn && soloRoom.canHuff ? soloRoom.pendingHuff?.squares[0] ?? null : null}
           squareLayout={soloRoom.squareLayout ?? "legacy"}
           disabled={!myTurn}
           onSelect={coord => {
@@ -359,7 +385,12 @@ export default function DraftScreen() {
                   ? (room.mustContinueAt ? "Multi-jump — continue capturing." : "Your turn")
                   : "Opponent’s turn"}</Copy>
               <Copy muted>Dark {counts.dark} · Light {counts.light}</Copy>
-              {room.canHuff && <Button title="Remove missed piece" disabled={busy} onPress={() => void actOnline({ type: "huff" })} />}
+              {room.canHuff && <>
+                <Copy>Choose one of the highlighted capturers. Other pieces cannot be removed.</Copy>
+                <Button title="Remove selected piece" disabled={busy || !selectedHuffTarget} onPress={() => {
+                  if (selectedHuffTarget) void actOnline({ type: "huff", target: selectedHuffTarget });
+                }} />
+              </>}
               {room.status === "playing" && room.drawOfferBy && room.drawOfferBy !== me?.side && <>
                 <Copy>Your opponent offered a draw.</Copy>
                 <Row>
@@ -378,9 +409,11 @@ export default function DraftScreen() {
               mustContinueAt={room.mustContinueAt}
               lastMove={room.lastMove}
               huffSquares={room.canHuff ? room.pendingHuff?.squares : []}
+              selectedHuffTarget={selectedHuffTarget}
               flipped={me?.side === "light"}
               squareLayout={room.squareLayout ?? "legacy"}
               disabled={!myTurn || busy}
+              onHuffTarget={room.canHuff ? setSelectedHuffTarget : undefined}
               onSelect={setSelected}
               onMove={m => {
                 if (Platform.OS !== "web") void Haptics.selectionAsync().catch(() => {});
