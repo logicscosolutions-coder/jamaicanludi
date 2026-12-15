@@ -544,8 +544,8 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.revision++;
     game.updatedAt = now;
     appendEvent(game, makeEvent("rule", now, game.huffRule
-      ? "Huff rule enabled: missing a jump lets your opponent huff that piece."
-      : "Strict mandatory capture enabled."));
+      ? "Mandatory capture enabled: skipping an available capture lets the opponent remove one eligible piece."
+      : "Strict mandatory capture enabled: non-capturing moves are blocked when a capture is available."));
     return game;
   }
 
@@ -591,17 +591,17 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
 
   if (action.type === "huff") {
     if (game.status !== "playing") throw new DraftError("Game is not in progress.", 409);
-    if (actor.side !== game.turn) throw new DraftError("You can only huff on your turn.", 409);
+    if (actor.side !== game.turn) throw new DraftError("You can only remove a missed-capture piece on your turn.", 409);
     if (!game.pendingHuff || game.pendingHuff.bySide !== actor.side || game.pendingHuff.squares.length === 0) {
-      throw new DraftError("There is no missed capture to huff.", 409);
+      throw new DraftError("There is no missed-capture piece to remove.", 409);
     }
     const target = action.target
       ? game.pendingHuff.squares.find(sq => sq.r === action.target!.r && sq.c === action.target!.c)
       : game.pendingHuff.squares[0];
-    if (!target) throw new DraftError("Choose a piece that missed a capture.", 400);
+    if (!target) throw new DraftError("Choose a piece that could have captured.", 400);
     if (game.drawOfferBy && game.drawOfferBy !== actor.side) {
       game.drawOfferBy = null;
-      appendEvent(game, makeEvent("draw-declined", now, `${actor.name} declined the draw offer by calling Huff.`, { kind: "draw", actorId: actor.id }));
+      appendEvent(game, makeEvent("draw-declined", now, `${actor.name} declined the draw offer by removing a missed-capture piece.`, { kind: "draw", actorId: actor.id }));
     }
     const piece = game.board[target.r]?.[target.c];
     if (piece && piece.side === otherSide(actor.side)) {
@@ -611,7 +611,7 @@ export function applyDraftAction(game: DraftGame, guestId: string, action: Draft
     game.pendingHuff = null;
     game.revision++;
     game.updatedAt = now;
-    appendEvent(game, makeEvent("huff", now, `${actor.name} called Huff and removed a piece!`, { kind: "huff", actorId: actor.id }));
+    appendEvent(game, makeEvent("huff", now, `${actor.name} removed a piece that could have captured!`, { kind: "huff", actorId: actor.id }));
     checkGameEnd(game, now);
     return game;
   }

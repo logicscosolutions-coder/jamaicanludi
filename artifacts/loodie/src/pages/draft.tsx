@@ -43,8 +43,8 @@ function DraftRulesCard() {
       <ul className="mt-3 space-y-1.5 text-xs text-foreground/80 list-disc pl-4">
         <li><strong>8×8 black squares:</strong> 12 pieces each, set on the first three rows. Black moves first; from Black’s side, the bottom-right square is playable and the bottom-left is light.</li>
         <li><strong>Men:</strong> Move 1 square diagonally forward. Capture diagonally <strong>forward or backward</strong>.</li>
-        <li><strong>Mandatory &amp; Opportune Take:</strong> Captures are compulsory, and you may pick any legal capture path (no need to take the longest). Multi-jumps must finish in the same turn.</li>
-        <li><strong>Huff rule (on by default):</strong> If you choose to skip a capture, your opponent may tap <strong>Huff!</strong> and remove the exposed piece before their move. Turn Huff off for strict mandatory captures.</li>
+        <li><strong>Captures &amp; Opportune Take:</strong> Captures are required. You may pick any legal capture path; you do not have to take the longest. Once started, a piece must continue capturing while another capture is available from its landing square. This applies to flying kings too.</li>
+        <li><strong>Mandatory capture (on by default):</strong> If a player skips an available capture, the opponent may remove one piece that could have captured—including a king—before moving. Turn it off to have the game block non-capturing moves directly.</li>
         <li><strong>Flying Kings:</strong> Crowned only when finishing a move on the opponent’s back row (passing through mid-jump does not crown). Kings slide and capture diagonally across multiple open squares.</li>
         <li><strong>Draws:</strong> Bare king against bare king; the same position with the same player to move occurring three times; 13 moves by three or more kings against one lone king (with no men on the board); or 15 consecutive king-only moves without a capture. Players in private rooms may also agree to a draw.</li>
         <li><strong>No legal move means a loss.</strong> Other material-only endings, such as two kings against one, are not automatically declared draws.</li>
@@ -187,8 +187,11 @@ export function DraftHubPage() {
                 checked={huffRule}
                 onChange={e => setHuffRule(e.target.checked)}
               />
-              Huff rule (on by default; off means mandatory captures)
+              Mandatory capture (on by default)
             </label>
+            <p className="ml-6 text-[11px] text-foreground/65">
+              On: a skipped capture lets your opponent remove one eligible piece. Off: the game blocks non-capturing moves.
+            </p>
             <button
               type="button"
               onClick={() => nav(`/draft/solo?difficulty=${difficulty}&huff=${huffRule ? '1' : '0'}`)}
@@ -251,16 +254,21 @@ export function DraftHubPage() {
                   />
                 </label>
               ) : (
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-[#0f8a43]"
-                    checked={huffRule}
-                    onChange={e => setHuffRule(e.target.checked)}
-                    data-testid="input-draft-huff"
-                  />
-                  Huff rule (on by default; off means mandatory captures)
-                </label>
+                <>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-[#163b30]">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-[#0f8a43]"
+                      checked={huffRule}
+                      onChange={e => setHuffRule(e.target.checked)}
+                      data-testid="input-draft-huff"
+                    />
+                    Mandatory capture (on by default)
+                  </label>
+                  <p className="ml-6 text-[11px] text-foreground/65">
+                    On: a skipped capture lets your opponent remove one eligible piece. Off: the game blocks non-capturing moves.
+                  </p>
+                </>
               )}
               {error && <p role="alert" className="text-xs font-bold text-[#9e1f18]">{error}</p>}
               <button
@@ -505,10 +513,10 @@ export function DraftSoloPage() {
             {room.canHuff && (
               <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
                 <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
-                  <ShieldAlert className="w-4 h-4 shrink-0" /> Missed capture! Call Huff before moving.
+                  <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Remove one eligible piece before moving.
                 </p>
                 <button type="button" onClick={handleHuff} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
-                  Huff!
+                  Remove missed piece
                 </button>
               </div>
             )}
@@ -548,8 +556,13 @@ export function DraftSoloPage() {
                   checked={huffRule}
                   onChange={e => { setHuffRule(e.target.checked); reset(difficulty, e.target.checked); }}
                 />
-                Huff rule (on by default)
+                Mandatory capture (on by default)
               </label>
+              <p className="text-[11px] text-foreground/65">
+                {huffRule
+                  ? 'If a player skips an available capture, the opponent may remove one piece that could have captured.'
+                  : 'Strict mode: the game blocks non-capturing moves whenever a capture is available.'}
+              </p>
             </div>
 
             <div className="rounded-2xl bg-[#1a1410] text-[#f6e9c9] p-4 sticker">
@@ -824,8 +837,13 @@ export function DraftRoomPage() {
                 disabled={!isHost || busy}
                 onChange={e => void act({ type: 'set_huff', huffRule: e.target.checked })}
               />
-              Huff rule (host setting; on by default)
+              Mandatory capture (host setting; on by default)
             </label>
+            <p className="text-[11px] text-foreground/65">
+              {room.huffRule
+                ? 'If a player skips an available capture, the opponent may remove one piece that could have captured before moving.'
+                : 'Strict mode: the game blocks non-capturing moves whenever a capture is available.'}
+            </p>
             {isHost ? (
               <button
                 type="button"
@@ -904,10 +922,10 @@ export function DraftRoomPage() {
               {room.canHuff && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#d9342b] bg-[#fff3d6] px-4 py-3">
                   <p className="text-xs font-bold text-[#9e1f18] flex items-center gap-1.5">
-                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent missed a capture! Tap Huff before moving.
+                    <ShieldAlert className="w-4 h-4 shrink-0" /> Opponent skipped a capture. Remove one eligible piece before moving.
                   </p>
                   <button type="button" disabled={busy} onClick={() => void act({ type: 'huff' })} className="rounded-xl bg-[#d9342b] px-3 py-1.5 text-xs font-extrabold text-[#fff6e6]">
-                    Huff!
+                    Remove missed piece
                   </button>
                 </div>
               )}

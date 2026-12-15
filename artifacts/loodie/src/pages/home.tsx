@@ -234,8 +234,11 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
                   checked={draftHuff}
                   onChange={e => setDraftHuff(e.target.checked)}
                 />
-                Huff rule (on by default; off means mandatory captures)
+                Mandatory capture (on by default)
               </label>
+              <p className="text-[11px] text-foreground/65">
+                If a player skips an available capture, the opponent may remove one piece that could have captured. Turn this off to have the game block non-capturing moves directly.
+              </p>
               <button
                 type="button"
                 onClick={() => navigate(`/draft/solo?difficulty=${draftDifficulty}&huff=${draftHuff ? '1' : '0'}`)}

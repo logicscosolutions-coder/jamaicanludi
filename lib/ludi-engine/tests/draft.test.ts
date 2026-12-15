@@ -115,6 +115,30 @@ test("multi-jump continues in the same turn and passing through back row mid-jum
   assert.equal(game.winner, "dark");
 });
 
+test("a flying king must continue capturing a second piece on the same diagonal", () => {
+  const game = createDraftGame("DRFT18", "Host", "g1", { huffRule: true });
+  joinDraftGame(game, "Guest", "g2", 500);
+  applyDraftAction(game, "g1", { type: "start" }, 600);
+
+  game.board = emptyBoard();
+  game.board[6][1] = { side: "dark", king: true };
+  game.board[4][3] = { side: "light", king: false };
+  game.board[2][5] = { side: "light", king: false };
+
+  applyDraftAction(game, "g1", { type: "move", from: { r: 6, c: 1 }, to: { r: 3, c: 4 } }, 1000);
+  assert.deepEqual(game.mustContinueAt, { r: 3, c: 4 });
+  assert.equal(game.turn, "dark");
+  const continuations = legalDraftMoves(game);
+  assert.equal(continuations.length, 2);
+  assert.ok(continuations.every(move => move.captured?.r === 2 && move.captured?.c === 5));
+
+  applyDraftAction(game, "g1", { type: "move", from: { r: 3, c: 4 }, to: { r: 1, c: 6 } }, 1500);
+  assert.equal(game.mustContinueAt, null);
+  assert.equal(game.turn, "light");
+  assert.equal(game.captures.dark, 2);
+  assert.equal(game.board[2][5], null);
+});
+
 test("ending a move on the back row crowns a Flying King that slides and captures across multiple squares", () => {
   const game = createDraftGame("DRFT05", "Host", "g1", { solo: true });
   game.board = emptyBoard();
@@ -163,6 +187,23 @@ test("optional Huff rule allows skipping a jump and lets opponent huff the offen
   assert.equal(game.board[5][2], null);
   assert.equal(game.pendingHuff, null);
   assert.equal(game.turn, "light"); // Still light's turn after huffing!
+});
+
+test("the missed-capture penalty can remove a flying king that skipped its diagonal capture", () => {
+  const game = createDraftGame("DRFT19", "Host", "g1", { huffRule: true });
+  joinDraftGame(game, "Guest", "g2", 500);
+  applyDraftAction(game, "g1", { type: "start" }, 600);
+
+  game.board = emptyBoard();
+  game.board[6][1] = { side: "dark", king: true };
+  game.board[4][3] = { side: "light", king: false };
+  game.board[2][5] = { side: "light", king: false };
+  game.board[5][6] = { side: "dark", king: false };
+
+  applyDraftAction(game, "g1", { type: "move", from: { r: 5, c: 6 }, to: { r: 4, c: 5 } }, 1000);
+  assert.deepEqual(game.pendingHuff?.squares, [{ r: 6, c: 1 }]);
+  applyDraftAction(game, "g2", { type: "huff", target: { r: 6, c: 1 } }, 1500);
+  assert.equal(game.board[6][1], null);
 });
 
 test("CPU selects valid moves at all difficulty levels including Champion", () => {
