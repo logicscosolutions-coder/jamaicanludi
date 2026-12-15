@@ -9,9 +9,17 @@ import { decodeRecordCursor, encodeRecordCursor } from "./record-cursor";
 
 export type RecordTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function seatOwner(store: RecordTx | typeof db, code: string, playerId: string) {
+export async function seatOwner(store: RecordTx | typeof db, code: string, playerId: string) {
   const [row] = await store.select().from(seats).where(and(eq(seats.roomCode, code), eq(seats.playerId, playerId)));
   return row?.userId;
+}
+
+/** Find an active, non-departed human seat owned by this signed-in account in this room. */
+export async function findOwnedSeat(store: RecordTx | typeof db, game: Game, account: string | null) {
+  if (!account) return undefined;
+  const [row] = await store.select().from(seats).where(and(eq(seats.roomCode, game.code), eq(seats.userId, account)));
+  if (!row) return undefined;
+  return game.players.find(p => p.id === row.playerId && !p.isCpu && !game.departed.includes(p.id));
 }
 
 export async function requireSeatOwner(tx: RecordTx, game: Game, identity: string, account: string | null) {
@@ -82,8 +90,22 @@ export async function cleanSeatLinks(tx: RecordTx, game: Game) {
 
 /** Viewer-specific eligibility; account IDs and frozen attribution stay private. */
 export async function roomView(game: Game, identity: string, account: string | null, roundId: string | null) {
-  const player = playerFor(game, identity);
-  const owner = player ? await seatOwner(db, game.code, player.id) : undefined;
+  const cookiePlayer = playerFor(game, identity);
+  let player = cookiePlayer;
+  let effectiveIdentity = identity;
+  let owner = cookiePlayer ? await seatOwner(db, game.code, cookiePlayer.id) : undefined;
+
+  // If a signed-in player returns from another browser/device (or after cookies cleared),
+  // automatically reconnect them to their own verified seat.
+  if (!cookiePlayer && account) {
+    const owned = await findOwnedSeat(db, game, account);
+    if (owned && game.members[owned.id]) {
+      player = owned;
+      effectiveIdentity = game.members[owned.id];
+      owner = account;
+    }
+  }
+
   let recordingStatus: "signed_out" | "guest" | "linked" | "recording" | "next_round" | "different_account";
   const allowed = seatAccessAllowed(owner, account);
   if (!allowed) recordingStatus = "different_account";
@@ -95,7 +117,7 @@ export async function roomView(game: Game, identity: string, account: string | n
       : [];
     recordingStatus = frozen?.userId === account ? "recording" : "next_round";
   }
-  return GetRoomResponse.parse({ ...publicGame(game, allowed ? identity : ""), recordingStatus });
+  return GetRoomResponse.parse({ ...publicGame(game, allowed ? effectiveIdentity : ""), recordingStatus });
 }
 
 export async function myRecord(account: string, cursor?: string) {

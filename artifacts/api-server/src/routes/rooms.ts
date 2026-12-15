@@ -8,7 +8,7 @@ import {
   GetRoomParams, LinkRoomAccountBody,
 } from "@workspace/api-zod";
 import { applyAction, createGame, GameError, join, playerFor, type Game } from "../lib/game";
-import { linkSeat, roomView } from "../lib/records";
+import { linkSeat, roomView, seatOwner } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
 import { isPlayableRoom, UNSUPPORTED_ROOM_MESSAGE } from "../lib/room-support";
 import { guestIdentity as guest } from "../lib/seat-identity";
@@ -117,5 +117,36 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   // They are not room state and must never be reconstructed by GET/polling.
   res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,
     milestoneAnnouncements: body.data.type === "move" ? milestoneAnnouncements : [] }));
+});
+
+router.post("/rooms/:code/reclaim", async (req, res): Promise<void> => {
+  const params = GetRoomParams.parse(req.params);
+  const playerId = typeof req.body?.playerId === "string" ? req.body.playerId.trim() : "";
+  if (!playerId || playerId.length > 80) {
+    res.status(400).json({ error: "Choose your player name to reclaim your seat." });
+    return;
+  }
+  const identity = guest(req, res);
+  const account = getAuth(req).userId;
+  const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
+    if (state.mode === "quick") {
+      throw new GameError("Quick Match seats cannot be reclaimed manually.", 403);
+    }
+    const target = state.players.find(p => p.id === playerId && !p.isCpu && !state.departed.includes(p.id));
+    if (!target) {
+      throw new GameError("That seat is no longer available at this table.", 404);
+    }
+    const owner = await seatOwner(tx, state.code, target.id);
+    if (owner && owner !== account) {
+      throw new GameError("This seat belongs to a signed-in account. Sign in with that account to rejoin.", 403);
+    }
+    const existing = playerFor(state, identity);
+    if (existing && existing.id !== target.id) {
+      throw new GameError("This browser is already seated as another player at this table.", 409);
+    }
+    state.members[target.id] = identity;
+    return state;
+  }, true);
+  res.json(await roomView(game, identity, account, roundId));
 });
 export default router;

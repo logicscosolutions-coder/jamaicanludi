@@ -116,7 +116,8 @@ test("verified records, private attribution and replay-safe round identities", {
     await assert.rejects(() => mutateRoom(f.code, f.guests[0], owners[1], g => g), /different account/);
     await assert.rejects(() => mutateRoom(f.code, f.guests[0], null, g => g), /different account/);
     const elsewhere = await roomView(current.state as Game, "not-the-original-cookie", owners[0], current.recordRoundId);
-    assert.equal(elsewhere.meId, null, "an account does not silently recover a guest-cookie seat");
+    assert.equal(elsewhere.meId, f.game.players[0].id, "the signed-in owner automatically reconnects to their own seat across browsers");
+    assert.equal(elsewhere.recordingStatus, "recording");
     await mutateRoom(f.code, f.guests[0], owners[0], g => applyAction(g, f.guests[0], { type: "leave" }));
     assert.equal((await myRecord(owners[0])).summary.normalWins, 1, "earned places survive departure");
     await finish(f, 1);

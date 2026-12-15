@@ -1,7 +1,7 @@
 import { db, roomsTable, quickEntriesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { committedStarts, committedCompletions, GameError, playerFor, type Game } from "@workspace/ludi-engine";
-import { cleanSeatLinks, commitRound, requireSeatOwner, type RecordTx } from "./records";
+import { cleanSeatLinks, commitRound, findOwnedSeat, requireSeatOwner, type RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
 import type { MilestoneDelivery } from "./accomplishments";
 import { recordAdultMove } from "./player-activity";
@@ -23,10 +23,17 @@ export async function mutateRoom(code: string, identity: string, account: string
     if (!isPlayableRoom(state.mode, state.capacity, state.players.length)) {
       throw new GameError(UNSUPPORTED_ROOM_MESSAGE, 410);
     }
-    await requireSeatOwner(tx, record.state as Game, identity, account);
-    const previousRevision = (record.state as Game).revision ?? 0;
-    const before = JSON.stringify(record.state);
-    const game = await update(record.state as Game, tx);
+    await requireSeatOwner(tx, state, identity, account);
+    // If a signed-in seat owner returns on a new browser cookie, rebind their seat to this browser.
+    if (!playerFor(state, identity) && account) {
+      const owned = await findOwnedSeat(tx, state, account);
+      if (owned) {
+        state.members[owned.id] = identity;
+      }
+    }
+    const previousRevision = state.revision ?? 0;
+    const before = JSON.stringify(state);
+    const game = await update(state, tx);
     if (JSON.stringify(game) === before && !forceWrite) return { game, completionEvents: [], milestoneAnnouncements: [], roundId: record.recordRoundId };
     const previous = JSON.parse(before) as Game;
     const completionEvents = [

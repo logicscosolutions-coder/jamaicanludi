@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'wouter';
+import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Bot, Eye, LogOut, WifiOff } from 'lucide-react';
-import type { ActionInput, LegalMove, Room } from '@workspace/api-client-react';
+import { ArrowUpRight, Bot, Eye, Loader2, LogOut, UserCheck, WifiOff } from 'lucide-react';
+import { getGetRoomQueryKey, type ActionInput, type LegalMove, type Room } from '@workspace/api-client-react';
+import { useAccount } from '@/hooks/use-account';
+import { signInHref } from '@/components/auth/clerk-config';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote } from '@/components/paint';
 import { MoveControls } from '@/components/room/move-controls';
@@ -24,6 +28,115 @@ import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
 import { PlayerHistoryModal } from '@/components/player-history-panel';
 import type { MomentKind } from '@/lib/game-moments';
+
+function SpectatorReclaimCard({ room }: { room: Room }) {
+  const account = useAccount();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [claimingId, setClaimingId] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const canReclaim = room.mode !== 'quick' && room.code !== 'PRACTICE';
+  const humanSeats = room.players.filter(p => !p.isCpu);
+
+  const reclaim = async (playerId: string) => {
+    if (claimingId) return;
+    setClaimingId(playerId);
+    setErr(null);
+    try {
+      const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+      const res = await fetch(`${base}/api/rooms/${encodeURIComponent(room.code)}/reclaim`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErr(typeof data?.error === 'string' ? data.error : 'Could not reconnect to that seat.');
+        return;
+      }
+      qc.setQueryData<Room>(getGetRoomQueryKey(room.code), data as Room);
+      setOpen(false);
+    } catch {
+      setErr('Could not reach the server. Try again in a moment.');
+    } finally {
+      setClaimingId(null);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm space-y-2.5" data-testid="text-spectator">
+      <div className="flex gap-2 font-semibold">
+        <Eye className="w-4 h-4 mt-0.5 shrink-0" />
+        <span>This game started without you. You&apos;re watching from the verandah.</span>
+      </div>
+
+      {canReclaim && humanSeats.length > 0 && (
+        <div className="border-t border-foreground/15 pt-2.5 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => { setOpen(v => !v); setErr(null); }}
+              data-testid="button-open-reclaim"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#156a4b] px-3.5 py-2 text-xs font-extrabold text-[#fffdf5] shadow-[0_3px_0_#0e5038] hover:bg-[#125a3f] transition-colors cursor-pointer"
+            >
+              <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              {open ? 'Hide seat list' : 'Already playing? Reclaim my seat'}
+            </button>
+            {account.kind === 'signed-out' && (
+              <Link
+                href={signInHref()}
+                className="inline-flex items-center gap-1 rounded-xl border border-foreground/30 bg-[#fffdf5] px-3 py-2 text-xs font-extrabold text-[#142622] hover:bg-[#fff8df]"
+                data-testid="link-reclaim-sign-in"
+              >
+                Sign in to auto-rejoin
+              </Link>
+            )}
+          </div>
+
+          {open && (
+            <div className="space-y-2 rounded-xl border border-foreground/15 bg-[#fffdf5] p-3" data-testid="panel-reclaim-seats">
+              <p className="text-xs text-[#4a625b]">
+                Tap your name below to reconnect this browser to your seat:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {humanSeats.map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    disabled={claimingId !== null}
+                    onClick={() => void reclaim(p.id)}
+                    data-testid={`button-reclaim-seat-${p.id}`}
+                    className="inline-flex items-center gap-2 rounded-xl border-2 border-[#163b30]/25 bg-card px-3 py-2 text-xs font-extrabold text-[#142622] hover:border-[#156a4b] hover:bg-[#eef9f1] disabled:opacity-50 cursor-pointer"
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full ring-1 ring-black/20"
+                      style={{ background: colorOf(p.color).fill }}
+                      aria-hidden="true"
+                    />
+                    {p.name}
+                    {claimingId === p.id && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+              {err && (
+                <div className="rounded-lg bg-[#fff3f2] px-2.5 py-2 text-xs font-semibold text-[#9e1f18] space-y-1.5" role="alert" data-testid="status-reclaim-error">
+                  <p>{err}</p>
+                  {account.kind === 'signed-out' && err.toLowerCase().includes('sign in') && (
+                    <Link href={signInHref()} className="inline-block font-extrabold underline text-[#156a4b]">
+                      Sign in now →
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface Props {
   room: Room;
@@ -267,9 +380,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           />
         )}
         {mySeat < 0 && (
-          <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm font-semibold flex gap-2" data-testid="text-spectator">
-            <Eye className="w-4 h-4 mt-0.5 shrink-0" /> This game started without you. You're watching from the verandah.
-          </div>
+          <SpectatorReclaimCard room={room} />
         )}
         {stale && (
           <div className="rounded-xl border-2 border-[#d9342b] px-4 py-2 text-sm font-semibold flex gap-2 text-[#9e1f18]" data-testid="text-stale">
