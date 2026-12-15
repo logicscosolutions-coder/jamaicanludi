@@ -18,6 +18,7 @@ import PrivacyPage from '@/pages/privacy';
 import SupportPage from '@/pages/support';
 import DeleteAccountPage from '@/pages/delete-account';
 import ProfilePage, { hasConfirmedUnder18 } from '@/pages/profile';
+import { readPractice, readRooms } from '@/lib/saved-games';
 import { getGetMyProfileQueryKey, useGetMyProfile } from '@workspace/api-client-react';
 import LeaderboardPage from '@/pages/leaderboard';
 import DraftAccomplishmentsPage from '@/pages/draft-accomplishments';
@@ -46,6 +47,28 @@ function HomeRedirect() {
   return <Home />;
 }
 
+const PROFILE_PROMPTED_PREFIX = 'loodie:profile-prompted:';
+
+function hasPromptedProfileThisSession(userId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(`${PROFILE_PROMPTED_PREFIX}${userId}`) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markPromptedProfileThisSession(userId: string) {
+  try {
+    window.sessionStorage.setItem(`${PROFILE_PROMPTED_PREFIX}${userId}`, '1');
+  } catch { /* ignore storage restrictions */ }
+}
+
+function hasSavedGameToResume(): boolean {
+  if (readRooms().codes.length > 0) return true;
+  const practice = readPractice();
+  return practice.kind === 'saved' && practice.game.status !== 'finished';
+}
+
 function SignedInPortalGate({ userId }: { userId: string }) {
   const under18 = hasConfirmedUnder18(userId);
   const profile = useGetMyProfile({
@@ -57,10 +80,12 @@ function SignedInPortalGate({ userId }: { userId: string }) {
       refetchOnWindowFocus: false,
     },
   });
-  if (!under18 && profile.data && !profile.data.profileConsent) {
+  const needsProfile = !under18 && Boolean(profile.data && !profile.data.profileConsent);
+  if (needsProfile && !hasSavedGameToResume() && !hasPromptedProfileThisSession(userId)) {
+    markPromptedProfileThisSession(userId);
     return <Redirect to="/profile?setup=1" />;
   }
-  return <UserPortal />;
+  return <UserPortal needsProfileSetup={needsProfile} />;
 }
 
 function UserPortalRoute() {

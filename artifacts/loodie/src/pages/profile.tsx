@@ -7,6 +7,7 @@ import {
   type PlayerProfile, type PlayerProfileInput,
 } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
+import { ContinueGames } from '@/components/continue-games';
 import { ProfileGameplayStats } from '@/components/player-history-panel';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
@@ -208,6 +209,7 @@ export default function ProfilePage() {
         <p className="ad-kicker">Player profile &amp; stats</p>
         <h1 className="ad-title">Player profile</h1>
         <p className="ad-sub mb-5">View your Ludi and Draughts stats, head-to-head opponents, and complete your adult stats profile.</p>
+        <ContinueGames />
         {account.kind === 'signed-in' ? <ProfileForm key={account.userId} userId={account.userId} />
           : account.kind === 'signed-out' ? <div className="ib-panel"><h2>Sign in to manage your profile</h2><p className="mt-2"><Link href={signInHref()} className="ad-btn solid" data-testid="link-profile-sign-in">Sign in</Link></p></div>
           : account.kind === 'loading' ? <div className="ad-skel" role="status" aria-label="Checking account" />

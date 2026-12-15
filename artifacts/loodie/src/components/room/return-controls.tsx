@@ -36,17 +36,17 @@ export function ReturnControls({ room, busy, act, onReturn }: {
   const recordMessage = accountRecordMessage(room);
   return <div className="mt-3 space-y-2" data-testid="panel-return-room">
     {joined && <button className="jm-ghost" disabled={busy} onClick={() => setChoosing(v => !v)} data-testid="button-save-room">Save & return home</button>}
-    {choosing && <div className="rounded-xl border border-[#bdccbb] bg-card p-3 text-sm" data-testid="panel-exit-choice">
-      <strong>Your seat stays yours on this browser.</strong>
-      <p className="my-2">Online moves are already saved on the server. Returning home does not leave or forfeit your seat. Keep this browser’s guest cookie; links alone cannot restore a seat on another device.</p>
-       {recordMessage && <p className="my-2" data-testid="text-save-return-recording-note">{recordMessage}</p>}
-      <p className="my-2">{room.paused ? 'The table is paused until the host resumes.' : room.status !== 'playing' ? 'The lobby or result remains available.' : host ? 'Pause the whole table first, or return while play and any turn timer continue.' : 'Only the host can pause. Play and any turn timer continue while you are away; ask the host to pause first if needed.'}</p>
-      <div className="flex flex-wrap gap-2">
-        {host && room.status === 'playing' && !room.paused && <button className="jm-ghost" disabled={busy} data-testid="button-pause-return" onClick={async () => {
+    {choosing && <div className="rounded-xl border-2 border-[#156a4b]/25 bg-card p-3.5 text-sm shadow-sm" data-testid="panel-exit-choice">
+      <strong className="text-[#142622]">Your seat is saved on this browser.</strong>
+      <p className="my-1.5 text-xs text-[#4a625b]">Every move is saved on the server. When you come back to Home, tap <strong>Rejoin game</strong> at the top to jump straight back in.</p>
+      {recordMessage && <p className="my-1.5 text-xs text-[#4a625b]" data-testid="text-save-return-recording-note">{recordMessage}</p>}
+      <p className="my-1.5 text-xs text-[#4a625b]">{room.paused ? 'The table is paused until the host resumes.' : room.status !== 'playing' ? 'The lobby or result stays open.' : host ? 'Pause the whole table first, or return while play and any turn timer continue.' : 'Only the host can pause. Play and any turn timer continue while you are away.'}</p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {host && room.status === 'playing' && !room.paused && <button className="inline-flex items-center gap-1.5 rounded-xl bg-[#156a4b] px-3.5 py-2 text-xs font-extrabold text-[#fffdf5] shadow-[0_3px_0_#0e5038] hover:bg-[#125a3f] transition-colors cursor-pointer" disabled={busy} data-testid="button-pause-return" onClick={async () => {
           const paused = await act({ type: 'pause' });
           if (paused?.paused) onReturn();
         }}>Pause table & return</button>}
-        <button className="jm-ghost" disabled={busy} onClick={onReturn} data-testid="button-return-keep-seat">{room.status === 'playing' && !room.paused ? 'Return without pausing' : 'Return home · keep seat'}</button>
+        <button className={host && room.status === 'playing' && !room.paused ? 'jm-ghost' : 'inline-flex items-center gap-1.5 rounded-xl bg-[#156a4b] px-3.5 py-2 text-xs font-extrabold text-[#fffdf5] shadow-[0_3px_0_#0e5038] hover:bg-[#125a3f] transition-colors cursor-pointer'} disabled={busy} onClick={onReturn} data-testid="button-return-keep-seat">{room.status === 'playing' && !room.paused ? 'Return without pausing' : 'Return home · keep seat'}</button>
         <button className="jm-ghost" disabled={busy} onClick={() => setChoosing(false)}>Stay at table</button>
       </div>
     </div>}

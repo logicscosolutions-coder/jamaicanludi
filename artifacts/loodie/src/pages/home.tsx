@@ -277,13 +277,13 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           <p className="jm-eyebrow">Roll in together</p>
           <h1 className="jm-title">Good times.<span>Good company.</span></h1>
           <p className="jm-deck">Pull up a seat for a round of Ludi. Make a private room, share the code, and let the family talk get lively.</p>
+          <ContinueGames />
           {hub}
           <Link href="/demo" className="jm-try" data-testid="link-try-demo">
             <span className="jm-try-icon" aria-hidden="true"><Dices size={18} /></span>
             <span className="jm-try-copy"><strong>Try gameplay solo</strong><span>Practice table against three computer players. No room needed.</span></span>
             <ArrowUpRight size={17} aria-hidden="true" />
           </Link>
-          <ContinueGames />
           <div className="qm-choice" role="group" aria-label="Choose how to play online" data-testid="group-play-choice">
             <Link href="/quick-match" className="qm-choice-card sea" data-testid="link-quick-match">
               <Globe2 size={20} aria-hidden="true" />
