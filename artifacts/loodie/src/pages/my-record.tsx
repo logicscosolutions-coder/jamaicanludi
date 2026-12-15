@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import { ArrowLeft, Award, Bot, Lock, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, Award, Bot, Clock, Lock, RefreshCw, Users } from 'lucide-react';
 import { type PersonalResult, type PlayerRecord } from '@workspace/api-client-react';
 import { useRecordHistory } from '@/hooks/use-record-history';
 import { SiteHeader } from '@/components/site-header';
+import { UnfinishedRoundActions } from '@/components/unfinished-round-actions';
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
 import { colorOf, errorMessage, errorStatus } from '@/lib/game';
@@ -57,24 +58,53 @@ const tiles: { key: keyof PlayerRecord['summary']; label: string; note: string }
 
 type HistoryControls = { hasMore: boolean; loading: boolean; busy: boolean; error: string | null; load: () => void; retry: () => void };
 
+function initialRecordTab(): 'human' | 'cpu' | 'unfinished' {
+  if (typeof window === 'undefined') return 'human';
+  const param = new URLSearchParams(window.location.search).get('tab');
+  if (param === 'unfinished' || param === 'cpu' || param === 'human') return param;
+  return 'human';
+}
+
 function Record({ record, history }: { record: PlayerRecord; history: HistoryControls }) {
-  const [tab, setTab] = useState<'human' | 'cpu'>('human');
+  const [tab, setTab] = useState<'human' | 'cpu' | 'unfinished'>(initialRecordTab);
   const split = useMemo(() => ({
     human: record.recentResults.filter(r => !r.hasCpu),
     cpu: record.recentResults.filter(r => r.hasCpu),
+    unfinished: record.recentResults.filter(r => r.finishKind === 'unfinished' && !r.tableFinished),
   }), [record.recentResults]);
   const list = split[tab];
   const earned = record.achievements.filter(a => a.earnedAt).length;
   return (
     <div className="ac-record rise" data-testid="state-record-ready">
       <section className="ac-tiles" aria-label="Totals">
-        {tiles.map((t, i) => (
-          <div key={t.key} className={`ac-tile${i === 0 ? ' ac-tile-lead' : ''}`} data-testid={`stat-${t.key}`}>
-            <span className="ac-tile-n">{record.summary[t.key]}</span>
-            <span className="ac-tile-l">{t.label}</span>
-            <span className="ac-tile-s">{t.note}</span>
-          </div>
-        ))}
+        {tiles.map((t, i) => {
+          const isUnfinishedTile = t.key === 'unfinishedMatches' && record.summary[t.key] > 0;
+          if (isUnfinishedTile) {
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setTab('unfinished');
+                  document.getElementById('round-history-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="ac-tile ac-tile-clickable"
+                data-testid={`stat-${t.key}`}
+              >
+                <span className="ac-tile-n">{record.summary[t.key]}</span>
+                <span className="ac-tile-l">{t.label}</span>
+                <span className="ac-tile-s">Tap to resume or invite players</span>
+              </button>
+            );
+          }
+          return (
+            <div key={t.key} className={`ac-tile${i === 0 ? ' ac-tile-lead' : ''}`} data-testid={`stat-${t.key}`}>
+              <span className="ac-tile-n">{record.summary[t.key]}</span>
+              <span className="ac-tile-l">{t.label}</span>
+              <span className="ac-tile-s">{t.note}</span>
+            </div>
+          );
+        })}
       </section>
 
       <section className="ac-section">
@@ -103,7 +133,7 @@ function Record({ record, history }: { record: PlayerRecord; history: HistoryCon
         )}
       </section>
 
-      <section className="ac-section">
+      <section className="ac-section" id="round-history-section">
         <div className="ac-section-head">
           <h2>Round history</h2>
           <span className="ac-mono">{record.recentResults.length} results loaded · totals and badges include all rounds</span>
@@ -111,11 +141,12 @@ function Record({ record, history }: { record: PlayerRecord; history: HistoryCon
         <div className="ac-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'human'} onClick={() => setTab('human')} data-testid="tab-results-human"><Users size={15} aria-hidden="true" /> Friends only <em>{split.human.length}</em></button>
           <button type="button" role="tab" aria-selected={tab === 'cpu'} onClick={() => setTab('cpu')} data-testid="tab-results-cpu"><Bot size={15} aria-hidden="true" /> With computer players <em>{split.cpu.length}</em></button>
+          <button type="button" role="tab" aria-selected={tab === 'unfinished'} onClick={() => setTab('unfinished')} data-testid="tab-results-unfinished"><Clock size={15} aria-hidden="true" /> Unfinished <em>{split.unfinished.length}</em></button>
         </div>
         {list.length === 0 ? (
           <div className="ac-empty-card" data-testid="state-results-empty">
-            <strong>{record.recentResults.length === 0 ? 'No verified rounds yet.' : tab === 'human' ? 'No friends-only rounds in this list.' : 'No rounds with computer players in this list.'}</strong>
-            <span>Create or join an online room while signed in and the result lands here once it is secured.</span>
+            <strong>{record.recentResults.length === 0 ? 'No verified rounds yet.' : tab === 'unfinished' ? 'No unfinished games waiting.' : tab === 'human' ? 'No friends-only rounds in this list.' : 'No rounds with computer players in this list.'}</strong>
+            <span>{tab === 'unfinished' ? 'Any active online table you leave mid-game will appear here so you can rejoin and invite everyone back.' : 'Create or join an online room while signed in and the result lands here once it is secured.'}</span>
             <Link href="/" className="ac-rs-btn" data-testid="link-results-play">Set up a room</Link>
           </div>
         ) : (
@@ -165,6 +196,7 @@ function outcome(r: PersonalResult): { label: string; detail: string; tone: stri
 
 function ResultRow({ r }: { r: PersonalResult }) {
   const o = outcome(r);
+  const canResume = r.finishKind === 'unfinished' && !r.tableFinished;
   return (
     <li className="ac-result" data-testid={`row-result-${r.roundId}`}>
       <span className="ac-result-chip" style={{ background: colorOf(r.color).fill }} aria-hidden="true" />
@@ -181,6 +213,7 @@ function ResultRow({ r }: { r: PersonalResult }) {
         <span>Room {r.roomCode}</span>
         {!r.securedAt && <span className="ac-pending">Not yet secured</span>}
       </div>
+      {canResume && <UnfinishedRoundActions roomCode={r.roomCode} />}
     </li>
   );
 }

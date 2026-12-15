@@ -126,6 +126,9 @@
 .jl-modern .ac-result-chip { width:14px; height:14px; border-radius:50%; box-shadow:inset 0 0 0 2px #14262233; }
 .jl-modern .ac-result-main, .jl-modern .ac-result-meta, .jl-modern .ac-result-when { display:flex; flex-direction:column; gap:2px; font-size:12.5px; color:#587069; min-width:0; }
 .jl-modern .ac-result-when { text-align:right; }
+.jl-modern .ac-result-actions { grid-column:2 / -1; display:flex; flex-direction:column; gap:6px; padding-top:8px; margin-top:2px; border-top:1px dashed #dde3d7; }
+.jl-modern .ac-tile-clickable { cursor:pointer; text-align:left; transition:border-color .15s, background .15s, transform .15s; }
+.jl-modern .ac-tile-clickable:hover { border-color:#156a4b; background:#f4fbf6; transform:translateY(-1px); }
 .jl-modern .ac-out { font-size:15px; font-weight:800; color:#142622; }
 .jl-modern .ac-out-gold { color:#8a5d10; } .jl-modern .ac-out-green { color:#156a4b; } .jl-modern .ac-out-red { color:#9e1f18; } .jl-modern .ac-out-muted { color:#6b8078; }
 .jl-modern .ac-pending { color:#8a5d10; }
