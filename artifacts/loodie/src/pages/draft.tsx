@@ -106,15 +106,6 @@ export function DraftHubPage() {
           </Link>
         </div>
 
-        <nav className="flex flex-wrap gap-2" aria-label="Draughts records and competition">
-          <Link href="/draft/accomplishments" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3.5 py-2 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]" data-testid="link-draft-accomplishments">
-            <Trophy className="h-4 w-4" /> My Draughts milestones
-          </Link>
-          <Link href="/draft/leaderboard" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d4a017]/50 bg-[#fff8df] px-3.5 py-2 text-xs font-bold text-[#163b30] hover:bg-[#fff1bb]" data-testid="link-draft-leaderboard">
-            <Trophy className="h-4 w-4 text-[#b8860b]" /> Draughts leaderboard
-          </Link>
-        </nav>
-
         <section
           className="rounded-3xl border-2 border-[#163b30]/15 bg-card p-4 sm:p-5"
           aria-label="Jamaican Draughts board preview"
@@ -764,15 +755,6 @@ export function DraftRoomPage() {
             {copied ? 'Invite copied!' : 'Share invite link'}
           </button>
         </div>
-
-        <nav className="flex flex-wrap gap-2" aria-label="Draughts records">
-          <Link href="/draft/accomplishments" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]">
-            <Trophy className="h-3.5 w-3.5" /> Draughts milestones
-          </Link>
-          <Link href="/draft/leaderboard" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#163b30]/20 bg-card px-3 py-1.5 text-xs font-bold text-[#163b30] hover:bg-[#eaf7ee]">
-            <Trophy className="h-3.5 w-3.5" /> Draughts leaderboard
-          </Link>
-        </nav>
 
         {error && <p role="alert" className="rounded-xl border-2 border-[#d9342b] bg-[#fff3f2] px-4 py-2 text-xs font-bold text-[#9e1f18]">{error}</p>}
 
