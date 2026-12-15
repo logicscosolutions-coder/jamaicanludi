@@ -17,7 +17,8 @@ import DownloadPage from '@/pages/download';
 import PrivacyPage from '@/pages/privacy';
 import SupportPage from '@/pages/support';
 import DeleteAccountPage from '@/pages/delete-account';
-import ProfilePage from '@/pages/profile';
+import ProfilePage, { hasConfirmedUnder18 } from '@/pages/profile';
+import { getGetMyProfileQueryKey, useGetMyProfile } from '@workspace/api-client-react';
 import LeaderboardPage from '@/pages/leaderboard';
 import DraftAccomplishmentsPage from '@/pages/draft-accomplishments';
 import DraftLeaderboardPage from '@/pages/draft-leaderboard';
@@ -45,6 +46,23 @@ function HomeRedirect() {
   return <Home />;
 }
 
+function SignedInPortalGate({ userId }: { userId: string }) {
+  const under18 = hasConfirmedUnder18(userId);
+  const profile = useGetMyProfile({
+    query: {
+      queryKey: [...getGetMyProfileQueryKey(), userId],
+      enabled: !under18,
+      staleTime: 60_000,
+      retry: 0,
+      refetchOnWindowFocus: false,
+    },
+  });
+  if (!under18 && profile.data && !profile.data.profileConsent) {
+    return <Redirect to="/profile?setup=1" />;
+  }
+  return <UserPortal />;
+}
+
 function UserPortalRoute() {
   const account = useAccount();
   if (account.kind === 'loading' || account.kind === 'unavailable') {
@@ -54,7 +72,7 @@ function UserPortalRoute() {
   }
   return (
     <>
-      <Show when="signed-in"><UserPortal /></Show>
+      <Show when="signed-in">{account.kind === 'signed-in' ? <SignedInPortalGate userId={account.userId} /> : <UserPortal />}</Show>
       <Show when="signed-out"><Redirect to="/" /></Show>
     </>
   );
