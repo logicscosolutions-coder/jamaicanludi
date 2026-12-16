@@ -53,9 +53,21 @@ export default function RoomPage() {
     refetchInterval: visible ? 10000 : false,
   } });
   const milestones = useMilestoneAnnouncements(account.kind === 'signed-in' ? `${account.userId}:${code}` : null, visible, settings.data?.milestoneMessagesEnabled === true);
-  const roomQ = useGetRoom(code, { query: { queryKey: getGetRoomQueryKey(code), refetchInterval: 1000, retry: 1,
+  const roomQ = useGetRoom(code, { query: {
+    queryKey: getGetRoomQueryKey(code),
+    refetchInterval: (query) => {
+      if (!visible) return false;
+      const status = (query.state.data as Room | undefined)?.status;
+      return status === 'finished' ? 5000 : 1000;
+    },
+    refetchOnWindowFocus: true,
+    retry: 1,
     structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
   } });
+  useEffect(() => {
+    if (visible) void roomQ.refetch();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
   const action = useRoomAction();
   const { capture, error: actionError, setError: setActionError } = useRoomVisit(code);
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -186,7 +198,7 @@ export default function RoomPage() {
       <Shell>
         {accountKey && <QuickTable key={`${accountKey}:${code}`} room={room} accountKey={accountKey} chatHost={chatHost} />}
         {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-quick-not-member">This public table is for its four seated players. <Link href="/quick-match" className="underline">Go to your Quick Match</Link>.</p>}
-        <GameView room={publicView} sidePanel={<div ref={setChatHost} className="qm-side-slot" />} act={act} busy={action.isPending} error={actionError} onLeave={leave} stale={roomQ.isError}
+        <GameView room={publicView} sidePanel={<div ref={setChatHost} className="qm-side-slot" />} act={act} busy={action.isPending} error={actionError} onLeave={leave} stale={roomQ.isError} onRetry={() => void roomQ.refetch()}
           finishedPanel={accountKey ? <QuickFinishedPanel key={accountKey} onLeave={leave} busy={action.isPending} /> : undefined}
           milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss} />} />
       </Shell>
@@ -228,7 +240,7 @@ export default function RoomPage() {
       {tools}
       {joined && <FixedGameColorPreference room={room} />}
       {!joined && <SpectatorLiveBar room={room} />}
-      <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError}
+      <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError} onRetry={() => void roomQ.refetch()}
         milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss} />} />
       {!joined && <div className="mt-6"><OpenMobileRoom code={code} /></div>}
     </Shell>

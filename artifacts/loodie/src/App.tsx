@@ -1,34 +1,15 @@
-import { type ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Show } from '@clerk/react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import NotFound from '@/pages/not-found';
 import Home from '@/pages/home';
 import RoomPage from '@/pages/room';
-import RulesPage from '@/pages/rules';
-import DemoPage from '@/pages/demo';
-import UserPortal from '@/pages/user-portal';
-import MyRecordPage from '@/pages/my-record';
-import AccomplishmentsPage from '@/pages/accomplishments';
-import FeedbackInboxPage from '@/pages/feedback-inbox';
-import DownloadPage from '@/pages/download';
-import PrivacyPage from '@/pages/privacy';
-import SupportPage from '@/pages/support';
-import DeleteAccountPage from '@/pages/delete-account';
-import ProfilePage, { hasConfirmedUnder18 } from '@/pages/profile';
+import { hasConfirmedUnder18 } from '@/pages/profile';
 import { readPractice, readRooms } from '@/lib/saved-games';
 import { getGetMyProfileQueryKey, useGetMyProfile } from '@workspace/api-client-react';
-import LeaderboardPage from '@/pages/leaderboard';
-import DraftAccomplishmentsPage from '@/pages/draft-accomplishments';
-import DraftLeaderboardPage from '@/pages/draft-leaderboard';
-import AdminAnalyticsPage from '@/pages/admin-analytics';
-import QuickMatchPage from '@/pages/quick-match';
-import AdminQuickMatchPage from '@/pages/admin-quick-match';
-import { DraftHubPage, DraftRoomPage, DraftSoloPage } from '@/pages/draft';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
-import { SignInPage, SignUpPage } from '@/pages/auth';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
 import { basePath } from '@/components/auth/clerk-config';
 import { useAccount } from '@/hooks/use-account';
@@ -38,7 +19,48 @@ import '@/feedback.css';
 import '@/release.css';
 import '@/admin.css';
 
-const queryClient = new QueryClient();
+// Lazy-load secondary pages so Home and Invite Room pages stay lean on mobile data.
+const NotFound = lazy(() => import('@/pages/not-found'));
+const RulesPage = lazy(() => import('@/pages/rules'));
+const DemoPage = lazy(() => import('@/pages/demo'));
+const UserPortal = lazy(() => import('@/pages/user-portal'));
+const MyRecordPage = lazy(() => import('@/pages/my-record'));
+const AccomplishmentsPage = lazy(() => import('@/pages/accomplishments'));
+const FeedbackInboxPage = lazy(() => import('@/pages/feedback-inbox'));
+const DownloadPage = lazy(() => import('@/pages/download'));
+const PrivacyPage = lazy(() => import('@/pages/privacy'));
+const SupportPage = lazy(() => import('@/pages/support'));
+const DeleteAccountPage = lazy(() => import('@/pages/delete-account'));
+const ProfilePage = lazy(() => import('@/pages/profile'));
+const LeaderboardPage = lazy(() => import('@/pages/leaderboard'));
+const DraftAccomplishmentsPage = lazy(() => import('@/pages/draft-accomplishments'));
+const DraftLeaderboardPage = lazy(() => import('@/pages/draft-leaderboard'));
+const AdminAnalyticsPage = lazy(() => import('@/pages/admin-analytics'));
+const QuickMatchPage = lazy(() => import('@/pages/quick-match'));
+const AdminQuickMatchPage = lazy(() => import('@/pages/admin-quick-match'));
+const DraftHubPage = lazy(() => import('@/pages/draft').then((m) => ({ default: m.DraftHubPage })));
+const DraftRoomPage = lazy(() => import('@/pages/draft').then((m) => ({ default: m.DraftRoomPage })));
+const DraftSoloPage = lazy(() => import('@/pages/draft').then((m) => ({ default: m.DraftSoloPage })));
+const SignInPage = lazy(() => import('@/pages/auth').then((m) => ({ default: m.SignInPage })));
+const SignUpPage = lazy(() => import('@/pages/auth').then((m) => ({ default: m.SignUpPage })));
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      gcTime: 5 * 60 * 1000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function RouteLoading() {
+  return (
+    <div className="min-h-[40vh] grid place-items-center p-8 text-sm font-semibold text-[#4a625b]" role="status">
+      Loading Jamaican Ludi…
+    </div>
+  );
+}
 
 /** Public landing for guests (also while auth loads or is unavailable); signed-in players go to their hub. */
 function HomeRedirect() {
@@ -106,6 +128,7 @@ function UserPortalRoute() {
 function Router() {
   return (
     <RoutedErrorBoundary>
+      <Suspense fallback={<RouteLoading />}>
       <Switch>
         <Route path="/" component={HomeRedirect} />
         <Route path="/user-portal" component={UserPortalRoute} />
@@ -133,6 +156,7 @@ function Router() {
         <Route path="/draft/:code" component={DraftRoomPage} />
         <Route component={NotFound} />
       </Switch>
+      </Suspense>
       <FeedbackSlot />
     </RoutedErrorBoundary>
   );

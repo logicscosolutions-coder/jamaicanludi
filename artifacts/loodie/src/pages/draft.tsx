@@ -997,20 +997,52 @@ export function DraftRoomPage() {
 
   useEffect(() => {
     let alive = true;
+    let inFlight = false;
+    let timer: number | undefined;
+    let lastStatus: string | undefined;
+
+    const schedule = () => {
+      if (!alive) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      if (document.visibilityState !== 'visible') return;
+      const delay = lastStatus === 'finished' ? 5000 : 1400;
+      timer = window.setTimeout(() => { void poll(); }, delay);
+    };
+
     const poll = async () => {
+      if (!alive || inFlight) return;
+      inFlight = true;
       try {
         const next = await getDraftRoom(code);
         if (!alive) return;
+        lastStatus = next.status;
         setRoom(next);
         setError('');
       } catch (err) {
         if (!alive) return;
         setError(err instanceof Error ? err.message : 'Could not load Draughts room.');
+      } finally {
+        inFlight = false;
+        schedule();
       }
     };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void poll();
+      } else if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
     void poll();
-    const timer = window.setInterval(poll, 1400);
-    return () => { alive = false; window.clearInterval(timer); };
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [code]);
 
   useEffect(() => {

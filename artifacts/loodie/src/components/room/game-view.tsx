@@ -156,6 +156,7 @@ interface Props {
   error: string | null;
   onLeave: () => void;
   stale: boolean;
+  onRetry?: () => void;
   /** Replaces the online winner panel (used by the solo practice table). */
   finishedPanel?: ReactNode;
   leaveLabel?: string;
@@ -169,7 +170,7 @@ interface Props {
   initialResultsPreview?: number;
 }
 
-export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false, sidePanel }: Props & { sidePanel?: import('react').ReactNode }) {
+export function GameView({ room, act, busy, error, onLeave, stale, onRetry, finishedPanel, leaveLabel = 'Leave game', rollNote = 'Online rolls always land on the board, so every roll is valid.', enable3DPreview = false, allowMomentPreview = false, initialMomentPreview, initialResultsPreview, guidance, milestoneNotice, controlsDisabled = false, sidePanel }: Props & { sidePanel?: import('react').ReactNode }) {
   const { moment, preview, dismiss, feedback } = useGameMoments(room, allowMomentPreview ? initialMomentPreview : undefined);
   const taunts = useTableTaunts(room);
   const secondsLeft = useTurnClock(room);
@@ -583,8 +584,21 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
           <SpectatorReclaimCard room={room} />
         )}
         {stale && (
-          <div className="rounded-xl border-2 border-[#d9342b] px-4 py-2 text-sm font-semibold flex gap-2 text-[#9e1f18]" data-testid="text-stale">
-            <WifiOff className="w-4 h-4 mt-0.5" /> Connection shaky. Showing the last board we saw.
+          <div className="rounded-xl border-2 border-[#d9342b] bg-[#fff5f5] px-4 py-2.5 text-sm font-semibold flex flex-wrap items-center justify-between gap-2 text-[#9e1f18]" role="status" data-testid="text-stale">
+            <span className="inline-flex items-center gap-2">
+              <WifiOff className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Reconnecting… Showing the last board we saw.
+            </span>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                data-testid="button-retry-connection"
+                className="rounded-lg bg-[#9e1f18] px-3 py-1 text-xs font-extrabold text-[#fffdf5] hover:bg-[#7d1711] cursor-pointer"
+              >
+                Retry now
+              </button>
+            )}
           </div>
         )}
 

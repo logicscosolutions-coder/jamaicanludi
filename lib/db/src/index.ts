@@ -10,7 +10,20 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const parsedMax = Number(process.env.PG_POOL_MAX);
+const maxConnections = Number.isFinite(parsedMax) && parsedMax >= 5 && parsedMax <= 100 ? Math.floor(parsedMax) : 20;
+
+export const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: maxConnections,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 5_000,
+});
+
+pool.on("error", (err) => {
+  console.error("Unexpected idle PostgreSQL client error:", err.message);
+});
+
 export const db = drizzle(pool, { schema });
 
 export * from "./schema";

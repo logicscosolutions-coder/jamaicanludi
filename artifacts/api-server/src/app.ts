@@ -8,6 +8,7 @@ import { GameError } from "./lib/game";
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
+import { createRateLimiter } from "./middlewares/rate-limit";
 
 const app: Express = express();
 
@@ -44,6 +45,28 @@ app.use(
     ),
   })),
 );
+
+const roomCreateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 30,
+  message: "You are creating rooms very quickly. Wait a moment and try again.",
+});
+
+const roomActionLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 240,
+  message: "Too many table actions right now. Wait a moment and try again.",
+});
+
+if (process.env.NODE_ENV === "production") {
+  app.post("/api/rooms", roomCreateLimiter);
+  app.post("/api/draft/rooms", roomCreateLimiter);
+  app.post("/api/rooms/:code/join", roomActionLimiter);
+  app.post("/api/rooms/:code/action", roomActionLimiter);
+  app.post("/api/rooms/:code/reclaim", roomActionLimiter);
+  app.post("/api/draft/rooms/:code/join", roomActionLimiter);
+  app.post("/api/draft/rooms/:code/action", roomActionLimiter);
+}
 
 app.use("/api", router);
 app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
