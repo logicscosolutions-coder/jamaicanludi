@@ -10,7 +10,7 @@ declare global {
   }
 }
 
-export const ADSENSE_CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.trim() || '';
+export const ADSENSE_CLIENT = (import.meta.env.VITE_ADSENSE_CLIENT as string | undefined)?.trim() || 'ca-pub-2420191000271905';
 
 export const ADSENSE_SLOTS = {
   'home-footer': (import.meta.env.VITE_ADSENSE_SLOT_HOME as string | undefined)?.trim() || '',
@@ -64,7 +64,7 @@ export function ensureAdSenseScript(userId?: string | null): boolean {
   if (!isAdsConfigured() || typeof document === 'undefined') return false;
   applyNonPersonalizedFlag(shouldForceNonPersonalized(userId));
   if (scriptLoaded) return true;
-  const existing = document.querySelector<HTMLScriptElement>('script[data-loodie-adsense="1"]');
+  const existing = document.querySelector<HTMLScriptElement>('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]');
   if (existing) {
     scriptLoaded = true;
     return true;
@@ -72,7 +72,6 @@ export function ensureAdSenseScript(userId?: string | null): boolean {
   const script = document.createElement('script');
   script.async = true;
   script.crossOrigin = 'anonymous';
-  script.dataset.loodieAdsense = '1';
   script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(ADSENSE_CLIENT)}`;
   document.head.appendChild(script);
   scriptLoaded = true;

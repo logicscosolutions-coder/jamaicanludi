@@ -1,2 +1,1 @@
-# Paste your Google AdSense publisher line below once your account is approved:
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-2420191000271905, DIRECT, f08c47fec0942fa0
