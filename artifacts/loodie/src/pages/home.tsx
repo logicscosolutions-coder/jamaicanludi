@@ -11,7 +11,8 @@ import { SiteHeader } from '@/components/site-header';
 import { errorMessage } from '@/lib/game';
 import { createDraftRoom, joinDraftRoom } from '@/lib/draft-api';
 import { ContinueGames } from '@/components/continue-games';
-import { playerName as rememberedName } from '@/lib/saved-games';
+import { ContinueDraftGames } from '@/components/draft/continue-draft-games';
+import { playerName as rememberedName, rememberDraftRoom } from '@/lib/saved-games';
 import { COLORS as seatColors, MIN_PLAYERS, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { DRAFT_DIFFICULTIES, type DraftDifficulty } from '@workspace/ludi-engine/draft';
 import { ColorPreference } from '@/components/color-preference';
@@ -65,6 +66,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
       const room = draftMode === 'create'
         ? await createDraftRoom(playerName, draftHuff)
         : await joinDraftRoom(code, playerName);
+      try { rememberDraftRoom(room.code); } catch { /* ignore storage errors */ }
       navigate(`/draft/${room.code}`);
     } catch (err) {
       setDraftError(err instanceof Error ? err.message : 'Could not open Draughts table.');
@@ -193,6 +195,8 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             </div>
             <h1 className="jm-title">Jamaican Draughts.<span>Your move.</span></h1>
             <p className="jm-deck">8×8 black playable squares, forward &amp; backward captures, flying kings, and clear draw rules. Challenge the computer or open a private 2-player table.</p>
+
+            <ContinueDraftGames />
 
             <div className="rounded-2xl border-2 border-[#163b30]/15 bg-[#fffdf7] p-4 space-y-3" data-testid="home-draft-solo-card">
               <div className="flex items-center justify-between gap-2">

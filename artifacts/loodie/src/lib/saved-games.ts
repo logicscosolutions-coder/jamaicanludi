@@ -4,6 +4,7 @@ import { reportInvitationEvent } from './invitation-analytics';
 
 export const PRACTICE_KEY = 'loodie:practice:v1';
 export const ROOMS_KEY = 'loodie:rooms:v1';
+export const DRAFT_ROOMS_KEY = 'loodie:draft-rooms:v1';
 export const PRACTICE_HUMAN = 'demo-human';
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const number = z.number().int().nonnegative();
@@ -170,6 +171,27 @@ export function forgetRoom(code: string, store?: Store) {
   const current = readRooms(store);
   if (current.error) throw new Error(current.error);
   (store ?? window.localStorage).setItem(ROOMS_KEY, JSON.stringify({ version: 1, codes: current.codes.filter(c => c !== code) }));
+}
+export function readDraftRooms(store?: Store): { codes: string[]; error?: string } {
+  try {
+    const raw = (store ?? window.localStorage).getItem(DRAFT_ROOMS_KEY);
+    if (raw === null) return { codes: [] };
+    return { codes: [...new Set(codesSchema.parse(JSON.parse(raw)).codes)] };
+  } catch { return { codes: [], error: 'Draughts shortcuts cannot be read. Browser storage may be blocked or unreadable.' }; }
+}
+export function rememberDraftRoom(code: string, store?: Store) {
+  const normalized = code.trim().toUpperCase();
+  const current = readDraftRooms(store);
+  if (current.error) throw new Error(current.error);
+  if (current.codes.includes(normalized)) return;
+  const next = codesSchema.parse({ version: 1, codes: [normalized, ...current.codes].slice(0, 32) });
+  (store ?? window.localStorage).setItem(DRAFT_ROOMS_KEY, JSON.stringify(next));
+}
+export function forgetDraftRoom(code: string, store?: Store) {
+  const normalized = code.trim().toUpperCase();
+  const current = readDraftRooms(store);
+  if (current.error) throw new Error(current.error);
+  (store ?? window.localStorage).setItem(DRAFT_ROOMS_KEY, JSON.stringify({ version: 1, codes: current.codes.filter(c => c !== normalized) }));
 }
 export function playerName() {
   try { return window.localStorage.getItem('loodie:name') ?? ''; } catch { return ''; }

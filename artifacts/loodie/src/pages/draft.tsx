@@ -29,6 +29,8 @@ import { cpuPersonaName, pickCpuBanter, readDraftSeries, recordDraftSeriesResult
 import { TauntBar } from '@/components/room/taunt-bar';
 import { installTauntAudioUnlock, playTauntVoice, readVoicePreference, stopTauntVoice, unlockTauntAudio, writeVoicePreference } from '@/lib/taunt-voice';
 import { createDraftRoom, getDraftRoom, joinDraftRoom, linkDraftAccount, sendDraftAction, type DraftRoomData } from '@/lib/draft-api';
+import { ContinueDraftGames } from '@/components/draft/continue-draft-games';
+import { rememberDraftRoom } from '@/lib/saved-games';
 
 const NAME_KEY = 'loodie:name';
 
@@ -123,6 +125,7 @@ export function DraftHubPage() {
       const room = mode === 'create'
         ? await createDraftRoom(name.trim(), huffRule)
         : await joinDraftRoom(code.trim().toUpperCase(), name.trim());
+      try { rememberDraftRoom(room.code); } catch { /* ignore storage errors */ }
       nav(`/draft/${room.code}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open Draughts table.');
@@ -149,6 +152,8 @@ export function DraftHubPage() {
             <Repeat2 className="w-4 h-4" /> Flip back to Ludi
           </Link>
         </div>
+
+        <ContinueDraftGames heading="Your Draughts games in progress" />
 
         <section
           className="rounded-3xl border-2 border-[#163b30]/15 bg-card p-4 sm:p-5"
@@ -1044,6 +1049,11 @@ export function DraftRoomPage() {
       if (timer !== undefined) window.clearTimeout(timer);
     };
   }, [code]);
+
+  useEffect(() => {
+    if (!room?.meId) return;
+    try { rememberDraftRoom(room.code); } catch { /* ignore storage errors */ }
+  }, [room?.code, room?.meId]);
 
   useEffect(() => {
     if (!room?.canHuff) setSelectedHuffTarget(null);

@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, Dices, PauseCircle, Play, RefreshCw, Users, X } from 'lucide-react';
 import { useGetRoom, getGetRoomQueryKey } from '@workspace/api-client-react';
-import { discardPracticeSafely, forgetRoom, PracticeConflict, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
+import { discardPracticeSafely, forgetRoom, PracticeConflict, readDraftRooms, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
+import { ContinueDraftGames } from '@/components/draft/continue-draft-games';
 import { errorStatus, errorMessage } from '@/lib/game';
 
 export function ContinueGames() {
   const [practice, setPractice] = useState(readPractice);
   const [rooms, setRooms] = useState(readRooms);
+  const [draftRooms, setDraftRooms] = useState(readDraftRooms);
   const [error, setError] = useState('');
-  const refresh = () => { setPractice(readPractice()); setRooms(readRooms()); };
+  const refresh = () => { setPractice(readPractice()); setRooms(readRooms()); setDraftRooms(readDraftRooms()); };
   useEffect(() => {
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', refresh);
@@ -29,7 +31,7 @@ export function ContinueGames() {
     }
   };
 
-  const hasContent = practice.kind !== 'none' || rooms.codes.length > 0 || Boolean(rooms.error) || Boolean(error);
+  const hasContent = practice.kind !== 'none' || rooms.codes.length > 0 || draftRooms.codes.length > 0 || Boolean(rooms.error) || Boolean(error);
   if (!hasContent) return null;
 
   return (
@@ -43,6 +45,8 @@ export function ContinueGames() {
           }}
         />
       ))}
+
+      <ContinueDraftGames />
 
       {practice.kind === 'saved' && (
         <div className="rounded-2xl border-2 border-[#163b30]/20 bg-[#f4fbf6] p-3.5 shadow-sm">
