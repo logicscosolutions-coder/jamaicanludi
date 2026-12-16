@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight, Eye, Loader2 } from 'lucide-react';
 import { getGetRoomQueryKey, useJoinRoom, type Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
 import { ErrorNote, Label, PaintButton, PaintInput } from '@/components/paint';
@@ -13,7 +13,7 @@ import { useRoomVisit } from '@/hooks/use-room-visit';
 import { joinFailureOutcome, reportInvitationEvent } from '@/lib/invitation-analytics';
 import { reportColorPreferenceEntry } from '@/lib/color-preference';
 
-export function JoinForm({ room }: { room: Room }) {
+export function JoinForm({ room, onSpectate }: { room: Room; onSpectate?: () => void }) {
   const qc = useQueryClient();
   const join = useJoinRoom();
   const preference = useColorPreference();
@@ -64,8 +64,13 @@ export function JoinForm({ room }: { room: Room }) {
         </div>
 
         {full ? (
-          <div className="mt-8">
-            <ErrorNote testId="text-room-full">This lobby is full. Ask the host to remove a computer player or wait for an available seat.</ErrorNote>
+          <div className="mt-8 space-y-4">
+            <ErrorNote testId="text-room-full">All {room.capacity} seats are filled. You can still pull up a chair and watch the game live from the verandah.</ErrorNote>
+            {onSpectate && (
+              <PaintButton type="button" tone="gold" onClick={onSpectate} data-testid="button-spectate-lobby">
+                <Eye className="w-5 h-5" /> Watch as spectator
+              </PaintButton>
+            )}
           </div>
         ) : (
           <form onSubmit={submit} className="mt-8 rounded-2xl bg-card sticker p-5 max-w-md" data-testid="form-join">
@@ -86,6 +91,16 @@ export function JoinForm({ room }: { room: Room }) {
               {join.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <ArrowRight className="w-5 h-5" />}
               Sit down
             </PaintButton>
+            {onSpectate && (
+              <button
+                type="button"
+                onClick={onSpectate}
+                data-testid="button-spectate-lobby"
+                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-foreground/20 bg-background/70 px-4 py-2 text-xs font-extrabold text-[#163b30] hover:border-[#156a4b] hover:bg-[#eef9f1] transition-colors cursor-pointer"
+              >
+                <Eye className="w-4 h-4" aria-hidden="true" /> Just watching? Spectate from the verandah
+              </button>
+            )}
           </form>
         )}
       </div>

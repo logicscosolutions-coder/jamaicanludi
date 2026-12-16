@@ -1,7 +1,7 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
 import '@/quick.css';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { ArrowUpRight, Bot, CircleDot, Dices, Flame, Globe2, Loader2, Repeat2, Sparkles, Trophy, Users } from 'lucide-react';
+import { ArrowUpRight, Bot, CircleDot, Dices, Eye, Flame, Globe2, Loader2, Repeat2, Sparkles, Trophy, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { getGetRoomQueryKey, useCreateRoom, useJoinRoom } from '@workspace/api-client-react';
@@ -325,9 +325,39 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             </label>}
             <ColorPreference preference={preference} capacity={mode === 'create' ? seats : undefined} disabled={busy} />
             <button className="jm-submit" type="submit" disabled={busy} data-testid="button-submit-home">{busy ? 'Connecting…' : mode === 'create' ? 'Set up a room' : 'Get in the game'} {busy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}</button>
+            {mode === 'join' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const code = inviteCode.trim().toUpperCase();
+                  if (!code) { setError('Enter the room code you want to watch.'); return; }
+                  setError('');
+                  navigate(`/room/${code}?spectate=1`);
+                }}
+                data-testid="button-spectate-home"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163b30]/25 bg-[#fffdf5] px-4 py-2.5 text-sm font-extrabold text-[#163b30] hover:border-[#156a4b] hover:bg-[#eef9f1] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Eye size={16} aria-hidden="true" /> Watch as spectator
+              </button>
+            )}
             <p className="jm-form-hint">Private by default. Share your invite link only with your crew.</p>
-            <p className="jm-form-hint" data-testid="text-board-kind">Traditional board for 2–4 players. Start when two or more friends are seated.</p>
-            {error && <div className="jm-notice jm-error" role="alert" data-testid="text-home-error">{error}</div>}
+            <p className="jm-form-hint" data-testid="text-board-kind">Traditional board for 2–4 players. Extra friends can watch live as spectators.</p>
+            {error && (
+              <div className="jm-notice jm-error space-y-2" role="alert" data-testid="text-home-error">
+                <p>{error}</p>
+                {mode === 'join' && inviteCode.trim().length > 0 && /full|started|underway/i.test(error) && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/room/${inviteCode.trim().toUpperCase()}?spectate=1`)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#156a4b] px-3 py-1.5 text-xs font-extrabold text-[#fffdf5] hover:bg-[#125a3f] cursor-pointer"
+                    data-testid="button-error-spectate"
+                  >
+                    <Eye size={13} aria-hidden="true" /> Watch this table live
+                  </button>
+                )}
+              </div>
+            )}
           </form>
           <label className="jm-board-mode">
             <CircleDot size={14} aria-hidden="true" />

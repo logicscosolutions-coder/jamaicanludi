@@ -1041,6 +1041,8 @@ export const linkRoomAccountResponseServerNowMin = 0;
 
 export const linkRoomAccountResponseRevisionMin = 0;
 
+export const linkRoomAccountResponseSpectatorCountMin = 0;
+
 
 
 export const LinkRoomAccountResponse = zod.object({
@@ -1110,7 +1112,8 @@ export const LinkRoomAccountResponse = zod.object({
   "pausedRemainingMs": zod.int().min(linkRoomAccountResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(linkRoomAccountResponseServerNowMin).optional(),
   "revision": zod.int().min(linkRoomAccountResponseRevisionMin).optional(),
-  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.'),
+  "spectatorCount": zod.int().min(linkRoomAccountResponseSpectatorCountMin).optional().describe('Count of active viewers watching this table from the verandah.')
 })
 
 
@@ -1151,6 +1154,8 @@ export const createRoomResponsePausedRemainingMsMin = 0;
 export const createRoomResponseServerNowMin = 0;
 
 export const createRoomResponseRevisionMin = 0;
+
+export const createRoomResponseSpectatorCountMin = 0;
 
 
 
@@ -1221,7 +1226,8 @@ export const CreateRoomResponse = zod.object({
   "pausedRemainingMs": zod.int().min(createRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(createRoomResponseServerNowMin).optional(),
   "revision": zod.int().min(createRoomResponseRevisionMin).optional(),
-  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.'),
+  "spectatorCount": zod.int().min(createRoomResponseSpectatorCountMin).optional().describe('Count of active viewers watching this table from the verandah.')
 })
 
 
@@ -1250,6 +1256,8 @@ export const getRoomResponsePausedRemainingMsMin = 0;
 export const getRoomResponseServerNowMin = 0;
 
 export const getRoomResponseRevisionMin = 0;
+
+export const getRoomResponseSpectatorCountMin = 0;
 
 
 
@@ -1320,7 +1328,8 @@ export const GetRoomResponse = zod.object({
   "pausedRemainingMs": zod.int().min(getRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(getRoomResponseServerNowMin).optional(),
   "revision": zod.int().min(getRoomResponseRevisionMin).optional(),
-  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.'),
+  "spectatorCount": zod.int().min(getRoomResponseSpectatorCountMin).optional().describe('Count of active viewers watching this table from the verandah.')
 })
 
 
@@ -1361,6 +1370,8 @@ export const joinRoomResponsePausedRemainingMsMin = 0;
 export const joinRoomResponseServerNowMin = 0;
 
 export const joinRoomResponseRevisionMin = 0;
+
+export const joinRoomResponseSpectatorCountMin = 0;
 
 
 
@@ -1431,7 +1442,8 @@ export const JoinRoomResponse = zod.object({
   "pausedRemainingMs": zod.int().min(joinRoomResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(joinRoomResponseServerNowMin).optional(),
   "revision": zod.int().min(joinRoomResponseRevisionMin).optional(),
-  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.'),
+  "spectatorCount": zod.int().min(joinRoomResponseSpectatorCountMin).optional().describe('Count of active viewers watching this table from the verandah.')
 })
 
 
@@ -1492,6 +1504,8 @@ export const roomActionResponsePausedRemainingMsMin = 0;
 export const roomActionResponseServerNowMin = 0;
 
 export const roomActionResponseRevisionMin = 0;
+
+export const roomActionResponseSpectatorCountMin = 0;
 
 
 
@@ -1562,7 +1576,8 @@ export const RoomActionResponse = zod.object({
   "pausedRemainingMs": zod.int().min(roomActionResponsePausedRemainingMsMin).nullish(),
   "serverNow": zod.int().min(roomActionResponseServerNowMin).optional(),
   "revision": zod.int().min(roomActionResponseRevisionMin).optional(),
-  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.')
+  "recordingStatus": zod.enum(['signed_out', 'guest', 'linked', 'recording', 'next_round', 'different_account']).optional().describe('Viewer-specific record eligibility. No account identifiers are exposed.'),
+  "spectatorCount": zod.int().min(roomActionResponseSpectatorCountMin).optional().describe('Count of active viewers watching this table from the verandah.')
 })
 
 

@@ -66,11 +66,21 @@ function SpectatorReclaimCard({ room }: { room: Room }) {
   };
 
   return (
-    <div className="rounded-xl border-2 border-foreground bg-[#f6c218]/30 px-4 py-3 text-sm space-y-2.5" data-testid="text-spectator">
-      <div className="flex gap-2 font-semibold">
-        <Eye className="w-4 h-4 mt-0.5 shrink-0" />
-        <span>This game started without you. You&apos;re watching from the verandah.</span>
+    <div className="rounded-2xl border border-[#d2dbce] bg-[#fffdf5] px-3.5 py-3 text-xs sm:text-sm space-y-2.5" data-testid="text-spectator">
+      <div className="flex items-center justify-between gap-2 font-bold text-[#163b30]">
+        <div className="flex items-center gap-2">
+          <Eye className="w-4 h-4 shrink-0 text-[#0f8a43]" />
+          <span>Watching from the verandah</span>
+        </div>
+        {(room.spectatorCount ?? 0) > 0 && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#eef9f1] border border-[#0f8a43]/25 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0f8a43]">
+            {room.spectatorCount} watching
+          </span>
+        )}
       </div>
+      <p className="text-xs text-[#4a625b]">
+        Enjoy the match! You can grab a seat when the host opens the next lobby.
+      </p>
 
       {canReclaim && humanSeats.length > 0 && (
         <div className="border-t border-foreground/15 pt-2.5 space-y-2">
@@ -470,6 +480,17 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
+            {(room.spectatorCount ?? 0) > 0 && (
+              <div className="mt-1.5 flex items-center justify-center">
+                <span
+                  className="inline-flex items-center gap-1 rounded-full bg-[#eef9f1] border border-[#0f8a43]/25 px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#0f8a43]"
+                  data-testid="badge-spectator-count"
+                >
+                  <Eye className="h-3 w-3" aria-hidden="true" />
+                  {room.spectatorCount} {room.spectatorCount === 1 ? 'spectator' : 'spectators'} watching from the verandah
+                </span>
+              </div>
+            )}
             {showStripLegend && (
               <div
                 className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 border-t border-foreground/10 pt-1.5 text-[10px] font-medium text-foreground/65"

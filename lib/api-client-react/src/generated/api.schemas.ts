@@ -975,6 +975,11 @@ export interface Room {
   revision?: number;
   /** Viewer-specific record eligibility. No account identifiers are exposed. */
   recordingStatus?: RoomRecordingStatus;
+  /**
+     * Count of active viewers watching this table from the verandah.
+     * @minimum 0
+     */
+  spectatorCount?: number;
 }
 
 export interface HealthStatus {

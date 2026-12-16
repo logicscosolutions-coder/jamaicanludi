@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, Redirect, useLocation, useParams, useSearch } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
-import { Home as HomeIcon, RefreshCw } from 'lucide-react';
+import { Check, Eye, Home as HomeIcon, RefreshCw, Share2, Users } from 'lucide-react';
 import { getGetRoomQueryKey, useGetRoom, useRoomAction, getGetMySettingsQueryKey, useGetMySettings, type ActionInput, type Room } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
+import { LudiBoard } from '@/components/ludi-board';
 import { PaintButton } from '@/components/paint';
 import { JoinForm } from '@/components/room/join-form';
 import { Lobby } from '@/components/room/lobby';
 import { PlayerSymbolsControl } from '@/components/player-symbol';
 import { GameView } from '@/components/room/game-view';
-import { errorMessage, errorStatus } from '@/lib/game';
+import { colorOf, errorMessage, errorStatus } from '@/lib/game';
+import { copyInvite, inviteUrl, shareInvite } from '@/lib/share-invite';
 import { useCpuTurns } from '@/hooks/use-cpu-turns';
 import { newestRoom } from '@/lib/room-time';
 import { isWithinPlayerLimit, MAX_PLAYERS } from '@workspace/ludi-engine';
@@ -63,7 +65,12 @@ export default function RoomPage() {
   const joined = !!room?.meId && !!room.players.some(p => p.id === room.meId);
   const arrivals = useLobbyArrivals(joined ? room : undefined);
   const search = useSearch();
-  const continuing = new URLSearchParams(search).get('continue') === '1';
+  const searchParams = new URLSearchParams(search);
+  const continuing = searchParams.get('continue') === '1';
+  const [spectatingLobby, setSpectatingLobby] = useState(() => searchParams.get('spectate') === '1');
+  useEffect(() => {
+    if (searchParams.get('spectate') === '1') setSpectatingLobby(true);
+  }, [search]);
   useInvitationVisit(code, continuing, roomQ);
   useEffect(() => {
     if (!joined || room?.mode === 'quick' || /^Q[0-9A-F]{16}$/.test(code)) return; // public tables are never private shortcuts
@@ -187,18 +194,24 @@ export default function RoomPage() {
   }
 
   const tools = <>
-    {!joined && <OpenMobileRoom code={code} />}
     {storageError && <p role="alert" className="my-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="text-room-storage-error">{storageError} <Link href="/" className="underline">Home</Link></p>}
-    <RecordingStatus room={room} joined={joined} />
-    <ReturnControls room={room} busy={action.isPending || roomQ.isError} act={act} onReturn={returnHome} />
+    {joined && <RecordingStatus room={room} joined={joined} />}
+    {joined && <ReturnControls room={room} busy={action.isPending || roomQ.isError} act={act} onReturn={returnHome} />}
   </>;
 
   if (room.status === 'lobby') {
     if (!joined) {
+      if (spectatingLobby) {
+        return (
+          <Shell>
+            <SpectatorLobbyView room={room} onTakeSeat={() => setSpectatingLobby(false)} />
+          </Shell>
+        );
+      }
       return (
         <Shell>
-          <OpenMobileRoom code={code} />
-          <JoinForm room={room} />
+          <JoinForm room={room} onSpectate={() => setSpectatingLobby(true)} />
+          <div className="mt-6"><OpenMobileRoom code={code} /></div>
         </Shell>
       );
     }
@@ -214,12 +227,124 @@ export default function RoomPage() {
     <Shell>
       {tools}
       {joined && <FixedGameColorPreference room={room} />}
-      {!joined && <p role="status" className="mt-3 rounded-xl bg-[#f6c218]/25 p-3 text-sm" data-testid="text-invite-started">
-        {room.status === 'finished' ? 'This game has finished.' : 'This game is already underway.'} New or departed guests can watch, but must wait for the host’s next lobby to join. Your guest cookie, not a name or invite link, identifies an existing seat.
-      </p>}
+      {!joined && <SpectatorLiveBar room={room} />}
       <GameView room={room} act={act} busy={action.isPending} error={actionError ?? cpuError} onLeave={leave} stale={roomQ.isError}
         milestoneNotice={<MilestoneNotice awards={milestones.awards} dismiss={milestones.dismiss} />} />
+      {!joined && <div className="mt-6"><OpenMobileRoom code={code} /></div>}
     </Shell>
+  );
+}
+
+function ShareWatchButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleShare = async () => {
+    const url = `${inviteUrl(code)}?spectate=1`;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      const res = await shareInvite(code, url, navigator.share.bind(navigator));
+      if (res === 'shared' || res === 'cancelled') return;
+    }
+    const ok = await copyInvite(url, 'link');
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void handleShare()}
+      data-testid="button-share-spectate"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-[#156a4b]/35 bg-[#eef9f1] px-3 py-1.5 text-xs font-extrabold text-[#156a4b] hover:bg-[#dff4e5] transition-colors cursor-pointer"
+    >
+      {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Share2 className="h-3.5 w-3.5" aria-hidden="true" />}
+      {copied ? 'Watch link copied!' : 'Invite to watch'}
+    </button>
+  );
+}
+
+function SpectatorLiveBar({ room }: { room: Room }) {
+  return (
+    <div
+      role="status"
+      className="mx-auto mt-2 mb-1 flex max-w-[680px] flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#cfe0d3] bg-[#f4fbf6] px-3.5 py-2 text-xs text-[#163b30] shadow-xs"
+      data-testid="text-invite-started"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#16a34a] shadow-[0_0_0_3px_rgba(22,163,74,0.2)]" aria-hidden="true" />
+        <span className="font-extrabold">
+          {room.status === 'finished' ? 'Finished table · Spectator view' : 'Watching live · Room ' + room.code}
+        </span>
+        {(room.spectatorCount ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#163b30] px-2 py-0.5 font-mono text-[10px] font-bold text-[#f6c218]">
+            <Eye className="h-3 w-3" aria-hidden="true" /> {room.spectatorCount}
+          </span>
+        )}
+      </div>
+      <div className="flex items-center gap-2">
+        <ShareWatchButton code={room.code} />
+        <Link href="/" className="text-xs font-bold text-[#4a625b] underline hover:text-[#142622]">
+          Leave
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function SpectatorLobbyView({ room, onTakeSeat }: { room: Room; onTakeSeat: () => void }) {
+  const full = room.players.length >= room.capacity;
+  const host = room.players.find(p => p.id === room.hostId);
+  return (
+    <div className="mx-auto max-w-[680px] space-y-3 pt-3 rise" data-testid="panel-spectator-lobby">
+      <section className="rounded-2xl border border-[#cfe0d3] bg-[#fffdf5] p-4 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#163b30] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#f6c218]">
+            <span className="inline-block h-2 w-2 rounded-full bg-[#4ade80]" aria-hidden="true" />
+            Watching Room {room.code}
+          </div>
+          <div className="flex items-center gap-2">
+            {(room.spectatorCount ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#eef9f1] border border-[#0f8a43]/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0f8a43]">
+                <Eye className="h-3 w-3" aria-hidden="true" /> {room.spectatorCount} watching
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-foreground/65">
+              <Users className="h-3.5 w-3.5" aria-hidden="true" /> {room.players.length}/{room.capacity}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-sm font-medium text-[#37534a]">
+          {host
+            ? `Waiting for ${host.name} to start — live play will appear here automatically.`
+            : 'Waiting for the host to start — live play will appear here automatically.'}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="list-spectator-seated">
+          {room.players.map(p => (
+            <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-foreground/20 bg-background/70 px-2.5 py-1 text-xs font-bold text-[#142622]">
+              <span className="h-2.5 w-2.5 rounded-full border border-foreground/40" style={{ background: colorOf(p.color).fill }} />
+              {p.name}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {!full && (
+            <PaintButton type="button" tone="green" className="!py-1.5 !px-3.5 !text-xs" onClick={onTakeSeat} data-testid="button-spectator-take-seat">
+              Seat open · Sit down
+            </PaintButton>
+          )}
+          <ShareWatchButton code={room.code} />
+          <Link href="/" className="ml-auto inline-flex items-center gap-1 text-xs font-bold text-[#4a625b] underline hover:text-[#142622]">
+            <HomeIcon className="h-3.5 w-3.5" aria-hidden="true" /> Home
+          </Link>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[520px] w-full">
+        <LudiBoard players={room.players} className="w-full drop-shadow-[0_18px_24px_rgba(60,30,10,.28)]" />
+      </div>
+    </div>
   );
 }
 
@@ -227,7 +352,12 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh]">
       <SiteHeader />
-      <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16"><PlayerSymbolsControl />{children}</main>
+      <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
+        {children}
+        <div className="mt-6 max-w-[680px] mx-auto">
+          <PlayerSymbolsControl />
+        </div>
+      </main>
     </div>
   );
 }

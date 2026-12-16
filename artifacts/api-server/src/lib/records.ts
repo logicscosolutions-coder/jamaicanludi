@@ -6,7 +6,7 @@ import { GetRoomResponse, GetMyRecordResponse } from "@workspace/api-zod";
 import { achievementProgress, personalOutcomes, seatAccessAllowed } from "./record-model";
 import { commitAccomplishments, type MilestoneDelivery } from "./accomplishments";
 import { decodeRecordCursor, encodeRecordCursor } from "./record-cursor";
-import { isSeatOnline, touchSeatPresence } from "./room-presence";
+import { countSpectators, isSeatOnline, removeSpectatorPresence, touchSeatPresence, touchSpectatorPresence } from "./room-presence";
 
 export type RecordTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -111,6 +111,9 @@ export async function roomView(game: Game, identity: string, account: string | n
   const allowed = seatAccessAllowed(owner, account);
   if (allowed && player) {
     touchSeatPresence(game.code, player.id);
+    removeSpectatorPresence(game.code, identity);
+  } else if (game.mode !== "quick") {
+    touchSpectatorPresence(game.code, identity);
   }
   if (!allowed) recordingStatus = "different_account";
   else if (!account) recordingStatus = "signed_out";
@@ -126,7 +129,8 @@ export async function roomView(game: Game, identity: string, account: string | n
     ...p,
     online: p.isCpu ? true : isSeatOnline(game.code, p.id),
   }));
-  return GetRoomResponse.parse({ ...view, players: playersWithPresence, recordingStatus });
+  const spectatorCount = game.mode === "quick" ? 0 : countSpectators(game.code);
+  return GetRoomResponse.parse({ ...view, players: playersWithPresence, recordingStatus, spectatorCount });
 }
 
 export async function myRecord(account: string, cursor?: string) {

@@ -1226,6 +1226,10 @@ components:
           type: string
           enum: [signed_out, guest, linked, recording, next_round, different_account]
           description: Viewer-specific record eligibility. No account identifiers are exposed.
+        spectatorCount:
+          type: integer
+          minimum: 0
+          description: Count of active viewers watching this table from the verandah.
     MilestoneAnnouncement:
       type: object
       required: [id, earnedAt, title]
