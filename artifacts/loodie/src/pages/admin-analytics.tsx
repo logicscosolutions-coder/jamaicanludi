@@ -29,28 +29,72 @@ function serverMsg(e: unknown): string | null {
 function Locked({ title, children, id }: { title: string; children?: ReactNode; id: string }) {
   return <div className="ib-panel" role="status" data-testid={`status-admin-${id}`}><Lock className="w-6 h-6 mx-auto text-[#156a4b]" aria-hidden="true" /><h2>{title}</h2>{children}</div>;
 }
-function NotCollected() { return <span className="ad-muted">Not collected</span>; }
+function NotCollected() { return <span className="ad-dash" title="Not shared">—</span>; }
 
 function Groups({ title, rows, label, id }: { title: string; rows: AnalyticsCount[]; label: (s: string) => string; id: string }) {
+  const total = rows.reduce((sum, r) => sum + r.count, 0);
+  const max = rows.reduce((m, r) => Math.max(m, r.count), 1);
   return (
     <section className="ad-card" data-testid={`card-${id}`}>
       <h2>{title} <small>groups under 5 hidden</small></h2>
       {rows.length === 0 ? <p className="ad-note">No group reaches 5 consenting adults yet.</p> : (
-        <table className="ad-table"><tbody>{rows.map((r) => (
-          <tr key={r.label}><td>{label(r.label)}</td><td className="num">{nf.format(r.count)}</td></tr>
-        ))}</tbody></table>
+        <ul className="space-y-2.5">
+          {rows.map((r) => {
+            const pct = total > 0 ? Math.round((r.count / total) * 100) : 0;
+            const width = Math.max(6, Math.round((r.count / max) * 100));
+            return (
+              <li key={r.label} className="text-sm">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold text-[#1f1a14] truncate">{label(r.label)}</span>
+                  <span className="font-mono text-xs text-[#5d5a4c] shrink-0">
+                    <strong className="text-[#156a4b]">{nf.format(r.count)}</strong> · {pct}%
+                  </span>
+                </div>
+                <div className="ad-bar-track" aria-hidden="true">
+                  <div className="ad-bar-fill" style={{ width: `${width}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
 }
 
 function Trend({ data }: { data: AdminAnalytics }) {
+  const maxVal = data.trend.reduce((m, d) => Math.max(m, d.gameStarts, d.gameFinishes), 1);
   return (
     <section className="ad-card" data-testid="card-trend">
       <h2>Games per day <small>{data.days} days</small></h2>
       {data.trend.length === 0 ? <p className="ad-note">No games in this range.</p> : (
-        <div className="ad-scroll" style={{ maxHeight: 320 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">Started</th><th className="num">Finished</th><th className="num">Opted-in adults</th></tr></thead>
-          <tbody>{data.trend.map((d) => <tr key={d.date} data-testid={`row-trend-${d.date}`}><td>{d.date}</td><td className="num">{d.gameStarts}</td><td className="num">{d.gameFinishes}</td><td className="num">{d.adultPlayers}</td></tr>)}</tbody></table></div>
+        <>
+          <div className="ad-trend" role="img" aria-label={`Daily games started and finished over the last ${data.days} days`}>
+            {data.trend.map((d) => {
+              const startH = Math.max(d.gameStarts > 0 ? 4 : 0, Math.round((d.gameStarts / maxVal) * 100));
+              const finishH = Math.max(d.gameFinishes > 0 ? 4 : 0, Math.round((d.gameFinishes / maxVal) * 100));
+              return (
+                <div
+                  key={d.date}
+                  title={`${d.date}: ${d.gameStarts} started, ${d.gameFinishes} finished`}
+                  style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 1 }}
+                >
+                  <i style={{ height: `${startH}%`, flex: 1 }} />
+                  <i className="f" style={{ height: `${finishH}%`, flex: 1 }} />
+                </div>
+              );
+            })}
+          </div>
+          <div className="ad-legend mb-3">
+            <span style={{ ['--c' as string]: '#156a4b' }}>Started</span>
+            <span style={{ ['--c' as string]: '#f6c218' }}>Finished</span>
+          </div>
+          <details className="mt-2">
+            <summary className="text-xs font-bold text-[#156a4b] cursor-pointer">View daily breakdown table</summary>
+            <div className="ad-scroll mt-2" style={{ maxHeight: 260 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">Started</th><th className="num">Finished</th><th className="num">Opted-in adults</th></tr></thead>
+              <tbody>{[...data.trend].reverse().map((d) => <tr key={d.date} data-testid={`row-trend-${d.date}`}><td>{d.date}</td><td className="num">{d.gameStarts}</td><td className="num">{d.gameFinishes}</td><td className="num">{d.adultPlayers}</td></tr>)}</tbody></table></div>
+          </details>
+        </>
       )}
       <p className="ad-note">Starts and finishes are counted independently per day; a finish may belong to a game started earlier.</p>
     </section>
@@ -133,12 +177,17 @@ function Importer({ onDone }: { onDone: () => void }) {
   );
 }
 
+function RankBadge({ rank }: { rank: number }) {
+  const cls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : '';
+  return <span className={`ad-rank ${cls}`}>#{rank}</span>;
+}
+
 function PlayerRow({ p, rank }: { p: AdminPlayer; rank?: number }) {
   const consenting = p.usageConsent;
   return (
     <tr data-testid={`row-player-${p.id}`}>
-      {rank !== undefined && <td className="num">{rank}</td>}
-      <td>{p.displayName}</td>
+      {rank !== undefined && <td className="num"><RankBadge rank={rank} /></td>}
+      <td className="font-bold text-[#1f1a14]">{p.displayName}</td>
       <td>{fmtDate(p.registeredAt)}</td>
       <td>{consenting && p.lastPlayedAt ? fmtDate(p.lastPlayedAt) : <NotCollected />}</td>
       <td className="num">{consenting ? nf.format(p.trackedDays) : <NotCollected />}</td>
@@ -150,10 +199,42 @@ function PlayerRow({ p, rank }: { p: AdminPlayer; rank?: number }) {
     </tr>
   );
 }
+
+function PlayerMobileCard({ p, rank }: { p: AdminPlayer; rank?: number }) {
+  const consenting = p.usageConsent;
+  const profileBits = [
+    p.country ? countryName(p.country) : null,
+    p.ageBand ? labelFor(AGE_BANDS, p.ageBand) : null,
+    p.gender ? labelFor(GENDERS, p.gender) : null,
+  ].filter(Boolean);
+  return (
+    <div className="rounded-xl border border-[#d8cdb0] bg-[#fffdf7] p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          {rank !== undefined && <RankBadge rank={rank} />}
+          <span className="font-extrabold text-sm text-[#1f1a14] truncate">{p.displayName}</span>
+        </div>
+        <span className={consenting ? 'ad-pill shrink-0' : 'ad-pill off shrink-0'}>{consenting ? 'Opted in' : 'Off'}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[#5d5a4c]">
+        <span>Joined: <strong className="text-[#1f1a14]">{fmtDate(p.registeredAt)}</strong></span>
+        <span>Last played: <strong className="text-[#1f1a14]">{consenting && p.lastPlayedAt ? fmtDate(p.lastPlayedAt) : '—'}</strong></span>
+        <span>Days active: <strong className="font-mono text-[#156a4b]">{consenting ? nf.format(p.trackedDays) : '—'}</strong></span>
+        <span>Moves: <strong className="font-mono text-[#156a4b]">{consenting ? nf.format(p.trackedMoves) : '—'}</strong></span>
+      </div>
+      {profileBits.length > 0 && (
+        <p className="text-[11.5px] text-[#6d6754] border-t border-[#ece2c8] pt-1.5">{profileBits.join(' · ')}</p>
+      )}
+    </div>
+  );
+}
+
 const HEAD = ['Player', 'Registered', 'Last played', 'Days', 'Moves', 'Age range', 'Country', 'Gender', 'Usage'];
 
 function Directory({ userId, interval, onAccessDenied }: { userId: string; interval: number; onAccessDenied: () => void }) {
   const [offset, setOffset] = useState(0);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'opted-in' | 'profile'>('all');
   const params = { offset };
   const q = useListAdminPlayers(params, { query: { queryKey: [...getListAdminPlayersQueryKey(params), userId], staleTime: FIVE_MIN, refetchOnWindowFocus: false, refetchInterval: interval || false, retry: false, placeholderData: (p) => p } });
   useEffect(() => {
@@ -162,24 +243,59 @@ function Directory({ userId, interval, onAccessDenied }: { userId: string; inter
   if (q.isLoading) return <div className="ad-skel mt-4" style={{ height: 200 }} />;
   if (q.isError) return <div className="ad-err mt-4" role="alert">Could not load the account directory. <button type="button" className="ad-btn ml-2" onClick={() => void q.refetch()} data-testid="button-retry-directory">Retry</button></div>;
   const d = q.data!;
+  const needle = search.trim().toLowerCase();
+  const visiblePlayers = d.players.filter((p) => {
+    if (filter === 'opted-in' && !p.usageConsent) return false;
+    if (filter === 'profile' && !p.ageBand && !p.country && !p.gender) return false;
+    if (!needle) return true;
+    const country = p.country ? countryName(p.country).toLowerCase() : '';
+    return p.displayName.toLowerCase().includes(needle) || country.includes(needle);
+  });
   return (
     <div className="ad-grid">
       <section className="ad-card" data-testid="card-frequent">
         <h2>Most frequent players <small>all time, opted-in adults only</small></h2>
         {d.frequentPlayers.length === 0 ? <p className="ad-note">No adult has opted in to usage activity yet.</p> : (
-          <div className="ad-scroll"><table className="ad-table"><thead><tr><th className="num">#</th>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-            <tbody>{d.frequentPlayers.map((p, i) => <PlayerRow key={p.id} p={p} rank={i + 1} />)}</tbody></table></div>)}
+          <>
+            <div className="space-y-2 md:hidden">
+              {d.frequentPlayers.map((p, i) => <PlayerMobileCard key={p.id} p={p} rank={i + 1} />)}
+            </div>
+            <div className="hidden md:block ad-scroll"><table className="ad-table"><thead><tr><th className="num">#</th>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>{d.frequentPlayers.map((p, i) => <PlayerRow key={p.id} p={p} rank={i + 1} />)}</tbody></table></div>
+          </>
+        )}
       </section>
       <section className="ad-card" data-testid="card-directory">
         <h2>Account directory <small>{d.total === 0 ? '0' : `${d.offset + 1} to ${Math.min(d.offset + d.players.length, d.total)}`} of {nf.format(d.total)}</small></h2>
-        {d.players.length === 0 ? <p className="ad-note">No registered accounts yet.</p> : (
-          <div className="ad-scroll" style={{ opacity: q.isPlaceholderData ? 0.55 : 1 }}><table className="ad-table"><thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-            <tbody>{d.players.map((p) => <PlayerRow key={p.id} p={p} />)}</tbody></table></div>)}
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter this page by name or country…"
+            aria-label="Filter players on this page"
+            className="min-h-[38px] flex-1 min-w-[180px] rounded-xl border-2 border-[#c9bfa2] bg-[#fffdf7] px-3 text-sm"
+          />
+          <div className="ad-chip-grid" role="group" aria-label="Filter accounts">
+            {([['all', 'All'], ['opted-in', 'Opted in'], ['profile', 'With profile']] as const).map(([key, label]) => (
+              <button key={key} type="button" className="ad-chip" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {visiblePlayers.length === 0 ? <p className="ad-note">{d.players.length === 0 ? 'No registered accounts yet.' : 'No accounts on this page match your filter.'}</p> : (
+          <div style={{ opacity: q.isPlaceholderData ? 0.55 : 1 }}>
+            <div className="space-y-2 md:hidden">
+              {visiblePlayers.map((p) => <PlayerMobileCard key={p.id} p={p} />)}
+            </div>
+            <div className="hidden md:block ad-scroll"><table className="ad-table"><thead><tr>{HEAD.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+              <tbody>{visiblePlayers.map((p) => <PlayerRow key={p.id} p={p} />)}</tbody></table></div>
+          </div>
+        )}
         <div className="flex gap-2 mt-3">
           <button type="button" className="ad-btn" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - d.limit))} data-testid="button-directory-prev">Previous</button>
           <button type="button" className="ad-btn" disabled={d.offset + d.players.length >= d.total} onClick={() => setOffset(d.offset + d.limit)} data-testid="button-directory-next">Next</button>
         </div>
-        <p className="ad-note">Profile fields come only from players' own answers; activity only from adults who opted in. Nothing is inferred.</p>
+        <p className="ad-note">Dashes (—) mean the player has not shared that field. Profile fields come only from players' own answers; activity only from adults who opted in.</p>
       </section>
     </div>
   );
@@ -224,19 +340,41 @@ function Dashboard({ userId }: { userId: string }) {
       {a.isLoading ? <div className="grid gap-3"><div className="ad-skel" /><div className="ad-skel" style={{ height: 220 }} /></div>
         : a.isError ? <div className="ad-err" role="alert" data-testid="status-analytics-error">{st === 401 || st === 403 ? 'Owner access was refused for this request.' : 'Could not load metrics.'} <button type="button" className="ad-btn ml-2" onClick={() => void a.refetch()} data-testid="button-retry-analytics">Retry</button></div>
         : d && (<>
-          <div className="ad-kpis" data-testid="kpis">
-            <div className="ad-kpi live"><b data-testid="kpi-online">{d.onlineHumans}</b><span>Online now</span><small>estimate: seated humans at tables, last 2 min</small></div>
-            <div className="ad-kpi live"><b data-testid="kpi-playing">{d.playingHumans}</b><span>Playing now</span><small>{d.activeTables} active table{d.activeTables === 1 ? '' : 's'}</small></div>
-            <div className="ad-kpi"><b data-testid="kpi-accounts">{d.accountsTotal === null ? '--' : nf.format(d.accountsTotal)}</b><span>Accounts</span><small>{d.accountsTotal === null ? 'provider unavailable' : 'registered total'}</small></div>
-            <div className="ad-kpi"><b>{nf.format(d.dailyAdults)}</b><span>Daily adults</span><small>opted-in, moved today</small></div>
-            <div className="ad-kpi"><b>{nf.format(d.weeklyAdults)}</b><span>Weekly adults</span><small>opted-in, 7 days</small></div>
-            <div className="ad-kpi"><b>{nf.format(d.monthlyAdults)}</b><span>Monthly adults</span><small>opted-in, 30 days</small></div>
-            <div className="ad-kpi"><b>{nf.format(d.gamesStarted)}</b><span>Games started</span><small>last {d.days} days</small></div>
-            <div className="ad-kpi"><b>{nf.format(d.gamesFinished)}</b><span>Games finished</span><small>last {d.days} days</small></div>
-            <div className="ad-kpi"><b data-testid="kpi-completion-rate">{d.completionRate === null ? '--' : `${d.completionRate.toFixed(1)}%`}</b><span>Completion rate</span><small>server cohort: started games that finished</small></div>
-            <div className="ad-kpi"><b data-testid="kpi-returning-adults">{nf.format(d.returningAdults)}</b><span>Returning adults</span><small>opted-in, active 2+ days in range</small></div>
-            <div className="ad-kpi"><b data-testid="kpi-inactive-games">{nf.format(d.inactiveGames)}</b><span>Inactive games</span><small>unfinished, no table update 24h; not confirmed abandoned</small></div>
-            <div className="ad-kpi"><b>{d.averageGameMinutes === null ? '--' : d.averageGameMinutes.toFixed(1)}</b><span>Avg minutes</span><small>finished games</small></div>
+          <div data-testid="kpis">
+            <div className="ad-live-strip" aria-label="Live activity">
+              <div className="ad-live-item">
+                <b data-testid="kpi-online">{d.onlineHumans}</b>
+                <span><span className="inline-block h-2 w-2 rounded-full bg-[#4ade80]" aria-hidden="true" /> Online now</span>
+                <small>seated humans at tables (last 2 min)</small>
+              </div>
+              <div className="ad-live-item">
+                <b data-testid="kpi-playing">{d.playingHumans}</b>
+                <span>Playing now</span>
+                <small>{d.activeTables} active table{d.activeTables === 1 ? '' : 's'}</small>
+              </div>
+              <div className="ad-live-item">
+                <b data-testid="kpi-accounts">{d.accountsTotal === null ? '--' : nf.format(d.accountsTotal)}</b>
+                <span>Total accounts</span>
+                <small>{d.accountsTotal === null ? 'provider unavailable' : 'registered players'}</small>
+              </div>
+            </div>
+
+            <p className="ad-band-title">Growth &amp; active adults (opted-in)</p>
+            <div className="ad-kpis">
+              <div className="ad-kpi"><b>{nf.format(d.dailyAdults)}</b><span>Daily adults</span><small>moved today</small></div>
+              <div className="ad-kpi"><b>{nf.format(d.weeklyAdults)}</b><span>Weekly adults</span><small>last 7 days</small></div>
+              <div className="ad-kpi"><b>{nf.format(d.monthlyAdults)}</b><span>Monthly adults</span><small>last 30 days</small></div>
+              <div className="ad-kpi"><b data-testid="kpi-returning-adults">{nf.format(d.returningAdults)}</b><span>Returning adults</span><small>active 2+ days in range</small></div>
+            </div>
+
+            <p className="ad-band-title">Games &amp; engagement (last {d.days} days)</p>
+            <div className="ad-kpis">
+              <div className="ad-kpi"><b>{nf.format(d.gamesStarted)}</b><span>Games started</span><small>online tables</small></div>
+              <div className="ad-kpi"><b>{nf.format(d.gamesFinished)}</b><span>Games finished</span><small>completed rounds</small></div>
+              <div className="ad-kpi"><b data-testid="kpi-completion-rate">{d.completionRate === null ? '--' : `${d.completionRate.toFixed(1)}%`}</b><span>Completion rate</span><small>started games that finished</small></div>
+              <div className="ad-kpi"><b>{d.averageGameMinutes === null ? '--' : `${d.averageGameMinutes.toFixed(1)}m`}</b><span>Avg length</span><small>finished games</small></div>
+              <div className="ad-kpi"><b data-testid="kpi-inactive-games">{nf.format(d.inactiveGames)}</b><span>Inactive games</span><small>unfinished, 24h quiet</small></div>
+            </div>
           </div>
           <p className="ad-note">Tracking since {fmtDate(d.trackingSince)}. All counts are estimates; a person on several devices may count more than once. Online means seated at a table, not every open app. Adult activity counts only adults who opted in; it is not total players. Starts and finishes are independent counts.</p>
           <div className="ad-grid two">

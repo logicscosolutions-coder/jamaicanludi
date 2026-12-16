@@ -65,17 +65,17 @@ function ProfileForm({ userId }: { userId: string }) {
 
   const set = (p: Partial<Draft>) => setDraft((d) => ({ ...d, ...p }));
   const confirmed: PlayerProfile | undefined = profile.data;
-  const canSubmit = Boolean(draft.ageBand && draft.country && draft.gender && draft.usageConsent && draft.profileConsent);
+  const canSubmit = Boolean(draft.ageBand && draft.profileConsent);
 
   async function save() {
     setMsg(null);
     if (!canSubmit) return;
     const body: PlayerProfileInput = {
       ageBand: draft.ageBand as PlayerProfileInput['ageBand'],
-      country: draft.country,
-      gender: draft.gender as PlayerProfileInput['gender'],
+      country: draft.country || null,
+      gender: (draft.gender || null) as PlayerProfileInput['gender'],
       profileConsent: true,
-      usageConsent: true,
+      usageConsent: draft.usageConsent,
     };
     try {
       const saved = await update.mutateAsync({ data: body });
@@ -104,7 +104,12 @@ function ProfileForm({ userId }: { userId: string }) {
     } catch (e) { setMsg({ ok: false, text: errMsg(e) }); }
   }
 
-  const countries = countryOptions();
+  const allCountries = countryOptions();
+  const pinnedCodes = ['JM', 'US', 'GB', 'CA'];
+  const pinnedCountries = pinnedCodes
+    .map((code) => allCountries.find((c) => c.code === code))
+    .filter((c): c is { code: string; name: string } => Boolean(c));
+  const otherCountries = allCountries.filter((c) => !pinnedCodes.includes(c.code));
 
   return (
     <div className="grid gap-4">
@@ -168,31 +173,86 @@ function ProfileForm({ userId }: { userId: string }) {
           </div>
         </section>
       ) : (
-        <form className="ad-card grid gap-3" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="form-profile">
-          <h2>Required stats profile (18+)</h2>
-          <label className="ad-field">Age range <span className="text-[#9e1f18]">*</span>
-            <select value={draft.ageBand} onChange={(e) => set({ ageBand: e.target.value })} required data-testid="select-age-band">
+        <form className="ad-card grid gap-4" onSubmit={(e) => { e.preventDefault(); void save(); }} data-testid="form-profile">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2>Quick adult profile (18+) <small>optional · 10 seconds</small></h2>
+            {isSetupPrompt && (
+              <Link href="/user-portal" className="text-xs font-bold text-[#4a625b] underline hover:text-[#142622]" data-testid="link-skip-profile-setup">
+                Skip for now →
+              </Link>
+            )}
+          </div>
+          <p className="ad-note" style={{ marginTop: -8 }}>
+            Help us see where the Jamaican Ludi family plays and unlock your personal activity stats. Country and gender are optional — share only what you like.
+          </p>
+
+          <div className="ad-field">
+            <span>Age range <span className="text-[#9e1f18]">*</span></span>
+            <div className="ad-chip-grid" role="group" aria-label="Choose your age range">
+              {AGE_BANDS.map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  className="ad-chip"
+                  aria-pressed={draft.ageBand === v}
+                  onClick={() => set({ ageBand: v })}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <select className="sr-only" aria-label="Age range" value={draft.ageBand} onChange={(e) => set({ ageBand: e.target.value })} required data-testid="select-age-band">
               <option value="">Choose an age range</option>
               {AGE_BANDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select></label>
-          <label className="ad-field">Country or region <span className="text-[#9e1f18]">*</span>
-            <select value={draft.country} onChange={(e) => set({ country: e.target.value })} required data-testid="select-country">
-              <option value="">Choose your country or region</option>
-              {countries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
-            </select></label>
-          <label className="ad-field">Gender <span className="text-[#9e1f18]">*</span>
-            <select value={draft.gender} onChange={(e) => set({ gender: e.target.value })} required data-testid="select-gender">
-              <option value="">Choose an option</option>
-              {GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select></label>
-          <label className="ad-check"><input type="checkbox" checked={draft.usageConsent} onChange={(e) => set({ usageConsent: e.target.checked })} required data-testid="checkbox-usage-consent" />
-            <span><b>Required:</b> record my gameplay stats (days played, move counts, last played) so the app owner can track player activity.</span></label>
-          <label className="ad-check"><input type="checkbox" checked={draft.profileConsent} onChange={(e) => set({ profileConsent: e.target.checked })} required data-testid="checkbox-profile-consent" />
-            <span>I confirm I am 18 or older and agree that the app owner can see these stats answers in a private admin view and grouped totals. I can remove them here any time.</span></label>
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" className="ad-btn solid" disabled={!canSubmit || update.isPending} data-testid="button-save-profile">{update.isPending ? 'Saving' : isSetupPrompt ? 'Save & continue to play' : 'Save stats profile'}</button>
+            </select>
           </div>
-          <p className="ad-note">Answers are self-reported. All fields above are required for adult stats profiles.</p>
+
+          <label className="ad-field">Country or region <span className="font-normal text-[#6d6754]">(optional)</span>
+            <select value={draft.country} onChange={(e) => set({ country: e.target.value })} data-testid="select-country">
+              <option value="">Prefer not to share</option>
+              <optgroup label="Popular">
+                {pinnedCountries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+              </optgroup>
+              <optgroup label="All countries & regions">
+                {otherCountries.map((c) => <option key={c.code} value={c.code}>{c.name} ({c.code})</option>)}
+              </optgroup>
+            </select>
+          </label>
+
+          <div className="ad-field">
+            <span>Gender <span className="font-normal text-[#6d6754]">(optional)</span></span>
+            <div className="ad-chip-grid" role="group" aria-label="Choose gender (optional)">
+              {GENDERS.map(([v, l]) => (
+                <button
+                  key={v}
+                  type="button"
+                  className="ad-chip"
+                  aria-pressed={draft.gender === v}
+                  onClick={() => set({ gender: draft.gender === v ? '' : v })}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <select className="sr-only" aria-label="Gender" value={draft.gender} onChange={(e) => set({ gender: e.target.value })} data-testid="select-gender">
+              <option value="">Prefer not to share</option>
+              {GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+
+          <label className="ad-check"><input type="checkbox" checked={draft.usageConsent} onChange={(e) => set({ usageConsent: e.target.checked })} data-testid="checkbox-usage-consent" />
+            <span>Track my gameplay activity (days played, move counts, last played) for my stats and anonymous community totals.</span></label>
+          <label className="ad-check"><input type="checkbox" checked={draft.profileConsent} onChange={(e) => set({ profileConsent: e.target.checked })} required data-testid="checkbox-profile-consent" />
+            <span>I confirm I am 18 or older and agree to share the optional answers above with the Jamaican Ludi owner. I can edit or remove them here any time.</span></label>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="submit" className="ad-btn solid" disabled={!canSubmit || update.isPending} data-testid="button-save-profile">{update.isPending ? 'Saving' : isSetupPrompt ? 'Save & go to table' : 'Save profile'}</button>
+            {isSetupPrompt && (
+              <Link href="/user-portal" className="ad-btn">
+                Skip for now
+              </Link>
+            )}
+          </div>
+          <p className="ad-note">Playing Jamaican Ludi never requires these answers. You can change or clear them any time.</p>
         </form>
       )}
     </div>
