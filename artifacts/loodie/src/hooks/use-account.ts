@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth, useUser } from '@clerk/react';
 
 export type AccountState =
   | { kind: 'loading' }
@@ -19,4 +19,12 @@ export function useAccount(): AccountState {
   if (!isLoaded) return slow ? { kind: 'unavailable' } : { kind: 'loading' };
   if (isSignedIn && userId) return { kind: 'signed-in', userId };
   return { kind: 'signed-out' };
+}
+
+/** Friendly display name from the signed-in account for pre-filling room forms. */
+export function useAccountDisplayName(): string {
+  const { isLoaded, isSignedIn, user } = useUser();
+  if (!isLoaded || !isSignedIn || !user) return '';
+  const raw = user.firstName || user.username || user.primaryEmailAddress?.emailAddress?.split('@')[0] || '';
+  return raw.trim().slice(0, 24);
 }

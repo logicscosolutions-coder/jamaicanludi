@@ -1,6 +1,6 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
 import '@/quick.css';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Bot, CircleDot, Dices, Eye, Flame, Globe2, Loader2, Repeat2, Sparkles, Trophy, Users } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
@@ -17,6 +17,8 @@ import { DRAFT_DIFFICULTIES, type DraftDifficulty } from '@workspace/ludi-engine
 import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
 import { reportColorPreferenceEntry } from '@/lib/color-preference';
+import { AccountSavePrompt } from '@/components/auth/account-save-prompt';
+import { useAccountDisplayName } from '@/hooks/use-account';
 
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
 
@@ -26,8 +28,15 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
   const createRoom = useCreateRoom();
   const joinRoom = useJoinRoom();
   const preference = useColorPreference();
+  const accountDisplayName = useAccountDisplayName();
   const [mode, setMode] = useState<'create' | 'join'>('create');
   const [name, setName] = useState(rememberedName);
+  const nameEditedRef = useRef(false);
+  useEffect(() => {
+    if (!nameEditedRef.current && !name.trim() && accountDisplayName) {
+      setName(accountDisplayName);
+    }
+  }, [accountDisplayName, name]);
   const [seats, setSeats] = useState(4);
   const [corner, setCorner] = useState('');
   const [inviteCode, setInviteCode] = useState('');
@@ -256,7 +265,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
             <form className="jm-form" onSubmit={submitDraft} data-testid="form-home-draft" aria-busy={draftBusy}>
               <label className="jm-field">
                 <span className="jm-label">Your name</span>
-                <input className="jm-control" autoComplete="nickname" value={name} onChange={(event) => setName(event.target.value)} placeholder="What should we call you?" maxLength={24} disabled={draftBusy} required />
+                <input className="jm-control" autoComplete="nickname" value={name} onChange={(event) => { nameEditedRef.current = true; setName(event.target.value); }} placeholder="What should we call you?" maxLength={24} disabled={draftBusy} required />
               </label>
               {draftMode === 'join' && (
                 <label className="jm-field">
@@ -264,6 +273,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
                   <input className="jm-control font-mono uppercase tracking-widest" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={draftCode} onChange={(event) => setDraftCode(event.target.value.toUpperCase())} placeholder="Enter 6-letter code" maxLength={6} disabled={draftBusy} required />
                 </label>
               )}
+              <AccountSavePrompt variant="entry" />
               <button className="jm-submit" type="submit" disabled={draftBusy} data-testid="button-home-submit-draft">
                 {draftBusy ? 'Opening Draughts table…' : draftMode === 'create' ? 'Create 2-player Draughts table' : 'Join Draughts table'}
                 {draftBusy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}
@@ -302,7 +312,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           <form className="jm-form" onSubmit={submit} data-testid="form-home" aria-busy={busy}>
             <label className="jm-field">
               <span className="jm-label">Your name</span>
-              <input className="jm-control" data-testid="input-name" autoComplete="nickname" value={name} onChange={(event) => setName(event.target.value)} placeholder="What should we call you?" maxLength={24} disabled={busy} required />
+              <input className="jm-control" data-testid="input-name" autoComplete="nickname" value={name} onChange={(event) => { nameEditedRef.current = true; setName(event.target.value); }} placeholder="What should we call you?" maxLength={24} disabled={busy} required />
             </label>
             <label className="jm-field">
               <span className="jm-label">Corner name <span>Optional · {corner.length}/24</span></span>
@@ -324,6 +334,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
               <input className="jm-control" data-testid="input-code" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.toUpperCase())} placeholder="Enter room code" maxLength={12} disabled={busy} required />
             </label>}
             <ColorPreference preference={preference} capacity={mode === 'create' ? seats : undefined} disabled={busy} />
+            <AccountSavePrompt variant="entry" />
             <button className="jm-submit" type="submit" disabled={busy} data-testid="button-submit-home">{busy ? 'Connecting…' : mode === 'create' ? 'Set up a room' : 'Get in the game'} {busy ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <ArrowUpRight size={17} aria-hidden="true" />}</button>
             {mode === 'join' && (
               <button

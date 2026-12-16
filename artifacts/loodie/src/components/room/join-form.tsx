@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Eye, Loader2 } from 'lucide-react';
 import { getGetRoomQueryKey, useJoinRoom, type Room } from '@workspace/api-client-react';
@@ -12,12 +12,21 @@ import { useColorPreference } from '@/hooks/use-color-preference';
 import { useRoomVisit } from '@/hooks/use-room-visit';
 import { joinFailureOutcome, reportInvitationEvent } from '@/lib/invitation-analytics';
 import { reportColorPreferenceEntry } from '@/lib/color-preference';
+import { AccountSavePrompt } from '@/components/auth/account-save-prompt';
+import { useAccountDisplayName } from '@/hooks/use-account';
 
 export function JoinForm({ room, onSpectate }: { room: Room; onSpectate?: () => void }) {
   const qc = useQueryClient();
   const join = useJoinRoom();
   const preference = useColorPreference();
+  const accountDisplayName = useAccountDisplayName();
   const [name, setName] = useState(playerName);
+  const nameEditedRef = useRef(false);
+  useEffect(() => {
+    if (!nameEditedRef.current && !name.trim() && accountDisplayName) {
+      setName(accountDisplayName);
+    }
+  }, [accountDisplayName, name]);
   const [corner, setCorner] = useState('');
   const { capture, error, setError } = useRoomVisit(room.code);
   const full = room.players.length >= room.capacity;
@@ -75,13 +84,14 @@ export function JoinForm({ room, onSpectate }: { room: Room; onSpectate?: () => 
         ) : (
           <form onSubmit={submit} className="mt-8 rounded-2xl bg-card sticker p-5 max-w-md" data-testid="form-join">
             <Label htmlFor="join-name">Your name</Label>
-            <PaintInput id="join-name" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Uncle Desmond" data-testid="input-join-name" autoFocus />
+            <PaintInput id="join-name" value={name} maxLength={24} onChange={(e) => { nameEditedRef.current = true; setName(e.target.value); }} placeholder="e.g. Uncle Desmond" data-testid="input-join-name" autoFocus />
             <div className="mt-4">
               <Label htmlFor="join-corner">Corner name <span className="font-normal text-foreground/50">(optional)</span></Label>
               <PaintInput id="join-corner" value={corner} maxLength={24} onChange={(e) => setCorner(e.target.value)} placeholder="A country, a parish, anything" data-testid="input-join-corner" />
               <p className="mt-1 text-[11px] text-foreground/50">Shown on your corner of the board. Blank uses your name.</p>
             </div>
             <ColorPreference preference={preference} capacity={room.capacity} room={room} disabled={join.isPending} />
+            <AccountSavePrompt variant="entry" className="mt-4" />
             {error && (
               <div className="mt-3">
                 <ErrorNote testId="text-join-error">{error}</ErrorNote>

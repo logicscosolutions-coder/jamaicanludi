@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, Loader2 } from 'lucide-react';
@@ -8,22 +9,49 @@ import { newestRoom } from '@/lib/room-time';
 import { useAccount } from '@/hooks/use-account';
 import { useRoomVisit } from '@/hooks/use-room-visit';
 
+const AUTO_LINK_KEY = 'loodie:auto-link-room';
+
+function markAutoLink(code: string) {
+  try { sessionStorage.setItem(AUTO_LINK_KEY, code); } catch { /* ignore storage errors */ }
+}
+
+function consumeAutoLink(code: string): boolean {
+  try {
+    if (sessionStorage.getItem(AUTO_LINK_KEY) === code) {
+      sessionStorage.removeItem(AUTO_LINK_KEY);
+      return true;
+    }
+  } catch { /* ignore storage errors */ }
+  return false;
+}
+
 export function RecordingStatus({ room, joined }: { room: Room; joined: boolean }) {
   const qc = useQueryClient();
   const link = useLinkRoomAccount();
   const account = useAccount();
   const { capture, error, setError } = useRoomVisit(room.code);
   const status = room.recordingStatus;
-  if (!status || (!joined && status !== 'different_account')) return null;
+  const autoLinkTriggeredRef = useRef<string | null>(null);
 
-  const doLink = () => {
+  const doLink = useCallback(() => {
     const isCurrent = capture();
     setError(null);
     link.mutate({ code: room.code, data: { confirm: true } }, {
       onSuccess: (next) => { if (isCurrent()) qc.setQueryData<Room>(getGetRoomQueryKey(room.code), prev => newestRoom(prev, next)); },
       onError: (err) => setError(errorMessage(err), isCurrent),
     });
-  };
+  }, [capture, link, qc, room.code, setError]);
+
+  useEffect(() => {
+    if (room.status !== 'lobby' || status !== 'guest' || account.kind !== 'signed-in' || link.isPending) return;
+    if (autoLinkTriggeredRef.current === room.code) return;
+    if (consumeAutoLink(room.code)) {
+      autoLinkTriggeredRef.current = room.code;
+      doLink();
+    }
+  }, [account.kind, doLink, link.isPending, room.code, room.status, status]);
+
+  if (!status || (!joined && status !== 'different_account')) return null;
 
   let tone = 'ac-rs-info';
   let title = '';
@@ -33,13 +61,22 @@ export function RecordingStatus({ room, joined }: { room: Room; joined: boolean 
     case 'signed_out':
       if (account.kind === 'unavailable') return null;
       title = 'Playing as a guest';
-      body = 'This round will not count toward a personal record. Sign in before the game starts if you want it on your books; your guest seat stays with this browser.';
-      action = <Link href={signInHref()} className="ac-rs-btn" data-testid="link-recording-sign-in">Sign in</Link>;
+      body = room.status === 'lobby'
+        ? 'Sign in before the host starts to protect your seat across devices and save this round to your game history. Your guest seat stays with this browser.'
+        : 'This round will not count toward a personal record. Sign in before the next round to save your games and protect your seat across devices.';
+      action = (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link href={signInHref('sign-in')} onClick={() => markAutoLink(room.code)} className="ac-rs-btn" data-testid="link-recording-sign-in">Sign in</Link>
+          <Link href={signInHref('sign-up')} onClick={() => markAutoLink(room.code)} className="ac-ghost" data-testid="link-recording-sign-up">Create account</Link>
+        </div>
+      );
       break;
     case 'guest':
       if (room.status === 'lobby') {
-        title = 'This seat is not on your account yet';
-        body = 'You joined as a guest. Link this seat and the coming round is credited to the account you are signed into now.';
+        title = link.isPending ? 'Linking your seat…' : 'This seat is not on your account yet';
+        body = link.isPending
+          ? 'Protecting your seat and turning on game history for this round.'
+          : 'You joined as a guest. Link this seat so your seat stays yours across devices and this round counts on My Record.';
         action = <button type="button" className="ac-rs-btn" onClick={doLink} disabled={link.isPending} data-testid="button-link-seat">
           {link.isPending ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />} Link this seat to my account
         </button>;
@@ -51,7 +88,7 @@ export function RecordingStatus({ room, joined }: { room: Room; joined: boolean 
     case 'linked':
       tone = 'ac-rs-ok';
       title = 'Seat linked to your account';
-      body = 'When the host starts, this round is recorded to My Record.';
+      body = 'Your seat is protected across devices and this round will be saved to My Record when the host starts.';
       break;
     case 'recording':
       tone = 'ac-rs-ok';

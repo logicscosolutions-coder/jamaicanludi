@@ -27,6 +27,7 @@ import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
 import { PlayerHistoryModal } from '@/components/player-history-panel';
+import { AccountSavePrompt } from '@/components/auth/account-save-prompt';
 import type { MomentKind } from '@/lib/game-moments';
 
 function SpectatorReclaimCard({ room }: { room: Room }) {
@@ -554,6 +555,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, finishedPanel
         </p>
         {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
           {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+          {room.mode !== 'quick' && !allowMomentPreview && <AccountSavePrompt variant="post-game" />}
         </div>}
         {milestoneNotice}
         <MomentFeedbackControls feedback={feedback} />
