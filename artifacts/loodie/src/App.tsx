@@ -10,6 +10,7 @@ import { hasConfirmedUnder18 } from '@/pages/profile';
 import { readPractice, readRooms } from '@/lib/saved-games';
 import { getGetMyProfileQueryKey, useGetMyProfile } from '@workspace/api-client-react';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
+import { AdConsentBanner } from '@/components/ads/consent-banner';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
 import { basePath } from '@/components/auth/clerk-config';
 import { useAccount } from '@/hooks/use-account';
@@ -158,6 +159,7 @@ function Router() {
       </Switch>
       </Suspense>
       <FeedbackSlot />
+      <AdConsentBanner />
     </RoutedErrorBoundary>
   );
 }

@@ -18,6 +18,7 @@ import { ColorPreference } from '@/components/color-preference';
 import { useColorPreference } from '@/hooks/use-color-preference';
 import { reportColorPreferenceEntry } from '@/lib/color-preference';
 import { AccountSavePrompt } from '@/components/auth/account-save-prompt';
+import { AdSlot } from '@/components/ads/ad-slot';
 import { useAccountDisplayName } from '@/hooks/use-account';
 
 const demoNames = ['You', 'Shanice', 'Andre', 'Keisha', 'Devon', 'Talia', 'Marcus', 'Nia', 'Jamal', 'Asha'];
@@ -381,6 +382,9 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
         </section>
         )}
       </main>
+      <div className="mx-auto max-w-5xl px-4">
+        <AdSlot placement="home-footer" format="banner" />
+      </div>
       <footer className="jm-footer"><span><strong>{boardFlipped ? 'Jamaican Draughts' : 'Jamaican Ludi'}</strong> · Pass the good times around.</span><span>{boardFlipped ? '2 players · 8×8 black squares' : '2–4 players · Private rooms'}</span><ReleaseFooterLinks /></footer>
     </div>
   </div>;

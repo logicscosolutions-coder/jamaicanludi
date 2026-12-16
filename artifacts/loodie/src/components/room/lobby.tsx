@@ -10,6 +10,7 @@ import { ColorPicker } from '@/components/room/color-picker';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
 import { PlayerSymbol } from '@/components/player-symbol';
 import { usePlayerSymbols } from '@/hooks/use-player-symbols';
+import { AdSlot } from '@/components/ads/ad-slot';
 import type { LobbyArrivals } from '@/hooks/use-lobby-arrivals';
 
 interface Props {
@@ -54,6 +55,7 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
             ? 'Unsupported older table. This room is no longer playable.'
             : 'Traditional board. Seats spread across the four arms.'}
         </p>
+        <AdSlot placement="lobby" format="rectangle" />
       </div>
 
       <div className="order-1 lg:order-2 space-y-5 rise">

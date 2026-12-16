@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight } from 'lucide-react';
 import { SiteHeader } from '@/components/site-header';
+import { AdSlot } from '@/components/ads/ad-slot';
 
 const COLORS = ['#0f8a43', '#f6c218', '#d9342b', '#1f6fd1'];
 
@@ -89,7 +90,33 @@ export default function RulesPage() {
           ))}
         </ol>
 
-        <div className="mt-16 rounded-2xl bg-foreground text-[#f6e9c9] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sticker">
+        <AdSlot placement="rules" format="banner" className="mt-12" />
+
+        <section className="mt-14 space-y-4" aria-labelledby="rules-faq">
+          <h2 id="rules-faq" className="font-display text-3xl">Common questions</h2>
+          <div className="space-y-3">
+            <details className="rounded-2xl border border-foreground/15 bg-card p-4">
+              <summary className="font-bold text-sm cursor-pointer">Do I need an account to play Jamaican Ludi online?</summary>
+              <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
+                No. You can open a private room or join a friend’s code right away as a guest. Creating a free account is optional and protects your seat across devices while saving your wins, streaks, and unfinished games.
+              </p>
+            </details>
+            <details className="rounded-2xl border border-foreground/15 bg-card p-4">
+              <summary className="font-bold text-sm cursor-pointer">Can friends watch a full 4-player game live?</summary>
+              <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
+                Yes. Anyone with the room code or watch link can pull up a chair as a Verandah spectator to watch live rolls, kills, and finishes in real time without taking a seat.
+              </p>
+            </details>
+            <details className="rounded-2xl border border-foreground/15 bg-card p-4">
+              <summary className="font-bold text-sm cursor-pointer">Can I play solo or play Jamaican Draughts too?</summary>
+              <p className="mt-2 text-sm text-foreground/80 leading-relaxed">
+                Yes. Use Try gameplay solo to practice Ludi against computer players, or flip the board on the home page to play Jamaican Draughts (checkers) solo or against a friend on an 8×8 black-square board with flying kings and traditional draw rules.
+              </p>
+            </details>
+          </div>
+        </section>
+
+        <div className="mt-12 rounded-2xl bg-foreground text-[#f6e9c9] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sticker">
           <p className="font-display text-2xl">Rules learned. Now go lick some shot.</p>
           <Link href="/" className="sticker btn-press inline-flex items-center gap-2 rounded-xl bg-[#f6c218] text-[#1a1410] px-5 py-3 font-bold" data-testid="link-rules-play">
             Open a room <ArrowRight className="w-4 h-4" />

@@ -1,2 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
+Disallow: /room/
+Disallow: /draft/
+Allow: /draft$
+Allow: /draft/leaderboard
+
+Sitemap: https://playjamaicanludi.com/sitemap.xml
