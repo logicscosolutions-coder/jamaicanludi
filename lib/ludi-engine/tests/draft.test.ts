@@ -431,3 +431,25 @@ test("optional 60-second turn timer is off by default and expires cleanly after 
   assert.equal(game.turnDeadline, 130_000);
   assert.equal(game.events[game.events.length - 1]?.kind, "timeout");
 });
+
+test("solo computer can apply missed-capture penalty without throwing membership error", () => {
+  const game = createDraftGame("SOLO", "You", "solo-human", { solo: true, huffRule: true });
+  game.board = emptyBoard();
+  game.board[5][2] = { side: "dark", king: false };
+  game.board[4][3] = { side: "light", king: false };
+  game.board[5][6] = { side: "dark", king: false };
+  game.turn = "dark";
+
+  // Human skips the capture at (5,2) -> (3,4) and moves (5,6) -> (4,7) instead
+  applyDraftAction(game, "solo-human", { type: "move", from: { r: 5, c: 6 }, to: { r: 4, c: 7 } }, 1_000);
+  assert.equal(game.turn, "light");
+  assert.ok(game.pendingHuff && game.pendingHuff.bySide === "light");
+  assert.equal(game.pendingHuff.squares.length, 1);
+
+  const cpu = game.players.find(p => p.side === "light")!;
+  const target = game.pendingHuff.squares[0]!;
+  applyDraftAction(game, cpu.id, { type: "huff", target }, 2_000);
+  assert.equal(game.pendingHuff, null);
+  assert.equal(game.board[target.r][target.c], null);
+  assert.equal(game.captures.light, 1);
+});

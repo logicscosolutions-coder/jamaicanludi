@@ -433,6 +433,7 @@ export function createDraftGame(
       isCpu: true,
       cpuDifficulty: options.cpuDifficulty ?? "standard",
     });
+    members["draft-light"] = "draft-light";
   }
 
   const game: DraftGame = {
@@ -551,7 +552,7 @@ function checkGameEnd(game: DraftGame, now: number) {
 }
 
 export function applyDraftAction(game: DraftGame, guestId: string, action: DraftAction, now = Date.now()): DraftGame {
-  const actor = game.players.find(p => game.members[p.id] === guestId);
+  const actor = game.players.find(p => game.members[p.id] === guestId || (p.isCpu === true && p.id === guestId));
   if (!actor) throw new DraftError("Join this Draft table first.", 403);
 
   if (action.type === "offer_draw") {

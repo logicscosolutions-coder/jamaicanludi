@@ -480,8 +480,14 @@ export function DraftSoloPage() {
           setGame(prev => {
             if (prev.status !== 'playing' || prev.turn !== 'light' || !prev.pendingHuff) return prev;
             const next = structuredClone(prev);
-            const cpu = next.players.find(p => p.side === 'light')!;
-            return applyDraftAction(next, cpu.id, { type: 'huff', target: missedCaptureTarget });
+            const cpu = next.players.find(p => p.side === 'light');
+            if (!cpu) return prev;
+            try {
+              return applyDraftAction(next, next.members[cpu.id] ?? cpu.id, { type: 'huff', target: missedCaptureTarget });
+            } catch {
+              next.pendingHuff = null;
+              return next;
+            }
           });
           playDraftSound('huff', soundEnabled);
           triggerBanter('cpu_huff');
@@ -610,7 +616,12 @@ export function DraftSoloPage() {
 
     const beforeKing = game.board[move.from.r][move.from.c]?.king ?? false;
     const capturedPiece = move.captured ? game.board[move.captured.r][move.captured.c] : null;
-    const updated = applyDraftAction(structuredClone(game), 'solo-human', { type: 'move', from: move.from, to: move.to });
+    let updated: DraftGame;
+    try {
+      updated = applyDraftAction(structuredClone(game), 'solo-human', { type: 'move', from: move.from, to: move.to });
+    } catch {
+      return;
+    }
     const afterKing = updated.board[move.to.r][move.to.c]?.king ?? false;
     const promoted = !beforeKing && afterKing;
     const won = updated.status === 'finished' && updated.winner !== null;
