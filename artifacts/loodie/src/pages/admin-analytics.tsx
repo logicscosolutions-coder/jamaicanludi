@@ -91,8 +91,8 @@ function Trend({ data }: { data: AdminAnalytics }) {
           </div>
           <details className="mt-2">
             <summary className="text-xs font-bold text-[#156a4b] cursor-pointer">View daily breakdown table</summary>
-            <div className="ad-scroll mt-2" style={{ maxHeight: 260 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">Started</th><th className="num">Finished</th><th className="num">Opted-in adults</th></tr></thead>
-              <tbody>{[...data.trend].reverse().map((d) => <tr key={d.date} data-testid={`row-trend-${d.date}`}><td>{d.date}</td><td className="num">{d.gameStarts}</td><td className="num">{d.gameFinishes}</td><td className="num">{d.adultPlayers}</td></tr>)}</tbody></table></div>
+            <div className="ad-scroll mt-2" style={{ maxHeight: 260 }}><table className="ad-table"><thead><tr><th>Date</th><th className="num">Total S/F</th><th className="num">Ludi S/F</th><th className="num">Draughts S/F</th><th className="num">Opted-in adults</th></tr></thead>
+              <tbody>{[...data.trend].reverse().map((d) => <tr key={d.date} data-testid={`row-trend-${d.date}`}><td>{d.date}</td><td className="num">{d.gameStarts} / {d.gameFinishes}</td><td className="num">{d.ludiStarts ?? d.gameStarts} / {d.ludiFinishes ?? d.gameFinishes}</td><td className="num">{d.draughtsStarts ?? 0} / {d.draughtsFinishes ?? 0}</td><td className="num">{d.adultPlayers}</td></tr>)}</tbody></table></div>
           </details>
         </>
       )}
@@ -109,7 +109,18 @@ function exportCsv(d: AdminAnalytics) {
   add('overview', 'accountsTotal', d.accountsTotal); add('overview', 'dailyOptedInAdults', d.dailyAdults); add('overview', 'weeklyOptedInAdults', d.weeklyAdults); add('overview', 'monthlyOptedInAdults', d.monthlyAdults);
   add('overview', 'gamesStarted', d.gamesStarted); add('overview', 'gamesFinished', d.gamesFinished); add('overview', 'averageGameMinutes', d.averageGameMinutes);
   add('overview', 'completionRatePercentCohort', d.completionRate); add('overview', 'returningOptedInAdults', d.returningAdults); add('overview', 'inactiveGamesNoUpdate24h', d.inactiveGames);
-  d.trend.forEach((t) => { add('trend.gameStarts', t.date, t.gameStarts); add('trend.gameFinishes', t.date, t.gameFinishes); add('trend.optedInAdults', t.date, t.adultPlayers); });
+  if (d.byGame) {
+    add('byGame.ludi', 'gamesStarted', d.byGame.ludi.gamesStarted); add('byGame.ludi', 'gamesFinished', d.byGame.ludi.gamesFinished);
+    add('byGame.ludi', 'completionRatePercentCohort', d.byGame.ludi.completionRate); add('byGame.ludi', 'averageGameMinutes', d.byGame.ludi.averageGameMinutes); add('byGame.ludi', 'inactiveGames', d.byGame.ludi.inactiveGames);
+    add('byGame.draughts', 'gamesStarted', d.byGame.draughts.gamesStarted); add('byGame.draughts', 'gamesFinished', d.byGame.draughts.gamesFinished);
+    add('byGame.draughts', 'completionRatePercentCohort', d.byGame.draughts.completionRate); add('byGame.draughts', 'averageGameMinutes', d.byGame.draughts.averageGameMinutes); add('byGame.draughts', 'inactiveGames', d.byGame.draughts.inactiveGames);
+  }
+  d.trend.forEach((t) => {
+    add('trend.gameStarts', t.date, t.gameStarts); add('trend.gameFinishes', t.date, t.gameFinishes);
+    add('trend.ludiStarts', t.date, t.ludiStarts ?? t.gameStarts); add('trend.ludiFinishes', t.date, t.ludiFinishes ?? t.gameFinishes);
+    add('trend.draughtsStarts', t.date, t.draughtsStarts ?? 0); add('trend.draughtsFinishes', t.date, t.draughtsFinishes ?? 0);
+    add('trend.optedInAdults', t.date, t.adultPlayers);
+  });
   d.ageGroups.forEach((g) => add('ageGroup', g.label, g.count)); d.countries.forEach((g) => add('country', g.label, g.count)); d.genders.forEach((g) => add('gender', g.label, g.count));
   d.downloads.forEach((s) => { add(`storeReport.${s.platform}`, 'status', s.status); add(`storeReport.${s.platform}`, 'firstTimeDownloads', s.firstTimeDownloads); add(`storeReport.${s.platform}`, 'redownloads', s.redownloads); add(`storeReport.${s.platform}`, 'coveredFrom', s.coveredFrom); add(`storeReport.${s.platform}`, 'coveredTo', s.coveredTo); });
   downloadText(`ludi-aggregate-${d.days}d-${d.generatedAt.slice(0, 10)}.csv`, L.join('\n') + '\n');
@@ -369,12 +380,48 @@ function Dashboard({ userId }: { userId: string }) {
 
             <p className="ad-band-title">Games &amp; engagement (last {d.days} days)</p>
             <div className="ad-kpis">
-              <div className="ad-kpi"><b>{nf.format(d.gamesStarted)}</b><span>Games started</span><small>online tables</small></div>
+              <div className="ad-kpi"><b>{nf.format(d.gamesStarted)}</b><span>Games started</span><small>Ludi + Draughts</small></div>
               <div className="ad-kpi"><b>{nf.format(d.gamesFinished)}</b><span>Games finished</span><small>completed rounds</small></div>
               <div className="ad-kpi"><b data-testid="kpi-completion-rate">{d.completionRate === null ? '--' : `${d.completionRate.toFixed(1)}%`}</b><span>Completion rate</span><small>started games that finished</small></div>
               <div className="ad-kpi"><b>{d.averageGameMinutes === null ? '--' : `${d.averageGameMinutes.toFixed(1)}m`}</b><span>Avg length</span><small>finished games</small></div>
               <div className="ad-kpi"><b data-testid="kpi-inactive-games">{nf.format(d.inactiveGames)}</b><span>Inactive games</span><small>unfinished, 24h quiet</small></div>
             </div>
+
+            {d.byGame && (
+              <>
+                <p className="ad-band-title">By game: Jamaican Ludi vs Jamaican Draughts</p>
+                <div className="grid gap-3 md:grid-cols-2 mb-3" data-testid="card-by-game">
+                  <div className="rounded-2xl border-2 border-[#0f8a43]/35 bg-[#f2fbf5] p-4" data-testid="card-by-game-ludi">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#0f8a43]">Jamaican Ludi</span>
+                      <span className="font-mono text-xs text-[#163b30]/75">
+                        {d.byGame.ludi.completionRate === null ? '--' : `${d.byGame.ludi.completionRate.toFixed(1)}% finished`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.ludi.gamesStarted)}</b><span className="text-[11px] text-[#5d5a4c]">Started</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.ludi.gamesFinished)}</b><span className="text-[11px] text-[#5d5a4c]">Finished</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{d.byGame.ludi.averageGameMinutes === null ? '--' : `${d.byGame.ludi.averageGameMinutes.toFixed(1)}m`}</b><span className="text-[11px] text-[#5d5a4c]">Avg time</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.ludi.inactiveGames)}</b><span className="text-[11px] text-[#5d5a4c]">Inactive</span></div>
+                    </div>
+                  </div>
+                  <div className="rounded-2xl border-2 border-[#d4a017]/55 bg-[#fffaf0] p-4" data-testid="card-by-game-draughts">
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#7c5600]">Jamaican Draughts</span>
+                      <span className="font-mono text-xs text-[#163b30]/75">
+                        {d.byGame.draughts.completionRate === null ? '--' : `${d.byGame.draughts.completionRate.toFixed(1)}% finished`}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.draughts.gamesStarted)}</b><span className="text-[11px] text-[#5d5a4c]">Started</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.draughts.gamesFinished)}</b><span className="text-[11px] text-[#5d5a4c]">Finished</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{d.byGame.draughts.averageGameMinutes === null ? '--' : `${d.byGame.draughts.averageGameMinutes.toFixed(1)}m`}</b><span className="text-[11px] text-[#5d5a4c]">Avg time</span></div>
+                      <div><b className="block font-display text-xl text-[#163b30]">{nf.format(d.byGame.draughts.inactiveGames)}</b><span className="text-[11px] text-[#5d5a4c]">Inactive</span></div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
           <p className="ad-note">Tracking since {fmtDate(d.trackingSince)}. All counts are estimates; a person on several devices may count more than once. Online means seated at a table, not every open app. Adult activity counts only adults who opted in; it is not total players. Starts and finishes are independent counts.</p>
           <div className="ad-grid two">

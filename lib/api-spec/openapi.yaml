@@ -648,7 +648,20 @@ components:
         date: { type: string }
         gameStarts: { type: integer }
         gameFinishes: { type: integer }
+        ludiStarts: { type: integer }
+        ludiFinishes: { type: integer }
+        draughtsStarts: { type: integer }
+        draughtsFinishes: { type: integer }
         adultPlayers: { type: integer }
+    GameBreakdownMetrics:
+      type: object
+      required: [gamesStarted, gamesFinished, completionRate, inactiveGames, averageGameMinutes]
+      properties:
+        gamesStarted: { type: integer }
+        gamesFinished: { type: integer }
+        completionRate: { type: [number, "null"] }
+        inactiveGames: { type: integer }
+        averageGameMinutes: { type: [number, "null"] }
     StoreDownloadSource:
       type: object
       required: [platform, status, firstTimeDownloads, redownloads, lastImportedAt, coveredFrom, coveredTo, connectionStatus, connectionMessage, lastAttemptAt, nextAttemptAt, reportTimeZone, sourceLabel, sourceReportId, importMethod, coveredDays]
@@ -671,7 +684,7 @@ components:
         coveredTo: { type: [string, "null"] }
     AdminAnalytics:
       type: object
-      required: [generatedAt, trackingSince, days, onlineHumans, playingHumans, activeTables, accountsTotal, dailyAdults, weeklyAdults, monthlyAdults, returningAdults, gamesStarted, gamesFinished, completionRate, inactiveGames, averageGameMinutes, trend, ageGroups, countries, genders, downloads]
+      required: [generatedAt, trackingSince, days, onlineHumans, playingHumans, activeTables, accountsTotal, dailyAdults, weeklyAdults, monthlyAdults, returningAdults, gamesStarted, gamesFinished, completionRate, inactiveGames, averageGameMinutes, byGame, trend, ageGroups, countries, genders, downloads]
       properties:
         generatedAt: { type: string }
         trackingSince: { type: string }
@@ -689,6 +702,12 @@ components:
         completionRate: { type: [number, "null"] }
         inactiveGames: { type: integer }
         averageGameMinutes: { type: [number, "null"] }
+        byGame:
+          type: object
+          required: [ludi, draughts]
+          properties:
+            ludi: { $ref: "#/components/schemas/GameBreakdownMetrics" }
+            draughts: { $ref: "#/components/schemas/GameBreakdownMetrics" }
         trend: { type: array, items: { $ref: "#/components/schemas/AnalyticsDay" } }
         ageGroups: { type: array, items: { $ref: "#/components/schemas/AnalyticsCount" } }
         countries: { type: array, items: { $ref: "#/components/schemas/AnalyticsCount" } }

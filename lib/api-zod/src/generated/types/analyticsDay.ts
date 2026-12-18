@@ -10,5 +10,9 @@ export interface AnalyticsDay {
   date: string;
   gameStarts: number;
   gameFinishes: number;
+  ludiStarts?: number;
+  ludiFinishes?: number;
+  draughtsStarts?: number;
+  draughtsFinishes?: number;
   adultPlayers: number;
 }

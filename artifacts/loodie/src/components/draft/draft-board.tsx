@@ -62,7 +62,7 @@ function PieceDisc({
 }) {
   return (
     <span
-      className={`relative flex h-[78%] w-[78%] items-center justify-center rounded-full border-[3px] transition-all duration-200 ${
+      className={`relative block aspect-square h-[78%] w-[78%] shrink-0 rounded-full border-[3px] transition-all duration-200 ${
         piece.side === 'dark'
           ? 'bg-gradient-to-br from-[#433e39] via-[#24211e] to-[#110f0d] border-[#e8b952]'
           : 'bg-gradient-to-br from-[#ff6a5e] via-[#d9342b] to-[#9b1711] border-[#fff6e6]'
@@ -78,7 +78,7 @@ function PieceDisc({
       />
       {piece.king && (
         <Crown
-          className={`h-[52%] w-[52%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)] ${
+          className={`pointer-events-none absolute inset-[22%] m-auto h-[56%] w-[56%] drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)] ${
             piece.side === 'dark' ? 'text-[#f6c218]' : 'text-[#fff6e6]'
           }`}
           aria-hidden="true"
@@ -214,7 +214,7 @@ export function DraftBoardView({
       data-testid={preview ? 'draft-board-preview' : 'draft-board'}
     >
       <div className="rounded-[18px] border-2 border-[#e8b952] p-1 bg-[#163b30]">
-        <div className="relative grid grid-cols-8 aspect-square overflow-hidden rounded-[12px]">
+        <div className="relative grid grid-cols-8 grid-rows-8 aspect-square overflow-hidden rounded-[12px]">
           {rows.map(r =>
             cols.map(c => {
               const darkSq = isDarkSquare(r, c, squareLayout);
@@ -279,7 +279,7 @@ export function DraftBoardView({
                   }}
                   data-testid={preview ? undefined : `draft-sq-${r}-${c}`}
                   aria-label={preview ? undefined : `Row ${r + 1} column ${c + 1}${piece ? `, ${piece.side} ${piece.king ? 'king' : 'man'}` : ''}${targetMove ? (targetMove.captured ? ', capture here' : ', move here') : ''}${isHuffable ? (huffSquares.length === 1 ? ', tap to take for missed capture' : isHuffTargetSelected ? ', tap again to take for missed capture' : ', eligible to take for missed capture') : ''}`}
-                  className={`relative flex items-center justify-center transition-colors duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c218] ${sqBg} ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
+                  className={`relative flex aspect-square min-h-0 min-w-0 items-center justify-center overflow-hidden transition-colors duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c218] ${sqBg} ${clickable ? 'cursor-pointer' : 'cursor-default'}`}
                 >
                   {/* Brief landing ripple when a piece lands */}
                   {isJustLanded && (

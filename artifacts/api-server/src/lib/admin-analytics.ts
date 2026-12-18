@@ -1,6 +1,7 @@
 import {
   db, analyticsPresenceTable as presence, analyticsPlayerDaysTable as activity,
   playerProfilesTable as profiles, gameRoundsTable as rounds,
+  draftGameRoundsTable as draftRounds,
   storeDownloadDaysTable as downloads, analyticsMetadataTable as metadata,
   roomsTable, storeImportStateTable,
 } from "@workspace/db";
@@ -30,27 +31,54 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
     monthly: sql<number>`count(distinct ${activity.userId})::int`,
   }).from(activity).innerJoin(profiles, and(eq(activity.userId, profiles.userId), eq(profiles.usageConsent, true)))
     .where(gte(activity.day, offsetDay(29, now)));
-  const starts = await db.select({
-    date: sql<string>`to_char(${rounds.startedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
-    count: sql<number>`count(*)::int`,
-  }).from(rounds).where(gte(rounds.startedAt, midnight(start))).groupBy(sql`1`);
-  const finishes = await db.select({
-    date: sql<string>`to_char(${rounds.endedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
-    count: sql<number>`count(*)::int`,
-  }).from(rounds).where(and(eq(rounds.finished, true), gte(rounds.endedAt, midnight(start)))).groupBy(sql`1`);
-  const [average] = await db.select({
-    value: sql<number | null>`avg(extract(epoch from (${rounds.endedAt} - ${rounds.startedAt})) / 60.0)::float8`,
-  }).from(rounds).where(and(eq(rounds.finished, true), gte(rounds.endedAt, midnight(start))));
-  const [cohort] = await db.select({
-    started: sql<number>`count(*)::int`,
-    finished: sql<number>`count(*) filter (where ${rounds.finished})::int`,
-  }).from(rounds).where(gte(rounds.startedAt, midnight(start)));
-  const [inactive] = await db.select({ count: sql<number>`count(*)::int` }).from(rounds)
-    .innerJoin(roomsTable, and(eq(roomsTable.code, rounds.roomCode), eq(roomsTable.recordRoundId, rounds.id)))
-    .where(and(
-      eq(rounds.finished, false), gte(rounds.startedAt, midnight(start)),
-      lt(roomsTable.updatedAt, new Date(now.getTime() - 86400_000)),
-    ));
+  const [
+    starts, finishes, [average], [cohort], [inactive],
+    draftStarts, draftFinishes, [draftAverage], [draftCohort], [draftInactive],
+  ] = await Promise.all([
+    db.select({
+      date: sql<string>`to_char(${rounds.startedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    }).from(rounds).where(gte(rounds.startedAt, midnight(start))).groupBy(sql`1`),
+    db.select({
+      date: sql<string>`to_char(${rounds.endedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    }).from(rounds).where(and(eq(rounds.finished, true), gte(rounds.endedAt, midnight(start)))).groupBy(sql`1`),
+    db.select({
+      value: sql<number | null>`avg(extract(epoch from (${rounds.endedAt} - ${rounds.startedAt})) / 60.0)::float8`,
+      count: sql<number>`count(*)::int`,
+    }).from(rounds).where(and(eq(rounds.finished, true), gte(rounds.endedAt, midnight(start)))),
+    db.select({
+      started: sql<number>`count(*)::int`,
+      finished: sql<number>`count(*) filter (where ${rounds.finished})::int`,
+    }).from(rounds).where(gte(rounds.startedAt, midnight(start))),
+    db.select({ count: sql<number>`count(*)::int` }).from(rounds)
+      .innerJoin(roomsTable, and(eq(roomsTable.code, rounds.roomCode), eq(roomsTable.recordRoundId, rounds.id)))
+      .where(and(
+        eq(rounds.finished, false), gte(rounds.startedAt, midnight(start)),
+        lt(roomsTable.updatedAt, new Date(now.getTime() - 86400_000)),
+      )),
+    db.select({
+      date: sql<string>`to_char(${draftRounds.startedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    }).from(draftRounds).where(gte(draftRounds.startedAt, midnight(start))).groupBy(sql`1`),
+    db.select({
+      date: sql<string>`to_char(${draftRounds.endedAt} at time zone 'America/Jamaica', 'YYYY-MM-DD')`,
+      count: sql<number>`count(*)::int`,
+    }).from(draftRounds).where(and(eq(draftRounds.finished, true), gte(draftRounds.endedAt, midnight(start)))).groupBy(sql`1`),
+    db.select({
+      value: sql<number | null>`avg(extract(epoch from (${draftRounds.endedAt} - ${draftRounds.startedAt})) / 60.0)::float8`,
+      count: sql<number>`count(*)::int`,
+    }).from(draftRounds).where(and(eq(draftRounds.finished, true), gte(draftRounds.endedAt, midnight(start)))),
+    db.select({
+      started: sql<number>`count(*)::int`,
+      finished: sql<number>`count(*) filter (where ${draftRounds.finished})::int`,
+    }).from(draftRounds).where(gte(draftRounds.startedAt, midnight(start))),
+    db.select({ count: sql<number>`count(*)::int` }).from(draftRounds)
+      .where(and(
+        eq(draftRounds.finished, false), gte(draftRounds.startedAt, midnight(start)),
+        lt(draftRounds.startedAt, new Date(now.getTime() - 86400_000)),
+      )),
+  ]);
   const returning = await db.select({ id: activity.userId }).from(activity)
     .innerJoin(profiles, and(eq(profiles.userId, activity.userId), eq(profiles.usageConsent, true)))
     .where(gte(activity.day, start)).groupBy(activity.userId).having(sql`count(*) >= 2`);
@@ -82,12 +110,52 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
   const trend: AdminAnalytics["trend"] = [];
   for (let n = days - 1; n >= 0; n--) {
     const date = offsetDay(n, now);
+    const ludiStarts = numeric(starts.find(r => r.date === date)?.count);
+    const ludiFinishes = numeric(finishes.find(r => r.date === date)?.count);
+    const draughtsStarts = numeric(draftStarts.find(r => r.date === date)?.count);
+    const draughtsFinishes = numeric(draftFinishes.find(r => r.date === date)?.count);
     trend.push({
-      date, gameStarts: numeric(starts.find(r => r.date === date)?.count),
-      gameFinishes: numeric(finishes.find(r => r.date === date)?.count),
+      date,
+      gameStarts: ludiStarts + draughtsStarts,
+      gameFinishes: ludiFinishes + draughtsFinishes,
+      ludiStarts,
+      ludiFinishes,
+      draughtsStarts,
+      draughtsFinishes,
       adultPlayers: numeric(adultTrend.find(r => r.date === date)?.count),
     });
   }
+  const ludiStartedTotal = starts.reduce((sum, row) => sum + numeric(row.count), 0);
+  const ludiFinishedTotal = finishes.reduce((sum, row) => sum + numeric(row.count), 0);
+  const draughtsStartedTotal = draftStarts.reduce((sum, row) => sum + numeric(row.count), 0);
+  const draughtsFinishedTotal = draftFinishes.reduce((sum, row) => sum + numeric(row.count), 0);
+
+  const ludiAvgCount = numeric(average?.count);
+  const draughtsAvgCount = numeric(draftAverage?.count);
+  const combinedAvgCount = ludiAvgCount + draughtsAvgCount;
+  const combinedAvgMinutes = combinedAvgCount > 0
+    ? Math.round((((average?.value ?? 0) * ludiAvgCount + (draftAverage?.value ?? 0) * draughtsAvgCount) / combinedAvgCount) * 10) / 10
+    : null;
+
+  const combinedCohortStarted = numeric(cohort?.started) + numeric(draftCohort?.started);
+  const combinedCohortFinished = numeric(cohort?.finished) + numeric(draftCohort?.finished);
+
+  const byGame = {
+    ludi: {
+      gamesStarted: ludiStartedTotal,
+      gamesFinished: ludiFinishedTotal,
+      completionRate: numeric(cohort?.started) ? Math.round(1000 * numeric(cohort?.finished) / numeric(cohort?.started)) / 10 : null,
+      inactiveGames: numeric(inactive?.count),
+      averageGameMinutes: average?.value == null ? null : Math.round(numeric(average.value) * 10) / 10,
+    },
+    draughts: {
+      gamesStarted: draughtsStartedTotal,
+      gamesFinished: draughtsFinishedTotal,
+      completionRate: numeric(draftCohort?.started) ? Math.round(1000 * numeric(draftCohort?.finished) / numeric(draftCohort?.started)) / 10 : null,
+      inactiveGames: numeric(draftInactive?.count),
+      averageGameMinutes: draftAverage?.value == null ? null : Math.round(numeric(draftAverage.value) * 10) / 10,
+    },
+  };
   const privacyGroups = (rows: { label: string | null; count: number }[]) => {
     // Preserve counts while suppressing individual small demographic categories.
     const kept = rows.filter(r => numeric(r.count) >= 5).map(r => ({ label: r.label ?? "Not provided", count: numeric(r.count) }));
@@ -100,11 +168,12 @@ export async function adminSummary(days: number): Promise<AdminAnalytics> {
     onlineHumans: numeric(live?.online), playingHumans: numeric(live?.playing), activeTables: numeric(live?.tables),
     accountsTotal, dailyAdults: numeric(adults?.daily), weeklyAdults: numeric(adults?.weekly), monthlyAdults: numeric(adults?.monthly),
     returningAdults: returning.length,
-    gamesStarted: starts.reduce((sum, row) => sum + numeric(row.count), 0),
-    gamesFinished: finishes.reduce((sum, row) => sum + numeric(row.count), 0),
-    completionRate: numeric(cohort?.started) ? Math.round(1000 * numeric(cohort?.finished) / numeric(cohort?.started)) / 10 : null,
-    inactiveGames: numeric(inactive?.count),
-    averageGameMinutes: average?.value == null ? null : Math.round(numeric(average.value) * 10) / 10,
+    gamesStarted: ludiStartedTotal + draughtsStartedTotal,
+    gamesFinished: ludiFinishedTotal + draughtsFinishedTotal,
+    completionRate: combinedCohortStarted ? Math.round(1000 * combinedCohortFinished / combinedCohortStarted) / 10 : null,
+    inactiveGames: numeric(inactive?.count) + numeric(draftInactive?.count),
+    averageGameMinutes: combinedAvgMinutes,
+    byGame,
     trend, ageGroups: privacyGroups(ageGroups), countries: privacyGroups(countries), genders: privacyGroups(genders),
     downloads: (["apple", "google"] as const).map(platform => {
       const row = storeRows.find(r => r.platform === platform);

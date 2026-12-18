@@ -4,6 +4,8 @@ Disallow: /admin/
 Disallow: /room/
 Disallow: /draft/
 Allow: /draft$
+Allow: /draft/solo
 Allow: /draft/leaderboard
+Allow: /demo
 
 Sitemap: https://playjamaicanludi.com/sitemap.xml

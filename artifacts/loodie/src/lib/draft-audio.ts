@@ -153,6 +153,5 @@ export function playDraftFeedback(kind: DraftSoundKind, enabled = readDraftSound
       playWoodKnock(ctx, now, 0.22, 820);
       playTone(ctx, now, 0.075, 'triangle', 225, 125, 0.1);
     }
-    window.setTimeout(() => { void ctx.close().catch(() => {}); }, 950);
   } catch { /* audio optional */ }
 }

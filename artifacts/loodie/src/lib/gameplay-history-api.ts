@@ -16,6 +16,17 @@ export interface OpponentSummary {
   yourWins: number;
   theirWins: number;
   draws: number;
+  ludiRecord?: {
+    games: number;
+    yourWins: number;
+    theirWins: number;
+  };
+  draughtsRecord?: {
+    games: number;
+    yourWins: number;
+    theirWins: number;
+    draws: number;
+  };
   lastPlayedAt: string;
   lastGameKind: 'ludi' | 'draughts';
   recentMatches: HeadToHeadMatch[];

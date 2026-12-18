@@ -104,7 +104,21 @@ export interface AnalyticsDay {
   date: string;
   gameStarts: number;
   gameFinishes: number;
+  ludiStarts?: number;
+  ludiFinishes?: number;
+  draughtsStarts?: number;
+  draughtsFinishes?: number;
   adultPlayers: number;
+}
+
+export interface GameBreakdownMetrics {
+  gamesStarted: number;
+  gamesFinished: number;
+  /** @nullable */
+  completionRate: number | null;
+  inactiveGames: number;
+  /** @nullable */
+  averageGameMinutes: number | null;
 }
 
 export type StoreDownloadSourcePlatform = typeof StoreDownloadSourcePlatform[keyof typeof StoreDownloadSourcePlatform];
@@ -165,6 +179,11 @@ export interface StoreDownloadSource {
   coveredTo: string | null;
 }
 
+export type AdminAnalyticsByGame = {
+  ludi: GameBreakdownMetrics;
+  draughts: GameBreakdownMetrics;
+};
+
 export interface AdminAnalytics {
   generatedAt: string;
   trackingSince: string;
@@ -185,6 +204,7 @@ export interface AdminAnalytics {
   inactiveGames: number;
   /** @nullable */
   averageGameMinutes: number | null;
+  byGame: AdminAnalyticsByGame;
   trend: AnalyticsDay[];
   ageGroups: AnalyticsCount[];
   countries: AnalyticsCount[];

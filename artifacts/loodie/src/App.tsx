@@ -11,6 +11,7 @@ import { readPractice, readRooms } from '@/lib/saved-games';
 import { getGetMyProfileQueryKey, useGetMyProfile } from '@workspace/api-client-react';
 import { FeedbackFoldout } from '@/components/feedback-foldout';
 import { AdConsentBanner } from '@/components/ads/consent-banner';
+import { RouteSeo } from '@/components/route-seo';
 import { ClerkProviderWithRoutes } from '@/components/auth/clerk-shell';
 import { basePath } from '@/components/auth/clerk-config';
 import { useAccount } from '@/hooks/use-account';
@@ -129,6 +130,7 @@ function UserPortalRoute() {
 function Router() {
   return (
     <RoutedErrorBoundary>
+      <RouteSeo />
       <Suspense fallback={<RouteLoading />}>
       <Switch>
         <Route path="/" component={HomeRedirect} />

@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   gameRoundsTable,
@@ -25,6 +25,17 @@ export interface OpponentSummary {
   yourWins: number;
   theirWins: number;
   draws: number;
+  ludiRecord: {
+    games: number;
+    yourWins: number;
+    theirWins: number;
+  };
+  draughtsRecord: {
+    games: number;
+    yourWins: number;
+    theirWins: number;
+    draws: number;
+  };
   lastPlayedAt: string;
   lastGameKind: "ludi" | "draughts";
   recentMatches: HeadToHeadMatch[];
@@ -74,7 +85,7 @@ export async function getGameplayHistory(
 ): Promise<GameplayHistoryResponse> {
   const filterNorm = opponentFilter?.trim().toLowerCase() || "";
 
-  // 1. Fetch user's Ludi results
+  // 1. Fetch user's completed Ludi results only (ignore unfinished/abandoned rounds)
   const myLudiRows = await db
     .select({
       roundId: roundResultsTable.roundId,
@@ -87,11 +98,11 @@ export async function getGameplayHistory(
     })
     .from(roundResultsTable)
     .innerJoin(gameRoundsTable, eq(roundResultsTable.roundId, gameRoundsTable.id))
-    .where(eq(roundResultsTable.userId, account))
+    .where(and(eq(roundResultsTable.userId, account), eq(gameRoundsTable.finished, true)))
     .orderBy(desc(gameRoundsTable.startedAt))
     .limit(200);
 
-  // 2. Fetch user's Draughts results
+  // 2. Fetch user's completed Draughts results only (ignore unfinished/abandoned rounds)
   const myDraftRows = await db
     .select({
       roundId: draftRoundResultsTable.roundId,
@@ -103,7 +114,7 @@ export async function getGameplayHistory(
     })
     .from(draftRoundResultsTable)
     .innerJoin(draftGameRoundsTable, eq(draftRoundResultsTable.roundId, draftGameRoundsTable.id))
-    .where(eq(draftRoundResultsTable.userId, account))
+    .where(and(eq(draftRoundResultsTable.userId, account), eq(draftGameRoundsTable.finished, true)))
     .orderBy(desc(draftGameRoundsTable.startedAt))
     .limit(200);
 
@@ -167,6 +178,8 @@ export async function getGameplayHistory(
         yourWins: 0,
         theirWins: 0,
         draws: 0,
+        ludiRecord: { games: 0, yourWins: 0, theirWins: 0 },
+        draughtsRecord: { games: 0, yourWins: 0, theirWins: 0, draws: 0 },
         lastPlayedAt: match.playedAt,
         lastGameKind: match.game,
         recentMatches: [],
@@ -175,8 +188,18 @@ export async function getGameplayHistory(
     }
 
     entry.totalGames += 1;
-    if (match.game === "ludi") entry.ludiGames += 1;
-    else entry.draughtsGames += 1;
+    if (match.game === "ludi") {
+      entry.ludiGames += 1;
+      entry.ludiRecord.games += 1;
+      if (match.winner === "you") entry.ludiRecord.yourWins += 1;
+      else if (match.winner === "them") entry.ludiRecord.theirWins += 1;
+    } else {
+      entry.draughtsGames += 1;
+      entry.draughtsRecord.games += 1;
+      if (match.winner === "you") entry.draughtsRecord.yourWins += 1;
+      else if (match.winner === "them") entry.draughtsRecord.theirWins += 1;
+      else if (match.winner === "draw") entry.draughtsRecord.draws += 1;
+    }
 
     if (match.winner === "you") entry.yourWins += 1;
     else if (match.winner === "them") entry.theirWins += 1;

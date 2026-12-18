@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminAnalyticsByGame } from './adminAnalyticsByGame';
 import type { AnalyticsCount } from './analyticsCount';
 import type { AnalyticsDay } from './analyticsDay';
 import type { StoreDownloadSource } from './storeDownloadSource';
@@ -29,6 +30,7 @@ export interface AdminAnalytics {
   inactiveGames: number;
   /** @nullable */
   averageGameMinutes: number | null;
+  byGame: AdminAnalyticsByGame;
   trend: AnalyticsDay[];
   ageGroups: AnalyticsCount[];
   countries: AnalyticsCount[];

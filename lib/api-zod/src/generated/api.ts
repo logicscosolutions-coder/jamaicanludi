@@ -453,10 +453,30 @@ export const GetAdminAnalyticsResponse = zod.object({
   "completionRate": zod.number().nullable(),
   "inactiveGames": zod.int(),
   "averageGameMinutes": zod.number().nullable(),
+  "byGame": zod.object({
+  "ludi": zod.object({
+  "gamesStarted": zod.int(),
+  "gamesFinished": zod.int(),
+  "completionRate": zod.number().nullable(),
+  "inactiveGames": zod.int(),
+  "averageGameMinutes": zod.number().nullable()
+}),
+  "draughts": zod.object({
+  "gamesStarted": zod.int(),
+  "gamesFinished": zod.int(),
+  "completionRate": zod.number().nullable(),
+  "inactiveGames": zod.int(),
+  "averageGameMinutes": zod.number().nullable()
+})
+}),
   "trend": zod.array(zod.object({
   "date": zod.string(),
   "gameStarts": zod.int(),
   "gameFinishes": zod.int(),
+  "ludiStarts": zod.int().optional(),
+  "ludiFinishes": zod.int().optional(),
+  "draughtsStarts": zod.int().optional(),
+  "draughtsFinishes": zod.int().optional(),
   "adultPlayers": zod.int()
 })),
   "ageGroups": zod.array(zod.object({

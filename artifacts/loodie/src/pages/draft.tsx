@@ -1624,6 +1624,15 @@ export function DraftRoomPage() {
                 isSelf={profileTarget?.isSelf}
                 currentGame="draughts"
                 sessionSeries={roomSeries}
+                sessionSeriesLabels={
+                  hostPlayer && guestPlayer
+                    ? {
+                        leftName: hostPlayer.name,
+                        rightName: guestPlayer.name,
+                        selfSide: room.meId === hostPlayer.id ? 'left' : room.meId === guestPlayer.id ? 'right' : undefined,
+                      }
+                    : null
+                }
                 onClose={() => setProfileTarget(null)}
               />
 

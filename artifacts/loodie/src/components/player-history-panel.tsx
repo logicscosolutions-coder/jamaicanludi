@@ -146,17 +146,21 @@ export function ProfileGameplayStats({ userId }: { userId: string }) {
 
             <div className="rounded-2xl border border-[#d4a017]/50 bg-[#fffaf0] p-3.5" data-testid="stats-profile-draughts">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#7c5600]">Jamaican Draughts</p>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+              <div className="mt-2 grid grid-cols-4 gap-2 text-center">
                 <div>
                   <p className="font-display text-2xl text-[#163b30]">{q.data.draughtsSummary.gamesPlayed}</p>
                   <p className="text-[11px] text-foreground/65">Games</p>
                 </div>
                 <div>
-                  <p className="font-display text-2xl text-[#163b30]">{q.data.draughtsSummary.wins}</p>
+                  <p className="font-display text-2xl text-[#0f8a43]">{q.data.draughtsSummary.wins}</p>
                   <p className="text-[11px] text-foreground/65">Wins</p>
                 </div>
                 <div>
-                  <p className="font-display text-2xl text-[#163b30]">{q.data.draughtsSummary.draws}</p>
+                  <p className="font-display text-2xl text-[#d9342b]">{q.data.draughtsSummary.losses}</p>
+                  <p className="text-[11px] text-foreground/65">Losses</p>
+                </div>
+                <div>
+                  <p className="font-display text-2xl text-[#7c5600]">{q.data.draughtsSummary.draws}</p>
                   <p className="text-[11px] text-foreground/65">Draws</p>
                 </div>
               </div>
@@ -196,8 +200,22 @@ export function ProfileGameplayStats({ userId }: { userId: string }) {
                             <p className="text-xs text-foreground/65">
                               Record: <strong className="text-[#163b30]">You {opp.yourWins} – {opp.theirWins} {opp.name}</strong>
                               {opp.draws > 0 ? ` (${opp.draws} ${opp.draws === 1 ? 'draw' : 'draws'})` : ''}
-                              {' · '}{opp.totalGames} {opp.totalGames === 1 ? 'game' : 'games'}
+                              {' · '}{opp.totalGames} completed {opp.totalGames === 1 ? 'game' : 'games'}
                             </p>
+                            {(opp.ludiRecord?.games || opp.draughtsRecord?.games) ? (
+                              <div className="mt-1 flex flex-wrap gap-1.5 text-[10.5px] font-bold">
+                                {opp.ludiRecord && opp.ludiRecord.games > 0 && (
+                                  <span className="rounded-full bg-[#eaf7ee] px-2 py-0.5 text-[#0f8a43]">
+                                    Ludi {opp.ludiRecord.yourWins}–{opp.ludiRecord.theirWins}
+                                  </span>
+                                )}
+                                {opp.draughtsRecord && opp.draughtsRecord.games > 0 && (
+                                  <span className="rounded-full bg-[#fff8df] px-2 py-0.5 text-[#7c5600]">
+                                    Draughts {opp.draughtsRecord.yourWins}–{opp.draughtsRecord.theirWins}{opp.draughtsRecord.draws > 0 ? ` (${opp.draughtsRecord.draws}D)` : ''}
+                                  </span>
+                                )}
+                              </div>
+                            ) : null}
                           </div>
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground/60">
                             {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -262,6 +280,7 @@ interface ModalProps {
   isSelf?: boolean;
   currentGame: 'ludi' | 'draughts';
   sessionSeries?: DraftSeriesScore | null;
+  sessionSeriesLabels?: { leftName: string; rightName: string; selfSide?: 'left' | 'right' } | null;
   onClose: () => void;
 }
 
@@ -271,6 +290,7 @@ export function PlayerHistoryModal({
   isSelf = false,
   currentGame,
   sessionSeries,
+  sessionSeriesLabels,
   onClose,
 }: ModalProps) {
   const account = useAccount();
@@ -331,23 +351,30 @@ export function PlayerHistoryModal({
         </div>
 
         <div className="max-h-[70vh] space-y-4 overflow-y-auto p-5 text-sm">
-          {seriesTotal > 0 && sessionSeries && !isSelf && (
-            <div className="flex items-center justify-between rounded-2xl border border-[#d4a017]/50 bg-[#fff8df] px-3.5 py-2.5 text-xs font-bold text-[#163b30]">
-              <span className="inline-flex items-center gap-1.5">
-                <Trophy size={14} className="text-[#b8860b]" /> This table series
-              </span>
-              <span className="font-mono">
-                {sessionSeries.leftWins} – {sessionSeries.rightWins}
-                {sessionSeries.draws > 0 ? ` (${sessionSeries.draws} draws)` : ''}
-              </span>
-            </div>
-          )}
+          {seriesTotal > 0 && sessionSeries && !isSelf && (() => {
+            const selfIsRight = sessionSeriesLabels?.selfSide === 'right';
+            const mySeriesWins = selfIsRight ? sessionSeries.rightWins : sessionSeries.leftWins;
+            const oppSeriesWins = selfIsRight ? sessionSeries.leftWins : sessionSeries.rightWins;
+            const leftLbl = sessionSeriesLabels?.selfSide ? 'You' : (sessionSeriesLabels?.leftName ?? 'Host');
+            const rightLbl = sessionSeriesLabels?.selfSide ? playerName : (sessionSeriesLabels?.rightName ?? playerName);
+            return (
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#d4a017]/50 bg-[#fff8df] px-3.5 py-2.5 text-xs font-bold text-[#163b30]">
+                <span className="inline-flex items-center gap-1.5 shrink-0">
+                  <Trophy size={14} className="text-[#b8860b]" /> This table series
+                </span>
+                <span className="font-mono text-right truncate">
+                  {leftLbl} {mySeriesWins} – {oppSeriesWins} {rightLbl}
+                  {sessionSeries.draws > 0 ? ` (${sessionSeries.draws}D)` : ''}
+                </span>
+              </div>
+            );
+          })()}
 
           {account.kind !== 'signed-in' ? (
             <div className="rounded-2xl border border-foreground/15 bg-card p-4 text-center space-y-2">
               <p className="font-bold text-[#163b30]">Sign in to track full match history</p>
               <p className="text-xs text-foreground/70">
-                When you&apos;re signed in, clicking any player shows your all-time Ludi and Draughts record against them across rooms.
+                When you&apos;re signed in, clicking any player shows your verified all-time Ludi and Draughts record against them across rooms.
               </p>
               <Link
                 href={signInHref()}
@@ -369,14 +396,18 @@ export function PlayerHistoryModal({
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-2xl border border-[#0f8a43]/30 bg-[#f2fbf5] p-3 text-center">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0f8a43]">Ludi</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0f8a43]">Jamaican Ludi</p>
                   <p className="font-display text-2xl text-[#163b30] mt-1">{q.data.ludiSummary.firstPlaces} wins</p>
-                  <p className="text-[11px] text-foreground/65">{q.data.ludiSummary.roundsPlayed} rounds played</p>
+                  <p className="text-[11px] text-foreground/70">
+                    {q.data.ludiSummary.roundsPlayed} completed · {q.data.ludiSummary.podiums} podiums
+                  </p>
                 </div>
                 <div className="rounded-2xl border border-[#d4a017]/50 bg-[#fffaf0] p-3 text-center">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7c5600]">Draughts</p>
-                  <p className="font-display text-2xl text-[#163b30] mt-1">{q.data.draughtsSummary.wins} wins</p>
-                  <p className="text-[11px] text-foreground/65">{q.data.draughtsSummary.gamesPlayed} games played</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7c5600]">Jamaican Draughts</p>
+                  <p className="font-display text-2xl text-[#163b30] mt-1">{q.data.draughtsSummary.wins}W – {q.data.draughtsSummary.losses}L</p>
+                  <p className="text-[11px] text-foreground/70">
+                    {q.data.draughtsSummary.gamesPlayed} completed{q.data.draughtsSummary.draws > 0 ? ` · ${q.data.draughtsSummary.draws} draws` : ''}
+                  </p>
                 </div>
               </div>
               <Link
@@ -387,28 +418,76 @@ export function PlayerHistoryModal({
                 Open full Profile &amp; Opponents
               </Link>
             </div>
-          ) : opponent ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl border border-foreground/15 bg-card p-2.5">
-                  <p className="font-display text-2xl text-[#0f8a43]">{opponent.yourWins}</p>
-                  <p className="text-[11px] text-foreground/65">Your wins</p>
+          ) : opponent ? (() => {
+            const decided = opponent.yourWins + opponent.theirWins;
+            const winPct = decided > 0 ? Math.round((opponent.yourWins / decided) * 100) : null;
+            const ludiRec = opponent.ludiRecord;
+            const draughtsRec = opponent.draughtsRecord;
+            return (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-[#163b30]/20 bg-card p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-foreground/60">
+                    <span>Verified head-to-head</span>
+                    <span>{opponent.totalGames} completed {opponent.totalGames === 1 ? 'game' : 'games'}</span>
+                  </div>
+                  <div className={`grid ${opponent.draws > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-center`}>
+                    <div className="rounded-xl bg-[#f2fbf5] border border-[#0f8a43]/25 p-2.5">
+                      <p className="font-display text-2xl text-[#0f8a43]">{opponent.yourWins}</p>
+                      <p className="text-[11px] font-bold text-[#163b30]">You</p>
+                    </div>
+                    {opponent.draws > 0 && (
+                      <div className="rounded-xl bg-[#fffaf0] border border-[#d4a017]/35 p-2.5">
+                        <p className="font-display text-2xl text-[#7c5600]">{opponent.draws}</p>
+                        <p className="text-[11px] font-bold text-foreground/65">Draws</p>
+                      </div>
+                    )}
+                    <div className="rounded-xl bg-[#fff5f4] border border-[#d9342b]/25 p-2.5">
+                      <p className="font-display text-2xl text-[#d9342b]">{opponent.theirWins}</p>
+                      <p className="text-[11px] font-bold text-[#163b30] truncate">{opponent.name}</p>
+                    </div>
+                  </div>
+                  {winPct !== null && (
+                    <div className="space-y-1">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#f0e6cc]">
+                        <div className="bg-[#0f8a43]" style={{ width: `${winPct}%` }} />
+                        <div className="bg-[#d9342b]" style={{ width: `${100 - winPct}%` }} />
+                      </div>
+                      <p className="text-[11px] text-center text-foreground/65">
+                        You win <strong className="text-[#163b30]">{winPct}%</strong> of decided matches
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <div className="rounded-2xl border border-foreground/15 bg-card p-2.5">
-                  <p className="font-display text-2xl text-[#d9342b]">{opponent.theirWins}</p>
-                  <p className="text-[11px] text-foreground/65">{opponent.name}</p>
-                </div>
-                <div className="rounded-2xl border border-foreground/15 bg-card p-2.5">
-                  <p className="font-display text-2xl text-[#163b30]">{opponent.totalGames}</p>
-                  <p className="text-[11px] text-foreground/65">Together</p>
+
+                {(ludiRec?.games || draughtsRec?.games) ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {ludiRec && ludiRec.games > 0 && (
+                      <div className="rounded-xl border border-[#0f8a43]/30 bg-[#f2fbf5] px-3 py-2 text-xs">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0f8a43]">Jamaican Ludi</p>
+                        <p className="font-bold text-[#163b30] mt-0.5">You {ludiRec.yourWins} – {ludiRec.theirWins} {opponent.name}</p>
+                        <p className="text-[11px] text-foreground/60">{ludiRec.games} {ludiRec.games === 1 ? 'round' : 'rounds'}</p>
+                      </div>
+                    )}
+                    {draughtsRec && draughtsRec.games > 0 && (
+                      <div className="rounded-xl border border-[#d4a017]/50 bg-[#fffaf0] px-3 py-2 text-xs">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7c5600]">Jamaican Draughts</p>
+                        <p className="font-bold text-[#163b30] mt-0.5">
+                          You {draughtsRec.yourWins} – {draughtsRec.theirWins} {opponent.name}
+                          {draughtsRec.draws > 0 ? ` (${draughtsRec.draws}D)` : ''}
+                        </p>
+                        <p className="text-[11px] text-foreground/60">{draughtsRec.games} {draughtsRec.games === 1 ? 'game' : 'games'}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                <div>
+                  <p className="text-xs font-extrabold text-[#163b30]">Recent matches with {opponent.name}</p>
+                  <MatchHistoryList opponent={opponent} />
                 </div>
               </div>
-              <div>
-                <p className="text-xs font-extrabold text-[#163b30]">Recent matches with {opponent.name}</p>
-                <MatchHistoryList opponent={opponent} />
-              </div>
-            </div>
-          ) : (
+            );
+          })() : (
             <p className="rounded-2xl border border-foreground/15 bg-card p-4 text-center text-xs text-foreground/70">
               No completed verified matches with <strong>{playerName}</strong> recorded yet. Finish this round while signed in to start your head-to-head history!
             </p>
