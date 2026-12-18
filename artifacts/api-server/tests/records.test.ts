@@ -143,8 +143,8 @@ test("verified records, private attribution and replay-safe round identities", {
     assert.equal(links.some(l => l.userId === owners[0]), false, "rematch removes departed-seat bindings, not old results");
   });
 
-  await t.test("first-place-only records one winner and leaves every other place unassigned", async () => {
-    const owners = ["A", "B", "C", "D"].map(account);
+  await t.test("first-place-only records one home winner and ranks remaining players by board progress", async () => {
+    const owners = ["FP1A", "FP1B", "FP1C", "FP1D"].map(account);
     const f = await fixture(["Only One A", "Only One B", "Only One C", "Only One D"], owners);
     await mutateRoom(f.code, f.guests[0], owners[0], g =>
       applyAction(g, f.guests[0], { type: "first_place_wins", firstPlaceWins: true }));
@@ -153,17 +153,21 @@ test("verified records, private attribution and replay-safe round identities", {
     const final = await mutateRoom(f.code, f.guests[0], owners[0], g =>
       applyAction(g, f.guests[0], { type: "move", piece: 3, dice: [0] }));
     assert.equal(final.game.status, "finished");
-    assert.deepEqual(final.game.finishOrder, [final.game.players[0]!.id]);
+    assert.equal(final.game.finishOrder![0], final.game.players[0]!.id);
+    assert.equal(final.game.finishOrder!.length, 4);
     assert.equal(final.roundId, opening.roundId);
     const winner = await myRecord(owners[0]);
     assert.equal(winner.recentResults[0]!.place, 1);
     assert.equal(winner.recentResults[0]!.finishKind, "home");
     assert.equal(winner.recentResults[0]!.tableFinished, true);
-    for (const owner of owners.slice(1)) {
-      const result = (await myRecord(owner)).recentResults[0]!;
-      assert.equal(result.place, null);
-      assert.equal(result.finishKind, "unfinished");
+    for (const [idx, owner] of owners.slice(1).entries()) {
+      const rec = await myRecord(owner);
+      const result = rec.recentResults[0]!;
+      assert.equal(result.place, idx + 2);
+      assert.equal(result.finishKind, "last");
       assert.equal(result.tableFinished, true);
+      assert.equal(rec.summary.normalWins, 0);
+      assert.equal(rec.summary.completedFinishes, 0);
     }
   });
 

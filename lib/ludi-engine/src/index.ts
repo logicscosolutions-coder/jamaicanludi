@@ -205,6 +205,41 @@ function nextTurn(game: Game) {
   }
   game.extraTurn = false;
 }
+/**
+ * Measure how close a player is to bringing all four men to Heaven.
+ * Higher values mean a higher likelihood of winning from the current board.
+ */
+export function playerProgress(player: { pieces: number[]; homeUnlocked?: boolean }, trackLength: number) {
+  const heaven = trackLength + 5;
+  const maxStepsPerPiece = heaven + 1; // base (-1) = 0, pos 0 = 1, ..., heaven = heaven + 1
+  let home = 0;
+  let progress = 0;
+  let furthest = -1;
+  for (const pos of player.pieces) {
+    if (pos === heaven) home++;
+    if (pos >= 0) progress += pos + 1;
+    if (pos > furthest) furthest = pos;
+  }
+  const maxTotal = Math.max(1, player.pieces.length * maxStepsPerPiece);
+  const percent = Math.round((progress / maxTotal) * 100);
+  return { home, progress, furthest, unlocked: player.homeUnlocked ? 1 : 0, percent };
+}
+
+function rankRemainingByProgress(game: Game) {
+  const order = game.finishOrder ??= [];
+  const remaining = game.players
+    .map((p, index) => ({ p, index, score: playerProgress(p, game.trackLength) }))
+    .filter(({ p }) => !order.includes(p.id) && !game.departed.includes(p.id))
+    .sort((a, b) =>
+      b.score.home - a.score.home
+      || b.score.progress - a.score.progress
+      || b.score.furthest - a.score.furthest
+      || b.score.unlocked - a.score.unlocked
+      || a.index - b.index
+    );
+  for (const { p } of remaining) order.push(p.id);
+}
+
 function applyPlayerAction(game: Game, guest: string, action: GameAction): Game {
   const me = playerFor(game, guest);
   if (!me) throw new GameError("Join this room before playing.", 403);
@@ -352,9 +387,10 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
       result.extraTurn = false;
       if (result.firstPlaceWins && order.length === 0) {
         order.push(me.id);
+        rankRemainingByProgress(result);
         result.winnerId = me.id;
         result.status = "finished";
-        event(result, `${me.name} brought all four pieces to Heaven and won the game! No other places are awarded.`,
+        event(result, `${me.name} brought all four pieces to Heaven and won the game! Remaining players ranked by board progress.`,
           { kind: "win", actorId: me.id });
       } else {
         order.push(me.id);
@@ -536,6 +572,24 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
       game.pausedBy = null;
       event(game, `${me.name} resumed the table.`);
     }
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "end_after_first") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can end the game early.", 403);
+    if (game.status !== "playing") throw new GameError("Only a game in progress can be ended.");
+    if (!(game.finishOrder && game.finishOrder.length >= 1)) {
+      throw new GameError("Wait until 1st place is decided before ending the game early.");
+    }
+    rankRemainingByProgress(game);
+    game.status = "finished";
+    game.remainingDice = [];
+    game.extraTurn = false;
+    game.paused = false;
+    game.pausedBy = null;
+    game.pausedRemainingMs = null;
+    game.turnDeadline = null;
+    delete game.cpuNextActionAt;
+    event(game, `${me.name} ended the game after 1st place. Remaining players ranked by board progress.`);
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (game.paused && action.type !== "leave" && action.type !== "corner") {

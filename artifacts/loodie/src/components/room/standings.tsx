@@ -5,7 +5,17 @@ import { TrophyMark } from './result-header';
 import './results.css';
 
 /** Never infer finishing order from piece counts or from seat order. */
-export function Standings({ room, compact = false }: { room: Room; compact?: boolean }) {
+export function Standings({
+  room,
+  compact = false,
+  canEndEarly = false,
+  onEndEarly,
+}: {
+  room: Room;
+  compact?: boolean;
+  canEndEarly?: boolean;
+  onEndEarly?: () => void;
+}) {
   const { ranked, rows, first, nextPlace } = resultModel(room);
   if (compact) {
     if (!first) return null;
@@ -18,9 +28,22 @@ export function Standings({ room, compact = false }: { room: Room; compact?: boo
           <b>{first.isMe ? 'You' : first.name}</b>
           {first.departed && <span className="text-[11px] opacity-75">(left, place kept)</span>}
         </div>
-        <span className="rs-live-next" role="status">
-          {mine && mine.place !== 1 ? `You: ${ordinal(mine.place!)} / ` : ''}Playing for {ordinal(nextPlace)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rs-live-next" role="status">
+            {mine && mine.place !== 1 ? `You: ${ordinal(mine.place!)} / ` : ''}Playing for {ordinal(nextPlace)}
+          </span>
+          {canEndEarly && onEndEarly && (
+            <button
+              type="button"
+              onClick={onEndEarly}
+              data-testid="button-end-after-first"
+              title="End the game now and rank remaining players by their board progress"
+              className="rounded-full border border-[#163b30] bg-[#163b30] px-2.5 py-1 text-[11px] font-extrabold text-[#fff6e6] hover:bg-[#0f8a43] transition-colors cursor-pointer"
+            >
+              End game now
+            </button>
+          )}
+        </div>
         {ranked.length > 1 && <div className="rs-mini">
           {ranked.slice(1).map(r => (
             <span key={r.id} data-testid={`placing-${r.id}`}>
@@ -62,7 +85,11 @@ export function Standings({ room, compact = false }: { room: Room; compact?: boo
             <span className="rs-place">{r.place ? ordinal(r.place) : r.kind === 'forfeited' ? 'DNF' : '--'}</span>
             <span className="rs-dot" style={{ background: r.fill }} title={r.colorLabel} />
             <span className="rs-who"><span>{r.name}</span>{r.isMe && <span className="rs-you">YOU</span>}</span>
-            <span className="rs-kind">{FINISH_LABEL[r.kind]}</span>
+            <span className="rs-kind">
+              {r.kind === 'progress' && typeof r.progressPct === 'number'
+                ? `${r.homeCount ? `${r.homeCount}/4 home · ` : ''}${r.progressPct}% progress`
+                : FINISH_LABEL[r.kind]}
+            </span>
           </li>
         ))}
       </ol>

@@ -18,7 +18,7 @@ export interface ActionInput {
   cpuDifficulty?: CpuDifficulty;
   turnSeconds?: ActionInputTurnSeconds;
   homeEntranceBlock?: boolean;
-  /** When enabled, stop the game after the first player reaches Heaven and leave all other places unassigned. */
+  /** When enabled, stop the game after the first player reaches Heaven and rank remaining players by board progress. */
   firstPlaceWins?: boolean;
   /** @maxLength 32 */
   tauntId?: string;

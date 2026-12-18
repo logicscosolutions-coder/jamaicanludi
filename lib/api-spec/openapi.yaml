@@ -1134,13 +1134,13 @@ components:
       type: object
       required: [type]
       properties:
-        type: { type: string, enum: [start, roll, move, leave, rematch, corner, color, add_cpu, remove_cpu, set_cpu_difficulty, cpu_tick, game_tick, timer, home_entrance_block, first_place_wins, taunt, taunt_phrase, pause, resume] }
+        type: { type: string, enum: [start, roll, move, leave, rematch, corner, color, add_cpu, remove_cpu, set_cpu_difficulty, cpu_tick, game_tick, timer, home_entrance_block, first_place_wins, end_after_first, taunt, taunt_phrase, pause, resume] }
         color: { type: string, enum: ["#e2493d", "#22965d", "#e8b936", "#242622", "#a16bd5", "#ef843e", "#d359a1", "#34a8ab", "#8d9b36", "#7958c6"], description: "Own corner colour; lobby only, and must not be occupied by another player." }
         playerId: { type: string }
         cpuDifficulty: { $ref: "#/components/schemas/CpuDifficulty" }
         turnSeconds: { type: integer, enum: [0, 60] }
         homeEntranceBlock: { type: boolean }
-        firstPlaceWins: { type: boolean, description: "When enabled, stop the game after the first player reaches Heaven and leave all other places unassigned." }
+        firstPlaceWins: { type: boolean, description: "When enabled, stop the game after the first player reaches Heaven and rank remaining players by board progress." }
         tauntId: { type: string, maxLength: 32 }
         killTaunt: { type: string, maxLength: 36 }
         heavenTaunt: { type: string, maxLength: 36 }

@@ -21,7 +21,7 @@ test("native practice saves only allowlisted game data and restores paused for 2
     assert.throws(()=>decodePractice(JSON.stringify(malicious)));
   }
 });
-test("first-place-only practice results save and restore a single awarded place",()=>{
+test("first-place-only practice results save and restore progress-ranked places",()=>{
   const game=createGame("PRACTICE","You",2,HUMAN);
   join(game,"CPU","demo-bot-1");game.players[1]!.isCpu=true;
   game.firstPlaceWins=true;
@@ -30,12 +30,14 @@ test("first-place-only practice results save and restore a single awarded place"
   game.players[0]!.homeUnlocked=true;game.players[0]!.pieces=[heaven-1,heaven,heaven,heaven];
   game.dice=[1,6];game.remainingDice=[0,1];game.extraTurn=true;
   const finished=applyAction(game,HUMAN,{type:"move",piece:0,dice:[0]});
-  assert.equal(finished.status,"finished");assert.deepEqual(finished.finishOrder,[game.players[0]!.id]);
+  assert.equal(finished.status,"finished");assert.deepEqual(finished.finishOrder,[game.players[0]!.id,game.players[1]!.id]);
   const raw=encodePractice(finished),restored=decodePractice(raw).game;
   assert.equal(restored.firstPlaceWins,true);assert.equal(restored.homeEntranceBlock,true);
-  assert.deepEqual(restored.finishOrder,[game.players[0]!.id]);
-  const invalid=JSON.parse(raw);invalid.state.firstPlaceWins=false;
-  assert.throws(()=>decodePractice(JSON.stringify(invalid)),/Inconsistent practice save/);
+  assert.deepEqual(restored.finishOrder,[game.players[0]!.id,game.players[1]!.id]);
+  const legacySingle=JSON.parse(raw);legacySingle.state.finishOrder=[game.players[0]!.id];
+  assert.deepEqual(decodePractice(JSON.stringify(legacySingle)).game.finishOrder,[game.players[0]!.id]);
+  legacySingle.state.firstPlaceWins=false;
+  assert.throws(()=>decodePractice(JSON.stringify(legacySingle)),/Inconsistent practice save/);
 });
 test("legacy practice snapshots above four players are rejected",()=>{
   const game=createGame("PRACTICE","You",2,HUMAN);

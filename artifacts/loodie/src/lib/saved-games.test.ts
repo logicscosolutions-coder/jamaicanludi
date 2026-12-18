@@ -184,7 +184,7 @@ test('first and second placings restore paused, and complete standings retain th
   }
 });
 
-test('first-place-only practice saves keep the first finish and do not invent later places', () => {
+test('first-place-only practice saves keep the winner first and rank remaining players by board progress', () => {
   const s = store();
   let game = practice(2);
   game.firstPlaceWins = true;
@@ -194,15 +194,17 @@ test('first-place-only practice saves keep the first finish and do not invent la
   game.dice = [1, 6]; game.remainingDice = [0, 1]; game.extraTurn = true;
   game = applyAction(game, PRACTICE_HUMAN, { type: 'move', piece: 0, dice: [0] }, 2000);
   assert.equal(game.status, 'finished');
-  assert.deepEqual(game.finishOrder, [game.players[0].id]);
+  assert.deepEqual(game.finishOrder, [game.players[0].id, game.players[1].id]);
   savePractice(game, s, 2100);
   const restored = decodePractice(s.getItem(PRACTICE_KEY)!).game;
   assert.equal(restored.firstPlaceWins, true);
   assert.equal(restored.homeEntranceBlock, true);
-  assert.deepEqual(restored.finishOrder, [game.players[0].id]);
-  const invalid = JSON.parse(s.getItem(PRACTICE_KEY)!);
-  invalid.state.firstPlaceWins = false;
-  assert.throws(() => decodePractice(JSON.stringify(invalid)), /Inconsistent practice save/);
+  assert.deepEqual(restored.finishOrder, [game.players[0].id, game.players[1].id]);
+  const legacySingle = JSON.parse(s.getItem(PRACTICE_KEY)!);
+  legacySingle.state.finishOrder = [game.players[0].id];
+  assert.deepEqual(decodePractice(JSON.stringify(legacySingle)).game.finishOrder, [game.players[0].id]);
+  legacySingle.state.firstPlaceWins = false;
+  assert.throws(() => decodePractice(JSON.stringify(legacySingle)), /Inconsistent practice save/);
 });
 
 test('invalid placings never replace an existing save; older saves without placings remain readable', () => {

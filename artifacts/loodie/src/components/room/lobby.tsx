@@ -213,8 +213,8 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
               First place ends the game
             </label>
             <p>{room.firstPlaceWins
-              ? 'The first player to bring all four pieces to Heaven wins. No other places are awarded.'
-              : 'Off by default: after 1st place, keep playing for the remaining places.'}{!isHost && ' The host sets this.'}</p>
+              ? 'The first player to bring all four pieces to Heaven wins, and remaining players are ranked by board progress.'
+              : 'Off by default: after 1st place, keep playing for remaining places — or the host can end the game anytime after 1st place.'}{!isHost && ' The host sets this.'}</p>
           </div>
           {!isHost && cpuCount > 0 && <p className="mt-3 text-xs text-foreground/60">{cpuCount} computer {cpuCount === 1 ? 'player plays' : 'players play'} automatically.</p>}
         </div>

@@ -54,7 +54,7 @@ function PracticeRules({ homeEntranceBlock, setHomeEntranceBlock, firstPlaceWins
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1 accent-[#176a4b]" checked={firstPlaceWins}
             onChange={event => setFirstPlaceWins(event.target.checked)} data-testid="input-practice-first-place-wins" />
-          <span><strong>First place ends the game</strong><span className="block text-xs text-foreground/65">Off by default. Stop after the first player reaches Heaven; no other places are awarded.</span></span>
+          <span><strong>First place ends the game</strong><span className="block text-xs text-foreground/65">Off by default. Stop after the first player reaches Heaven and rank everyone else by board progress — or leave off to keep playing (with the option to end anytime after 1st place).</span></span>
         </label>
       </div>
     </details>

@@ -316,7 +316,14 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
           )}
         </div>
 
-        {playing && <Standings room={room} compact />}
+        {playing && (
+          <Standings
+            room={room}
+            compact
+            canEndEarly={room.meId === room.hostId && !busy && !controlsDisabled}
+            onEndEarly={() => void submitAction({ type: 'end_after_first' })}
+          />
+        )}
         {enable3DPreview && playing && <div className="jm-3d-options">
           <label><input type="checkbox" checked={show3D} onChange={e => setShow3D(e.target.checked)} data-testid="toggle-dice-3d" /> 3D dice preview</label>
           <button type="button" onClick={() => { setShow3D(true); setSelPiece(null); setChosenDestination(null); setHover(null); setReplay3D(v => v + 1); }} title="Replay the animation only; this does not roll or use dice." data-testid="button-replay-3d">Replay throw</button>
@@ -729,8 +736,8 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
           </p>
           <p className="mt-1.5 text-[11px] text-foreground/65">
             {room.firstPlaceWins
-              ? 'First-place-only is on: the first player to bring all four pieces home wins and the game ends immediately.'
-              : 'First home wins 1st place. Keep playing for the next places; the last remaining player takes the final place.'}
+              ? 'First-place-only is on: the first player to bring all four pieces home wins, and remaining players are ranked by board progress.'
+              : 'First home wins 1st place. Keep playing for the next places, or the host can end the game anytime after 1st place and rank everyone else by board progress.'}
           </p>
         </details>
 

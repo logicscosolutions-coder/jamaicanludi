@@ -25,6 +25,7 @@ export const ActionInputType = {
   timer: 'timer',
   home_entrance_block: 'home_entrance_block',
   first_place_wins: 'first_place_wins',
+  end_after_first: 'end_after_first',
   taunt: 'taunt',
   taunt_phrase: 'taunt_phrase',
   pause: 'pause',

@@ -49,7 +49,7 @@ test("2–10 players keep first place and play through the other places, without
   }
 });
 
-test("first-place-only ends at the first Heaven finish and keeps later places unassigned", () => {
+test("first-place-only ends at the first Heaven finish and ranks remaining players by board progress", () => {
   let game = createGame("FIRST1", "Player 0", 4, "seat-0");
   for (let i = 1; i < 4; i++) join(game, `Player ${i}`, `seat-${i}`);
   assert.equal(game.firstPlaceWins, false, "the optional rule starts off");
@@ -57,21 +57,67 @@ test("first-place-only ends at the first Heaven finish and keeps later places un
   game = applyAction(game, "seat-0", { type: "first_place_wins", firstPlaceWins: true });
   game = applyAction(game, "seat-0", { type: "start" }, 1000);
   assert.throws(() => applyAction(game, "seat-0", { type: "first_place_wins", firstPlaceWins: false }), /before starting/);
+  const H = game.trackLength + 5;
+  // Set distinct board progress for the other three players:
+  // seat 3 has 2 men in Heaven (closest to winning -> 2nd)
+  // seat 0 has 1 man in Heaven + 1 far on track (next closest -> 3rd)
+  // seat 1 is all in base (least likely -> 4th)
+  game.players[3]!.pieces = [H, H, 10, -1];
+  game.players[0]!.pieces = [H, 30, -1, -1];
+  game.players[1]!.pieces = [-1, -1, -1, -1];
+
   game = finish(game, 2);
   const winner = game.players[2]!.id;
   assert.equal(game.status, "finished");
   assert.equal(game.winnerId, winner);
-  assert.deepEqual(game.finishOrder, [winner]);
+  assert.deepEqual(game.finishOrder, [
+    winner,
+    game.players[3]!.id,
+    game.players[0]!.id,
+    game.players[1]!.id,
+  ]);
   assert.equal(game.remainingDice.length, 0);
   assert.equal(game.extraTurn, false);
   assert.ok(game.players.filter(p => p.id !== winner).every(p => !p.pieces.every(v => v === game.trackLength + 5)));
   assert.equal(publicGame(game, "seat-0").firstPlaceWins, true);
-  assert.match(game.events.at(-1)!.text, /No other places are awarded/);
+  assert.match(game.events.at(-1)!.text, /Remaining players ranked by board progress/);
 
   game = JSON.parse(JSON.stringify(game)) as Game;
   game = applyAction(game, "seat-0", { type: "rematch" });
   assert.equal(game.firstPlaceWins, true, "the house rule carries into a rematch");
   assert.deepEqual(game.finishOrder, []);
+});
+
+test("when first-place-only is off, host can end the game anytime after 1st place and rank remaining players by progress", () => {
+  let game = table(4);
+  const H = game.trackLength + 5;
+  // Cannot end early before 1st place is decided
+  assert.throws(() => applyAction(game, "seat-0", { type: "end_after_first" }, 1500), /Wait until 1st place/);
+
+  game.players[1]!.pieces = [H, 20, 10, -1];
+  game.players[2]!.pieces = [40, 35, 20, -1];
+  game.players[3]!.pieces = [5, -1, -1, -1];
+
+  // Seat 0 claims 1st place; game stays playing because firstPlaceWins is false
+  game = finish(game, 0, 2000);
+  assert.equal(game.status, "playing");
+  assert.deepEqual(game.finishOrder, [game.players[0]!.id]);
+
+  // Non-host cannot end early
+  assert.throws(() => applyAction(game, "seat-1", { type: "end_after_first" }, 2100), /Only the host/);
+
+  // Host ends early after 1st place
+  game = applyAction(game, "seat-0", { type: "end_after_first" }, 2200);
+  assert.equal(game.status, "finished");
+  assert.equal(game.winnerId, game.players[0]!.id);
+  assert.deepEqual(game.finishOrder, [
+    game.players[0]!.id,
+    game.players[1]!.id,
+    game.players[2]!.id,
+    game.players[3]!.id,
+  ]);
+  assert.equal(game.turnDeadline, null);
+  assert.match(game.events.at(-1)!.text, /ended the game after 1st place/i);
 });
 
 test("four-player order survives serialization, skipped turns, host departure and a forfeit", () => {

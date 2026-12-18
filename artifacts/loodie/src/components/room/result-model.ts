@@ -1,16 +1,17 @@
 import type { Room } from '@workspace/api-client-react';
 import { colorOf, piecesHome } from '../../lib/game.ts';
-import { COLORS, MAX_PLAYERS } from '@workspace/ludi-engine';
+import { COLORS, MAX_PLAYERS, playerProgress } from '@workspace/ludi-engine';
 
-export type FinishKind = 'home' | 'forfeit-win' | 'last' | 'placed' | 'forfeited' | 'unplaced';
+export type FinishKind = 'home' | 'forfeit-win' | 'last' | 'progress' | 'placed' | 'forfeited' | 'unplaced';
 export interface ResultRow {
   id: string; name: string; fill: string; ink: string; colorLabel: string;
   place: number | null; kind: FinishKind; isMe: boolean; departed: boolean;
+  progressPct?: number; homeCount?: number;
 }
 
 export const FINISH_LABEL: Record<FinishKind, string> = {
   home: 'All four home', 'forfeit-win': 'Won by forfeit', last: 'Last remaining',
-  placed: 'Placed', forfeited: 'Forfeited', unplaced: 'Unplaced',
+  progress: 'By board progress', placed: 'Placed', forfeited: 'Forfeited', unplaced: 'Unplaced',
 };
 
 /** The export boundary deliberately has no room, account or player identifiers. */
@@ -48,19 +49,30 @@ export function resultModel(room: Room) {
   const order = room.finishOrder ?? (room.status === 'finished' && room.winnerId ? [room.winnerId] : []);
   const forfeited = new Set(room.forfeitedIds ?? []);
   const finished = room.status === 'finished';
+  const nonHomePlacedCount = finished
+    ? order.filter((id, i) => {
+        if (i === 0) return false;
+        const p = room.players.find(x => x.id === id);
+        return p ? piecesHome(p.pieces, room.trackLength) < 4 : false;
+      }).length
+    : 0;
+  const endedByProgress = finished && (room.firstPlaceWins === true || nonHomePlacedCount >= 2);
   const row = (id: string, place: number | null): ResultRow => {
     const p = room.players.find(x => x.id === id);
     const c = colorOf(p?.color ?? 'gold');
+    const prog = p ? playerProgress(p, room.trackLength) : undefined;
     const home = (p ? piecesHome(p.pieces, room.trackLength) === 4 : false) ||
       (place === 1 && room.events.some(e => e.kind === 'win' && e.actorId === id));
     let kind: FinishKind;
     if (place === null) kind = forfeited.has(id) ? 'forfeited' : 'unplaced';
     else if (home) kind = 'home';
     else if (place === 1) kind = 'forfeit-win';
+    else if (endedByProgress) kind = 'progress';
     else if (finished && place === order.length) kind = 'last';
     else kind = 'placed';
     return { id, name: p?.name ?? 'Departed player', fill: c.fill, ink: c.ink, colorLabel: c.label,
-      place, kind, isMe: !!room.meId && id === room.meId, departed: !p };
+      place, kind, isMe: !!room.meId && id === room.meId, departed: !p,
+      progressPct: prog?.percent, homeCount: prog?.home };
   };
   const ranked = order.map((id, i) => row(id, i + 1));
   const rest = room.players.filter(p => !order.includes(p.id)).map(p => row(p.id, null))
