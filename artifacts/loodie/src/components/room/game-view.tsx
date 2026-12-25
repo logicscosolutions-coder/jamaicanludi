@@ -23,7 +23,7 @@ import { TauntBar } from '@/components/room/taunt-bar';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { PausedBanner, TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
-import { autoRollDue, ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
+import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { useTurnAlert } from '@/hooks/use-turn-alert';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
@@ -217,20 +217,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
     try { await act(action); }
     finally { actionLock.current = false; setSubmitting(false); }
   };
-  // Nothing on the board means nothing to decide, so roll for the player.
-  // Guided lessons keep their manual Roll step.
-  const autoRoll = myTurn && !guidance && autoRollDue(room);
-  const autoRollKey = `${current?.id}-${lastRollId}`;
-  const autoRolled = useRef<string | null>(null);
-  useEffect(() => {
-    if (!autoRoll || locked || autoRolled.current === autoRollKey) return;
-    const timer = setTimeout(() => {
-      autoRolled.current = autoRollKey;
-      void submitAction({ type: 'roll' });
-    }, 900);
-    return () => clearTimeout(timer);
-  }, [autoRoll, locked, autoRollKey]);
-  const turnAlert = useTurnAlert(myTurn && !paused && !autoRoll, feedback.muted);
+  const turnAlert = useTurnAlert(myTurn && !paused, feedback.muted);
   const doMove = (m: LegalMove) => submitAction({ type: 'move', piece: m.piece, dice: m.dice });
 
   const onPieceClick = (_seat: number, piece: number) => {

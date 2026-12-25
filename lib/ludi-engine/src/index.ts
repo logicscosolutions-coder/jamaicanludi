@@ -198,15 +198,6 @@ function canMoveWithSomeRoll(game: Game, turnIndex: number) {
     ...game, status: "playing", paused: false, turnIndex, dice: [die], remainingDice: [0],
   }).length > 0);
 }
-/**
- * True when the current player has nothing on the board, so the only thing to do
- * is roll for a six. Tables roll for them instead of waiting for a tap.
- */
-export function autoRollDue(room: Pick<PublicRoom, "status" | "paused" | "players" | "turnIndex" | "remainingDice" | "trackLength">) {
-  const pieces = room.players[room.turnIndex]?.pieces;
-  return room.status === "playing" && !room.paused && !room.remainingDice.length && !!pieces
-    && pieces.includes(-1) && pieces.every(pos => pos === -1 || pos === room.trackLength + 5);
-}
 function nextTurn(game: Game) {
   game.turnSerial = (game.turnSerial ?? 0) + 1;
   game.remainingDice = [];
