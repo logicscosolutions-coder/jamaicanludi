@@ -17,7 +17,8 @@ import {
   finalizeDraftRound, commitDraftRoundAction,
 } from "../src/lib/draft-records";
 import { commitDraftAccomplishments, myDraftAccomplishments } from "../src/lib/draft-accomplishments";
-import { draftLeaderboardAliases } from "../src/lib/draft-leaderboard-model";
+// Unique per account, without digits (long digit runs read as phone numbers).
+const draftName = (account: string) => `D ${[...account.slice(-14)].map(c => "abcdefghij"[c.charCodeAt(0) % 10]).join("")}`;
 import { draftLeaderboardPage, enrollDraftLeaderboard, myDraftLeaderboard } from "../src/lib/draft-leaderboard";
 import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash } from "../src/lib/account-guard";
@@ -196,9 +197,9 @@ test("Draughts public sharing is opt-in, uses separate aliases, and counts only 
     { roundId: extraRounds[1]!, playerId: "forfeit-player", userId: forfeitAccount, displayName: "Private", side: "dark", result: "forfeit_win", securedAt: now },
   ]);
   assert.equal((await myDraftLeaderboard(f.darkAccount)).enrolled, false);
-  const darkAlias = draftLeaderboardAliases(f.darkAccount)[0]!;
-  const drawAlias = draftLeaderboardAliases(drawAccount)[0]!;
-  const forfeitAlias = draftLeaderboardAliases(forfeitAccount)[0]!;
+  const darkAlias = draftName(f.darkAccount);
+  const drawAlias = draftName(drawAccount);
+  const forfeitAlias = draftName(forfeitAccount);
   const enrolled = await enrollDraftLeaderboard(f.darkAccount, { alias: darkAlias, adultConfirmed: true, publicSharingConsent: true });
   await enrollDraftLeaderboard(drawAccount, { alias: drawAlias, adultConfirmed: true, publicSharingConsent: true });
   await enrollDraftLeaderboard(forfeitAccount, { alias: forfeitAlias, adultConfirmed: true, publicSharingConsent: true });
@@ -220,7 +221,7 @@ test("account deletion redacts Draughts rooms and removes separate progress and 
   await db.insert(days).values({ userId: f.darkAccount, day: "2026-12-02", moves: 2, captures: 1, kings: 0, firstAt: now });
   await db.insert(awards).values({ userId: f.darkAccount, milestoneId: "draft-first-win", earnedAt: now });
   await enrollDraftLeaderboard(f.darkAccount, {
-    alias: draftLeaderboardAliases(f.darkAccount)[0]!,
+    alias: draftName(f.darkAccount),
     adultConfirmed: true,
     publicSharingConsent: true,
   });

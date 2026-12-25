@@ -26,7 +26,7 @@ or new native libraries were added.
 
 ## Minimal identity and presence
 
-Entry is explicit, guest-first and asks for an approved alias and illustrated
+Entry is explicit, guest-first and asks for a player-typed name and illustrated
 avatar only. Existing signed-in adults can explicitly choose record linking
 with an unchecked adult self-declaration; that is not age verification.
 Accounts, demographic answers, public leaderboard consent and individual usage
@@ -57,7 +57,9 @@ explicit matching rather than reusing a public room.
 
 - Only current original-seat participants may read/send or use table safety
   controls. There are no free-text, link, voice, attachment or DM endpoints.
-- Preset IDs, avatars and aliases are allowlisted server-side. Client sender,
+- Preset IDs and avatars are allowlisted server-side. Names are player-typed (2-20
+  characters); links, phone numbers and listed abusive words are refused. The word list
+  is basic, so names still need owner review before public release. Client sender,
   text, photo, moderation status or account overrides are rejected.
 - Send receipts are UUID-deduplicated and messages have a persisted three-second
   cooldown. New entry has a two-second cooldown. Report receipts are
@@ -88,7 +90,7 @@ explicit matching rather than reusing a public room.
 `/admin/quick-match` uses the existing configured feedback-owner identity.
 Every read/review checks the current verified primary Clerk email server-side;
 unset config, other accounts and provider outages deny access. Only the newest
-fifty reports within retention are returned, with approved aliases/reason,
+fifty reports within retention are returned, with player names/reason,
 timestamps and allowlisted preset evidence. No credential, account ID or
 safety key is returned. "Mark reviewed" records review only; no account ban,
 photo approval or punitive action is implemented or implied.

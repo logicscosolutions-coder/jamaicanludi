@@ -9,6 +9,8 @@ The user wants public online rooms for four human players that start automatical
 
 **How to apply:** Scope this as a distinct Quick Match mode, not a change to the existing private-room player limit. Do not replace preset-only communication with free text or restrict the entire mode to adults. Review child-safety, safe identity/photo handling and release obligations separately; all-ages selection is not consent to collect children's demographic data or publish their photos.
 
+Players type their own public name on leaderboards and Quick Match (user request, 2026-12-25; generated aliases were disliked). Keep the server-side name checks. Chat stays preset-only.
+
 Public guests must have a minimal-data route even if already signed in; account linking must be an explicit adult choice, never an inference from authentication.
 
 **Why:** All-ages access and the absence of verified parental consent make forced signup, demographic collection or provider-photo reuse inappropriate for this mode.

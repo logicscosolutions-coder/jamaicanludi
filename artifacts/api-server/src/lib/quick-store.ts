@@ -1,3 +1,4 @@
+import { publicName } from "./public-name";
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { db, roomsTable as rooms, quickEntriesTable as entries, quickRelationsTable as relations } from "@workspace/db";
@@ -6,7 +7,7 @@ import type { QuickEntryInput } from "@workspace/api-zod";
 import { roomWriteGuard } from "./account-guard";
 import { cleanSeatLinks, commitRound, linkSeat, type RecordTx } from "./records";
 import { lockQuick } from "./quick-lock";
-import { QUICK_COUNTDOWN_MS, QUICK_LEASE_MS, quickActor, quickAliases, quickEnabled } from "./quick-identity";
+import { QUICK_COUNTDOWN_MS, QUICK_LEASE_MS, quickActor, quickEnabled } from "./quick-identity";
 import { takeQuickRate } from "./quick-rate";
 
 export async function quickTransaction<T>(account: string | null, work: (tx: RecordTx) => Promise<T>) {
@@ -107,7 +108,7 @@ async function view(tx: RecordTx, identity: string, account: string | null, now:
     };
   }
   return { enabled: quickEnabled(), photosEnabled: false as const, serverNow: now.toISOString(),
-    aliasChoices: quickAliases(identity), avatars: [...QUICK_AVATARS], savedSafetyCount: safety?.count ?? 0, assignment };
+    aliasChoices: [], avatars: [...QUICK_AVATARS], savedSafetyCount: safety?.count ?? 0, assignment };
 }
 
 export function readQuick(identity: string, account: string | null, heartbeat = false, now = new Date()) {
@@ -125,8 +126,9 @@ export function readQuick(identity: string, account: string | null, heartbeat = 
 export function joinQuick(identity: string, account: string | null, input: QuickEntryInput, now = new Date()) {
   return quickTransaction(account, async tx => {
     if (!quickEnabled()) throw new GameError("Public Quick Match is awaiting release approval. Private rooms and practice are still available.", 503);
-    if (!quickAliases(identity).includes(input.alias) || !QUICK_AVATARS.some(a => a.id === input.avatarId)) {
-      throw new GameError("Choose an offered public alias and illustrated avatar.");
+    const alias = publicName(input.alias);
+    if (!QUICK_AVATARS.some(a => a.id === input.avatarId)) {
+      throw new GameError("Choose an illustrated avatar.");
     }
     const owner = input.useAccount ? account : null;
     if (input.useAccount && (!account || input.adultConfirmed !== true)) {
@@ -150,7 +152,7 @@ export function joinQuick(identity: string, account: string | null, input: Quick
     let candidate: typeof candidates[number] | undefined;
     for (const room of candidates) {
       const game = room.state as Game;
-      if (game.players.length >= 4 || game.players.some(p => p.name === input.alias)) continue;
+      if (game.players.length >= 4 || game.players.some(p => p.name.toLowerCase() === alias.toLowerCase())) continue;
       const peers = await tx.select().from(entries).where(eq(entries.roomCode, room.code));
       if (peers.some(peer => peer.leaseUntil.getTime() <= now.getTime())) continue;
       const peerKeys = [...new Set(peers.flatMap(e => [e.actorKey, quickActor(e.identity, null)]))];
@@ -164,12 +166,12 @@ export function joinQuick(identity: string, account: string | null, input: Quick
     if (candidate) {
       const before = structuredClone(candidate.state) as Game;
       game = structuredClone(before);
-      join(game, input.alias, identity);
+      join(game, alias, identity);
       game.players.find(p => game.members[p.id] === identity)!.avatarId = input.avatarId;
       await saveGame(tx, before, game, candidate.recordRoundId, now);
     } else {
       const code = `Q${randomBytes(8).toString("hex").toUpperCase()}`;
-      game = createGame(code, input.alias, 4, identity);
+      game = createGame(code, alias, 4, identity);
       game.mode = "quick"; game.quickStartAt = null; game.turnSeconds = 60;
       game.players[0]!.avatarId = input.avatarId;
       await tx.insert(rooms).values({ code, state: game, updatedAt: now });

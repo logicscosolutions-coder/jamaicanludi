@@ -12,7 +12,7 @@ import { db, pool, roomsTable as rooms, quickEntriesTable as entries, quickMessa
 import { GameError, type Game } from "@workspace/ludi-engine";
 import quickRouter from "../src/routes/quick-match";
 import roomsRouter from "../src/routes/rooms";
-import { quickAliases, quickActor } from "../src/lib/quick-identity";
+import { quickActor } from "../src/lib/quick-identity";
 import { joinQuick, readQuick, cancelQuick, quickTransaction, reconcileQuick } from "../src/lib/quick-store";
 import { sendQuickMessage, readQuickChat, setQuickSafety, reportQuickPlayer } from "../src/lib/quick-chat";
 import { purgeQuick } from "../src/lib/quick-cleanup";
@@ -45,7 +45,7 @@ class Client {
   identity = createHash("sha256").update(this.raw).digest("hex");
   account: string | null;
   constructor(account: string | null = null) { this.account = account; clients.push(this); }
-  input(link = false) { return { alias: quickAliases(this.identity)[0]!, avatarId: "sun" as const, useAccount: link, ...(link ? { adultConfirmed: true } : {}) }; }
+  input(link = false) { return { alias: `P ${this.raw.slice(0, 8).replace(/\d/g, d => "ghijklmnop"[Number(d)]!)}`, avatarId: "sun" as const, useAccount: link, ...(link ? { adultConfirmed: true } : {}) }; }
   api(path: string, method = "GET", data?: unknown, extra?: Record<string, string>) {
     return fetch(base + path, { method, headers: { Origin: new URL(base).origin,
       "sec-fetch-site": "same-origin", Cookie: `loodie_guest=${this.raw}`,
@@ -101,14 +101,14 @@ test("guest entry is explicit, minimal, no-store and independently release-gated
   const response = await a.api("/quick-match"), view = await response.json();
   assert.equal(response.status, 200); assert.match(response.headers.get("cache-control")!, /no-store/);
   assert.equal(view.enabled, false); assert.equal(view.photosEnabled, false); assert.equal(view.assignment, null);
-  assert.equal(view.avatars.length, 8); assert.equal(view.aliasChoices.length, 6);
+  assert.equal(view.avatars.length, 8); assert.deepEqual(view.aliasChoices, []);
   assert.equal((await a.api("/quick-match/join", "POST", a.input())).status, 503);
   assert.equal((await db.select().from(entries).where(eq(entries.identity, a.identity))).length, 0);
   assert.ok(!JSON.stringify(view).includes(a.identity));
 });
-test("only offered aliases, avatars, strict bodies and first-party writes are accepted", async () => {
+test("only acceptable names, offered avatars, strict bodies and first-party writes are accepted", async () => {
   const a = new Client();
-  for (const input of [{ ...a.input(), alias: "Private Name" }, { ...a.input(), avatarId: "photo" },
+  for (const input of [{ ...a.input(), alias: "call 876-555-0199" }, { ...a.input(), avatarId: "photo" },
     { ...a.input(), photoUrl: "https://other.test/a.jpg" }, { ...a.input(), senderId: "spoof" }]) {
     assert.equal((await a.api("/quick-match/join", "POST", input)).status, 400);
   }

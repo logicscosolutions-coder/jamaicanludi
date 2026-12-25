@@ -32,7 +32,7 @@ router.get("/me/leaderboard", async (req, res): Promise<void> => {
 });
 router.put("/me/leaderboard", async (req, res): Promise<void> => {
   const body = EnrollLeaderboardBody.strict().safeParse(req.body);
-  if (!body.success) { res.status(400).json({ error: "Send only an approved alias and both explicit consent choices." }); return; }
+  if (!body.success) { res.status(400).json({ error: "Send only a name and both explicit consent choices." }); return; }
   res.json(EnrollLeaderboardResponse.parse(await enrollLeaderboard(getAuth(req).userId!, body.data)));
 });
 router.delete("/me/leaderboard", async (req, res): Promise<void> => {

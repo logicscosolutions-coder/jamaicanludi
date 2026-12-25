@@ -11,7 +11,7 @@ import {
 } from "@workspace/db";
 import { GameError } from "@workspace/ludi-engine";
 import leaderboardRouter from "../src/routes/leaderboard";
-import { leaderboardAliases, nextLeaderboardOffset } from "../src/lib/leaderboard-model";
+import { nextLeaderboardOffset } from "../src/lib/leaderboard-model";
 import { leaderboardPage, myLeaderboard, enrollLeaderboard } from "../src/lib/leaderboard";
 import { deleteAccountData } from "../src/lib/account-deletion";
 import { accountHash, isDeletedAccount } from "../src/lib/account-guard";
@@ -45,8 +45,10 @@ const api = (path: string, owner?: string, method = "GET", body?: unknown, origi
       ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+const nameFor = (owner: string, index = 0) =>
+  `${index ? "Q" : "P"} ${[...owner.slice(-14)].map(c => "abcdefghij"[c.charCodeAt(0) % 10]).join("")}`;
 const input = (owner: string, index = 0) => ({
-  alias: leaderboardAliases(owner)[index]!, adultConfirmed: true as const, publicSharingConsent: true as const,
+  alias: nameFor(owner, index), adultConfirmed: true as const, publicSharingConsent: true as const,
 });
 async function result(owner: string | null, finishKind = "home", place: number | null = 1, cpu = false) {
   const id = randomUUID(); roundIds.push(id);
@@ -77,15 +79,20 @@ after(async () => {
   await pool.end();
 });
 
-test("default opt-out, public viewing, independent explicit adult consent and curated aliases", async () => {
+test("a name belongs to one player, ignoring capitals", async () => {
+  const a = account(), b = account();
+  await enrollLeaderboard(a, input(a));
+  await assert.rejects(enrollLeaderboard(b, { ...input(b), alias: nameFor(a, 0).toUpperCase() }), /already uses that name/);
+});
+
+test("default opt-out, public viewing, independent explicit adult consent and player-chosen names", async () => {
   const a = account(), b = account();
   await result(a);
   const privateResponse = await api("/me/leaderboard", a);
   assert.equal(privateResponse.status, 200);
   const state = await privateResponse.json();
   assert.equal(state.enrolled, false); assert.equal(state.position, null); assert.equal(state.eligibleWins, 1);
-  assert.equal(state.aliasChoices.length, 6);
-  assert.ok(state.aliasChoices.every((alias: string) => !alias.includes(a) && !alias.includes("@")));
+  assert.deepEqual(state.aliasChoices, []);
   assert.equal((await api("/me/leaderboard")).status, 401);
   assert.equal((await api("/me/leaderboard", undefined, "PUT", input(a))).status, 401);
   for (const bad of [
@@ -93,7 +100,7 @@ test("default opt-out, public viewing, independent explicit adult consent and cu
     { ...input(a), publicSharingConsent: false }, { ...input(a), publicSharingConsent: undefined },
     { ...input(a), profileConsent: true }, { ...input(a), wins: 999 },
     { ...input(a), userId: b }, { ...input(a), alias: "me@example.com" },
-    { ...input(a), alias: input(b).alias },
+    { ...input(a), alias: "www.spam.com" }, { ...input(a), alias: "876 555 0199" }, { ...input(a), alias: "x" },
   ]) assert.equal((await api("/me/leaderboard", a, "PUT", bad)).status, 400);
   assert.equal((await api("/me/leaderboard", a, "PUT", input(a), "https://untrusted.example")).status, 403);
   assert.equal((await api("/me/leaderboard", a, "PUT", input(a))).status, 200);
@@ -201,7 +208,7 @@ test("concurrent enrollment is one row; deleted accounts cannot re-enroll behind
   }
   assert.equal((await db.select().from(enrollments).where(eq(enrollments.userId, a))).length, 0);
   assert.equal((await api("/me/leaderboard", a, "PUT", input(a))).status, 410);
-  assert.ok(!(await allEntries()).some(e => leaderboardAliases(a).includes(e.alias)));
+  assert.ok(!(await allEntries()).some(e => [nameFor(a, 0), nameFor(a, 1)].includes(e.alias)));
 });
 
 test("Apple catalog matches existing milestones; percentages are capped and earned streaks never regress", () => {

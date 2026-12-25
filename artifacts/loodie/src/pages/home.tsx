@@ -302,7 +302,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
           <div className="qm-choice" role="group" aria-label="Choose how to play online" data-testid="group-play-choice">
             <Link href="/quick-match" className="qm-choice-card sea" data-testid="link-quick-match">
               <Globe2 size={20} aria-hidden="true" />
-              <span><strong>Quick Match</strong><small>Four players, preset chat, 60-second turns. Alias and avatar only.</small></span>
+              <span><strong>Quick Match</strong><small>Four players, preset chat, 60-second turns. Your chosen name and avatar.</small></span>
               <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
             <a href="#private-room" className="qm-choice-card" data-testid="link-private-room">

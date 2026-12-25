@@ -14,10 +14,10 @@ import {
 } from "@workspace/api-zod";
 import type { RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
+import { publicName } from "./public-name";
 import {
   DRAFT_LEADERBOARD_CONSENT_VERSION,
   DRAFT_LEADERBOARD_PAGE_SIZE,
-  draftLeaderboardAliases,
   nextDraftLeaderboardOffset,
 } from "./draft-leaderboard-model";
 
@@ -63,7 +63,7 @@ async function readEnrollment(tx: RecordTx, account: string): Promise<DraftLeade
   return GetMyDraftLeaderboardResponse.parse({
     enrolled: !!enrolled,
     alias: enrolled?.alias ?? null,
-    aliasChoices: draftLeaderboardAliases(account),
+    aliasChoices: [],
     eligibleWins: score?.wins ?? 0,
     position: position?.rows[0] ? publicEntry(position.rows[0]) : null,
   });
@@ -74,16 +74,21 @@ export async function myDraftLeaderboard(account: string) {
 }
 
 export async function enrollDraftLeaderboard(account: string, input: DraftLeaderboardEnrollmentInput) {
-  if (input.adultConfirmed !== true || input.publicSharingConsent !== true || !draftLeaderboardAliases(account).includes(input.alias)) {
-    throw new GameError("Choose one of your approved Draughts aliases and explicitly confirm adulthood and public sharing.", 400);
+  if (input.adultConfirmed !== true || input.publicSharingConsent !== true || !input.alias) {
+    throw new GameError("Enter a name and explicitly confirm adulthood and public sharing.", 400);
   }
+  const alias = publicName(input.alias);
   try {
     return await db.transaction(async tx => {
       await roomWriteGuard(tx, account);
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${account}, 74321870))`);
+      // One owner per name, ignoring capitals.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(lower(${alias}), 74321872))`);
+      const taken = await tx.execute(sql`select 1 from ${enrollments} where lower(alias) = lower(${alias}) and user_id <> ${account} limit 1`);
+      if (taken.rows.length) throw new GameError("Someone already uses that name. Choose another.", 409);
       const values = {
         userId: account,
-        alias: input.alias,
+        alias,
         adultConfirmed: true,
         consentVersion: DRAFT_LEADERBOARD_CONSENT_VERSION,
         consentAt: new Date(),
@@ -102,7 +107,7 @@ export async function enrollDraftLeaderboard(account: string, input: DraftLeader
   } catch (error) {
     const pgError = error as { code?: string; cause?: { code?: string } };
     if ((pgError.code ?? pgError.cause?.code) === "23505") {
-      throw new GameError("That Draughts alias is unavailable. Choose another.", 409);
+      throw new GameError("Someone already uses that name. Choose another.", 409);
     }
     throw error;
   }

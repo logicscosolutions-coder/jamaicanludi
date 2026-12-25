@@ -8,7 +8,7 @@ import {
   useGetLeaderboard, getGetLeaderboardQueryKey, useGetMyLeaderboard, getGetMyLeaderboardQueryKey,
   useEnrollLeaderboard, useWithdrawLeaderboard, type LeaderboardEnrollment,
 } from "@workspace/api-client-react";
-import { Button, Card, Copy, Notice, Page, Row } from "@/components/ui";
+import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { useColors } from "@/hooks/useColors";
 import { errorText } from "@/lib/device";
 
@@ -87,7 +87,7 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
   const busy = enroll.isPending || withdraw.isPending;
   const refresh = () => { void qc.invalidateQueries({ queryKey: getGetLeaderboardQueryKey() }); void qc.invalidateQueries({ queryKey: key }); };
   const submit = async () => {
-    if (!alias || !adult || !consent || busy) return;
+    if (alias.trim().length < 2 || !adult || !consent || busy) return;
     setMsg(null); setErr(null);
     try {
       const saved = await enroll.mutateAsync({ data: { alias, adultConfirmed: true, publicSharingConsent: true } });
@@ -107,11 +107,11 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
       qc.setQueryData<LeaderboardEnrollment>(key, old => old ? { ...old, enrolled: false, alias: null, position: null } : old);
       onAliasRef.current(null);
       setConfirmLeave(false); setEditing(false); setAdult(false); setConsent(false);
-      onChanged(); refresh(); setMsg("Withdrawn. Your alias is no longer public. Records and badges stay.");
+      onChanged(); refresh(); setMsg("Withdrawn. Your name is no longer public. Records and badges stay.");
     } catch (e) { if (alive.current) { setErr(mutationError(e)); if (!isCertainReject(e)) refresh(); } }
   };
   const withdrawBlock = confirmLeave
-    ? <Card><Copy>Remove your alias from the public board? Games, records and badges stay.</Copy>
+    ? <Card><Copy>Remove your name from the public board? Games, records and badges stay.</Copy>
       <Row><Button danger title="Yes, withdraw" busy={withdraw.isPending} onPress={() => void leave()} testID="native-lb-withdraw-confirm" />
         <Button secondary title="Keep it" disabled={busy} onPress={() => setConfirmLeave(false)} /></Row></Card>
     : <Button secondary title="Withdraw from leaderboard" disabled={busy} onPress={() => setConfirmLeave(true)} testID="native-lb-withdraw" />;
@@ -129,29 +129,21 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
       <Copy muted>{d.position ? `Rank ${d.position.rank} with ${d.position.wins} ${d.position.wins === 1 ? "win" : "wins"}` : "Position updating"}</Copy></View></Row>
       : <Copy muted>You are not on the public board. Keep playing privately; nothing is published unless you choose it below.</Copy>}
     {showForm ? <>
-      <Copy>{d.enrolled ? "Choose a new alias" : "Pick a public alias"}</Copy>
-      {d.aliasChoices.length === 0 ? <Copy muted>No aliases available right now. Pull to refresh.</Copy> :
-        <View accessibilityRole="radiogroup" style={s.chips}>{d.aliasChoices.map(a => {
-          const on = alias === a;
-          return <Pressable key={a} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setAlias(a)} disabled={busy}
-            style={({ pressed }) => [s.chip, { backgroundColor: on ? c.primary : c.background, borderColor: on ? c.ink : c.border, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-            <Text style={{ color: on ? c.primaryForeground : c.foreground, fontFamily: "BricolageGrotesque_700Bold", fontSize: 15 }}>{a}</Text>
-          </Pressable>;
-        })}</View>}
+      <Field label={d.enrolled ? "Choose a new name" : "Your leaderboard name"} value={alias} onChangeText={setAlias} maxLength={20} editable={!busy} autoCorrect={false} placeholder="Any name you like" testID="native-lb-name" />
       <Row><Switch accessibilityLabel="I am 18 or older" value={adult} onValueChange={setAdult} disabled={busy} />
         <View style={{ flex: 1 }}><Copy>I am 18 or older. This is my own statement, not age verification.</Copy></View></Row>
-      <Row><Switch accessibilityLabel="I consent to publish my alias and lifetime verified win total" value={consent} onValueChange={setConsent} disabled={busy} />
-        <View style={{ flex: 1 }}><Copy>I consent to publish my alias and lifetime verified win total.</Copy></View></Row>
+      <Row><Switch accessibilityLabel="I consent to publish my name and lifetime verified win total" value={consent} onValueChange={setConsent} disabled={busy} />
+        <View style={{ flex: 1 }}><Copy>I consent to publish my name and lifetime verified win total.</Copy></View></Row>
       <View style={[s.preview, { borderColor: c.primary, backgroundColor: c.secondary }]}>
         <Text style={{ color: c.primary, fontFamily: "BricolageGrotesque_600SemiBold", fontSize: 11, letterSpacing: 1.4 }}>WILL BE PUBLISHED</Text>
-        <Copy large>{alias ? `${alias} · ${d.eligibleWins} ${d.eligibleWins === 1 ? "win" : "wins"}` : "Choose an alias to preview"}</Copy>
+        <Copy large>{alias ? `${alias} · ${d.eligibleWins} ${d.eligibleWins === 1 ? "win" : "wins"}` : "Type a name to preview"}</Copy>
         <Copy muted>Counts existing verified first places in normal online games, including computer-player tables. Practice, guest games and forfeit wins never count. Profile answers, usage stats and table sharing are separate and not published.</Copy>
       </View>
-      <Button title={d.enrolled ? "Publish new alias" : "Join the leaderboard"} icon="trophy-outline" busy={enroll.isPending}
-        disabled={!alias || !adult || !consent || busy} onPress={() => void submit()} testID="native-lb-enroll" />
+      <Button title={d.enrolled ? "Publish new name" : "Join the leaderboard"} icon="trophy-outline" busy={enroll.isPending}
+        disabled={alias.trim().length < 2 || !adult || !consent || busy} onPress={() => void submit()} testID="native-lb-enroll" />
       {d.enrolled && <Button secondary title="Cancel" disabled={busy} onPress={() => { setEditing(false); setAdult(false); setConsent(false); }} />}
       <Copy muted>Under 18 or not sure? Stay off the board and keep playing privately.</Copy>
-    </> : <Button secondary title="Change alias" onPress={() => { setEditing(true); setAlias(""); }} testID="native-lb-change" />}
+    </> : <Button secondary title="Change name" onPress={() => { setEditing(true); setAlias(""); }} testID="native-lb-change" />}
     {d.enrolled && withdrawBlock}
     {feedback}
   </Card>;
@@ -183,7 +175,7 @@ export default function LeaderboardScreen() {
     {signedIn ? <Enrollment key={userId} userId={userId!} onChanged={() => setOffset(0)} onAlias={a => setMine({ userId: userId!, alias: a })} />
       : <Card><Copy large>Want your name up here?</Copy><Copy muted>Adults with an optional account can choose to appear. Viewing never needs one.</Copy>
         <Button title="Sign in / Create account" icon="person-outline" onPress={() => router.push("/auth")} /></Card>}
-    {Platform.OS === "ios" && <Notice>Apple Game Center is not available in this build. This in-game leaderboard and your alias here are separate from any Apple Game Center identity.</Notice>}
+    {Platform.OS === "ios" && <Notice>Apple Game Center is not available in this build. This in-game leaderboard and your name here are separate from any Apple Game Center identity.</Notice>}
   </Page>;
 }
 

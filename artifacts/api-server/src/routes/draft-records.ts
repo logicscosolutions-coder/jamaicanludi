@@ -49,7 +49,7 @@ router.get("/me/draft/leaderboard", async (req, res): Promise<void> => {
 
 router.put("/me/draft/leaderboard", async (req, res): Promise<void> => {
   const body = EnrollDraftLeaderboardBody.strict().safeParse(req.body);
-  if (!body.success) { res.status(400).json({ error: "Send only an approved Draughts alias and both explicit consent choices." }); return; }
+  if (!body.success) { res.status(400).json({ error: "Send only a name and both explicit consent choices." }); return; }
   res.json(EnrollDraftLeaderboardResponse.parse(await enrollDraftLeaderboard(getAuth(req).userId!, body.data)));
 });
 

@@ -183,7 +183,7 @@ function Entry({ view, signedIn, busy, resetBusy, onJoin, onReset, msg }: {
   const [avatar, setAvatar] = useState('');
   const [useAcct, setUseAcct] = useState(false);
   const [adult, setAdult] = useState(false);
-  const aliasOk = view.aliasChoices.includes(alias);
+  const aliasOk = alias.trim().length >= 2;
   const avatarOk = view.avatars.some(v => v.id === avatar);
   const ready = view.enabled && aliasOk && avatarOk && (!useAcct || adult) && !busy;
   const chosen = view.avatars.find(v => v.id === avatar);
@@ -192,7 +192,7 @@ function Entry({ view, signedIn, busy, resetBusy, onJoin, onReset, msg }: {
       <section className="qm-hero rise">
         <p className="qm-kicker"><span className="qm-live-dot" aria-hidden="true" /> Quick Match · public table</p>
         <h1 className="qm-display">Four strangers.<span>One good table.</span></h1>
-        <p className="qm-deck">Sit with three other people who also pressed play. You keep a friendly alias and a painted avatar. Nobody sees your name, photo, or account.</p>
+        <p className="qm-deck">Sit with three other people who also pressed play. You choose the name they see and a painted avatar. Your photo and account stay private.</p>
         <ul className="qm-rules" data-testid="list-quick-rules">
           <li><Users size={18} aria-hidden="true" /><span><b>4 human players.</b> No computers, no invites, no codes.</span></li>
           <li><MessageSquareText size={18} aria-hidden="true" /><span><b>Preset chat only.</b> Six friendly phrases. No typing, links, or voice.</span></li>
@@ -201,7 +201,7 @@ function Entry({ view, signedIn, busy, resetBusy, onJoin, onReset, msg }: {
         </ul>
         <div className="qm-preview-chip" aria-live="polite" data-testid="card-identity-preview">
           {chosen ? <QuickAvatar id={chosen.id} label={chosen.label} me size={48} /> : <span className="qm-avatar ghost" style={{ width: 48, height: 48 }} aria-hidden="true" />}
-          <span><small>The table will see</small><b data-testid="text-preview-alias">{alias || 'Pick an alias'}</b></span>
+          <span><small>The table will see</small><b data-testid="text-preview-alias">{alias.trim() || 'Type your name'}</b></span>
         </div>
       </section>
 
@@ -210,11 +210,9 @@ function Entry({ view, signedIn, busy, resetBusy, onJoin, onReset, msg }: {
         {!view.enabled && <div className="qm-banner warn inline" role="status" data-testid="status-quick-disabled"><Lock size={15} aria-hidden="true" /> Quick Match is not open yet. It is waiting on a release review. Private rooms and practice work as usual.</div>}
 
         <fieldset className="qm-field">
-          <legend>Your table alias</legend>
-          {view.aliasChoices.length === 0 ? <p className="qm-note">No aliases are offered right now. Refresh in a moment.</p> :
-            <div className="qm-chips" role="radiogroup" aria-label="Alias choices">
-              {view.aliasChoices.map(v => <button key={v} type="button" role="radio" aria-checked={alias === v} className="qm-chip" onClick={() => setAlias(v)} disabled={busy} data-testid={`chip-quick-alias-${v}`}>{v}</button>)}
-            </div>}
+          <legend>Your table name</legend>
+          <input className="qm-input" value={alias} onChange={e => setAlias(e.target.value)} maxLength={20} disabled={busy} autoComplete="off" aria-label="Your table name" placeholder="Any name you like" data-testid="input-quick-name" />
+          <p className="qm-note small">Strangers see this. Do not use your full name or contact details.</p>
         </fieldset>
 
         <fieldset className="qm-field">

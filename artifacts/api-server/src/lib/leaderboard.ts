@@ -5,7 +5,8 @@ import type { LeaderboardEnrollment, LeaderboardEnrollmentInput, LeaderboardEntr
 import { GetLeaderboardResponse } from "@workspace/api-zod";
 import type { RecordTx } from "./records";
 import { roomWriteGuard } from "./account-guard";
-import { leaderboardAliases, LEADERBOARD_CONSENT_VERSION, LEADERBOARD_PAGE_SIZE, nextLeaderboardOffset } from "./leaderboard-model";
+import { publicName } from "./public-name";
+import { LEADERBOARD_CONSENT_VERSION, LEADERBOARD_PAGE_SIZE, nextLeaderboardOffset } from "./leaderboard-model";
 
 // The existing frozen-at-start result ledger is the only score authority.
 // Zero-win adults may enroll. Guest/CPU rows have no user attribution;
@@ -46,7 +47,7 @@ async function readEnrollment(tx: RecordTx, account: string): Promise<Leaderboar
     : null;
   return {
     enrolled: !!enrolled, alias: enrolled?.alias ?? null,
-    aliasChoices: leaderboardAliases(account), eligibleWins: score?.wins ?? 0,
+    aliasChoices: [], eligibleWins: score?.wins ?? 0,
     position: position?.rows[0] ? publicEntry(position.rows[0]) : null,
   };
 }
@@ -56,15 +57,20 @@ export async function myLeaderboard(account: string) {
 }
 
 export async function enrollLeaderboard(account: string, input: LeaderboardEnrollmentInput) {
-  if (input.adultConfirmed !== true || input.publicSharingConsent !== true || !leaderboardAliases(account).includes(input.alias)) {
-    throw new GameError("Choose one of your approved public aliases and explicitly confirm adulthood and public sharing.", 400);
+  if (input.adultConfirmed !== true || input.publicSharingConsent !== true || !input.alias) {
+    throw new GameError("Enter a name and explicitly confirm adulthood and public sharing.", 400);
   }
+  const alias = publicName(input.alias);
   try {
     return await db.transaction(async tx => {
       await roomWriteGuard(tx, account);
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${account}, 74321869))`);
+      // One owner per name, ignoring capitals.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(lower(${alias}), 74321871))`);
+      const taken = await tx.execute(sql`select 1 from ${enrollments} where lower(alias) = lower(${alias}) and user_id <> ${account} limit 1`);
+      if (taken.rows.length) throw new GameError("Someone already uses that name. Choose another.", 409);
       const values = {
-        userId: account, alias: input.alias, adultConfirmed: true,
+        userId: account, alias, adultConfirmed: true,
         consentVersion: LEADERBOARD_CONSENT_VERSION, consentAt: new Date(),
       };
       await tx.insert(enrollments).values(values).onConflictDoUpdate({
@@ -76,7 +82,7 @@ export async function enrollLeaderboard(account: string, input: LeaderboardEnrol
   } catch (error) {
     const pgError = error as { code?: string; cause?: { code?: string } };
     if ((pgError.code ?? pgError.cause?.code) === "23505") {
-      throw new GameError("That alias is unavailable. Choose another approved alias.", 409);
+      throw new GameError("Someone already uses that name. Choose another.", 409);
     }
     throw error;
   }

@@ -37,6 +37,8 @@
 
 .qm-field { border: 0; padding: 0; margin: 0 0 18px; }
 .qm-field legend { font-weight: 800; margin-bottom: 8px; }
+.qm-input { width: 100%; max-width: 22rem; min-height: 48px; padding: 8px 15px; border-radius: 12px; border: 2px solid hsl(var(--qm-ink) / .85); background: hsl(var(--qm-cream)); font-weight: 700; }
+.qm-input:focus-visible { outline: 3px solid hsl(var(--qm-gold)); outline-offset: 2px; }
 .qm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .qm-chip { min-height: 44px; padding: 8px 15px; border-radius: 999px; border: 2px solid hsl(var(--qm-ink) / .85); background: hsl(var(--qm-cream)); font-weight: 700; transition: transform .14s ease, background-color .14s ease; }
 .qm-chip:hover:not(:disabled) { transform: translateY(-1px); background: hsl(var(--qm-sea-soft)); }

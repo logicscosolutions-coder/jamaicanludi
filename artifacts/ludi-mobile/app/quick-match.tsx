@@ -8,7 +8,7 @@ import {
 } from "@workspace/api-client-react";
 import { useDevice } from "@/lib/device";
 import { useColors } from "@/hooks/useColors";
-import { Button, Card, Copy, Notice, Page, Row } from "@/components/ui";
+import { Button, Card, Copy, Field, Notice, Page, Row } from "@/components/ui";
 import { NativeBoard } from "@/components/native-board";
 import { Arrive, Chip, QuickAvatar } from "@/components/quick";
 import { certainReject, quickError, useAbortRequest, useAccountKey, useAlive, useCountdown, useNow, STALE_MS } from "@/lib/quick";
@@ -120,7 +120,7 @@ function Entry({ view, busy, resetBusy, msg, onJoin, onReset }: {
 }) {
   const c = useColors(), signedIn = useAccountKey()?.startsWith("u:") ?? false;
   const [alias, setAlias] = useState(""), [avatar, setAvatar] = useState(""), [useAcct, setUseAcct] = useState(false), [adult, setAdult] = useState(false);
-  const ready = view.enabled && view.aliasChoices.includes(alias) && view.avatars.some(v => v.id === avatar) && (!useAcct || adult) && !busy;
+  const ready = view.enabled && alias.trim().length >= 2 && view.avatars.some(v => v.id === avatar) && (!useAcct || adult) && !busy;
   const chosen = view.avatars.find(v => v.id === avatar);
   return <>
     <Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold", fontSize: 30, lineHeight: 33, color: c.ink }}>Four strangers.{"\n"}<Text style={{ color: c.sea }}>One good table.</Text></Text>
@@ -128,13 +128,12 @@ function Entry({ view, busy, resetBusy, msg, onJoin, onReset }: {
       <Copy><Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold" }}>4 human players.</Text> No computers, invites or codes.</Copy>
       <Copy><Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold" }}>Preset chat only.</Text> Six friendly phrases. No typing, links or voice.</Copy>
       <Copy><Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold" }}>Fixed 60-second turns.</Text> If you drop, your seat waits and the clock keeps going.</Copy>
-      <Copy muted>Nobody sees your name, photo or account. Mute, block or report anyone from the table.</Copy>
+      <Copy muted>Your photo and account stay private. Mute, block or report anyone from the table.</Copy>
     </Card>
     {!view.enabled && <Notice>Quick Match is not open yet. It is waiting on a release review. Private rooms and practice work as usual.</Notice>}
     <Card>
-      <Copy large>Your table alias</Copy>
-      {view.aliasChoices.length === 0 ? <Copy muted>No aliases offered right now. Pull to refresh in a moment.</Copy> :
-        <Row>{view.aliasChoices.map(v => <Chip key={v} title={v} selected={alias === v} disabled={busy} onPress={() => setAlias(v)} testID={`chip-quick-alias-${v}`} />)}</Row>}
+      <Field label="Your table name" value={alias} onChangeText={setAlias} maxLength={20} editable={!busy} autoCorrect={false} placeholder="Any name you like" testID="input-quick-name" />
+      <Copy muted>Strangers see this. Do not use your full name or contact details.</Copy>
       <Copy large>Your avatar</Copy>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {view.avatars.map(v => <Pressable key={v.id} accessibilityRole="radio" accessibilityLabel={v.label} accessibilityState={{ selected: avatar === v.id }} disabled={busy}
@@ -155,7 +154,7 @@ function Entry({ view, busy, resetBusy, msg, onJoin, onReset }: {
           <View style={{ flex: 1 }}><Copy>I am 18 or older. This is my own statement, not age verification. It links this game to my normal records only; nothing is published.</Copy></View>
         </Pressable>}
       </> : <Copy muted>Playing as a guest. No account, age or personal details needed.</Copy>}
-      {chosen && <Row><QuickAvatar id={chosen.id} label={chosen.label} me size={40} /><Copy>The table will see <Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold" }}>{alias || "your alias"}</Text></Copy></Row>}
+      {chosen && <Row><QuickAvatar id={chosen.id} label={chosen.label} me size={40} /><Copy>The table will see <Text style={{ fontFamily: "BricolageGrotesque_800ExtraBold" }}>{alias.trim() || "your name"}</Text></Copy></Row>}
       <Button title="Join Quick Match" icon="arrow-forward-outline" disabled={!ready} busy={busy} onPress={() => onJoin(alias, avatar, useAcct)} testID="button-quick-join" />
       {msg && <Notice error={!msg.ok}>{msg.text}</Notice>}
     </Card>

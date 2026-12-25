@@ -38,7 +38,8 @@
 .lb-btn.solid { background: hsl(146 74% 24%); color: hsl(44 80% 96%); }
 .lb-btn.gold { background: hsl(45 96% 54%); }
 .lb-btn.danger { color: hsl(2 74% 42%); }
-.lb-btn:focus-visible, .lb-chip:focus-visible, .lb-check input:focus-visible { outline: 3px solid hsl(45 96% 50%); outline-offset: 2px; }
+.lb-input:focus-visible, .lb-btn:focus-visible, .lb-chip:focus-visible, .lb-check input:focus-visible { outline: 3px solid hsl(45 96% 50%); outline-offset: 2px; }
+.lb-input { display: block; width: 100%; max-width: 22rem; min-height: 48px; margin: .4rem 0 .8rem; padding: .5rem 1rem; border-radius: 12px; border: 2px solid hsl(var(--border)); background: hsl(var(--background)); font-weight: 700; }
 .lb-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .8rem; }
 .lb-chip { min-height: 48px; padding: .5rem 1rem; border-radius: 999px; border: 2px solid hsl(var(--border)); background: hsl(var(--background)); font-weight: 700; transition: transform .12s ease, background .15s ease; }
 .lb-chip[aria-checked='true'] { background: hsl(146 74% 24%); color: hsl(44 80% 96%); border-color: hsl(24 30% 12%); }

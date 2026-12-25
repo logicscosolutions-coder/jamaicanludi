@@ -101,7 +101,7 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
   const busy = enroll.isPending || withdraw.isPending;
 
   async function submit() {
-    if (!alias || !adult || !consent || busy) return;
+    if (alias.trim().length < 2 || !adult || !consent || busy) return;
     setMsg(null);
     try {
       const saved = await enroll.mutateAsync({ data: { alias, adultConfirmed: true, publicSharingConsent: true } });
@@ -113,7 +113,7 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
     } catch (e) { if (alive.current) { setMsg({ ok: false, text: errText(e) }); if (!isCertainReject(e)) void refresh(); } }
   }
   async function leave() {
-    if (busy || !window.confirm('Remove your alias from the public leaderboard? Your games, records and badges stay.')) return;
+    if (busy || !window.confirm('Remove your name from the public leaderboard? Your games, records and badges stay.')) return;
     setMsg(null);
     try {
       await withdraw.mutateAsync();
@@ -123,7 +123,7 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
       onAliasRef.current(null);
       setEditing(false); setAdult(false); setConsent(false);
       onChanged(); void refresh();
-      setMsg({ ok: true, text: 'Withdrawn. Your alias is no longer public. Records and badges are untouched.' });
+      setMsg({ ok: true, text: 'Withdrawn. Your name is no longer public. Records and badges are untouched.' });
     } catch (e) { if (alive.current) { setMsg({ ok: false, text: errText(e) }); if (!isCertainReject(e)) void refresh(); } }
   }
 
@@ -154,28 +154,24 @@ function Enrollment({ userId, onChanged, onAlias }: { userId: string; onChanged:
       {!d.enrolled && <p className="lb-note mb-3">You are not on the public board. You can keep playing privately; nothing is published unless you choose it below.</p>}
       {showForm ? (
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }} data-testid="form-enroll">
-          <p className="font-bold">{d.enrolled ? 'Choose a new alias' : 'Pick a public alias'}</p>
-          {d.aliasChoices.length === 0 ? <p className="lb-note">No aliases are available right now. Refresh to try again.</p> : (
-            <div className="lb-chips" role="radiogroup" aria-label="Alias choices">
-              {d.aliasChoices.map((a) => <button key={a} type="button" role="radio" aria-checked={alias === a} className="lb-chip" onClick={() => setAlias(a)} data-testid={`chip-alias-${a}`}>{a}</button>)}
-            </div>
-          )}
+          <label className="block font-bold">{d.enrolled ? 'Choose a new name' : 'Your leaderboard name'}
+            <input className="lb-input" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={20} autoComplete="off" placeholder="Any name you like" data-testid="input-public-name" /></label>
           <label className="lb-check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} data-testid="checkbox-adult" />
             <span><b>I am 18 or older.</b> This is my own statement; it is not age verification. Players under 18 stay off the board and keep playing privately.</span></label>
           <label className="lb-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="checkbox-public-consent" />
-            <span><b>I consent to publish my alias and lifetime verified win total</b> to anyone who opens this leaderboard.</span></label>
+            <span><b>I consent to publish my name and lifetime verified win total</b> to anyone who opens this leaderboard.</span></label>
           <div className="lb-preview" aria-live="polite" data-testid="card-publish-preview">
             <div className="lb-kicker" style={{ color: 'hsl(146 74% 24%)' }}>Will be published</div>
-            {alias ? <div className="mt-1"><b data-testid="text-preview-alias">{alias}</b> with <b data-testid="text-preview-wins">{d.eligibleWins}</b> {d.eligibleWins === 1 ? 'win' : 'wins'}</div> : <div className="lb-note mt-1">Choose an alias to preview.</div>}
+            {alias ? <div className="mt-1"><b data-testid="text-preview-alias">{alias}</b> with <b data-testid="text-preview-wins">{d.eligibleWins}</b> {d.eligibleWins === 1 ? 'win' : 'wins'}</div> : <div className="lb-note mt-1">Type a name to preview.</div>}
             <p className="lb-note mt-2">Counts your existing verified first places in normal online games, including tables with computer players. Practice, guest games and forfeit wins never count. Nothing else (profile answers, usage stats, table sharing) is published.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="lb-btn solid" disabled={!alias || !adult || !consent || busy} data-testid="button-enroll">{enroll.isPending ? 'Publishing' : d.enrolled ? 'Publish new alias' : 'Join the leaderboard'}</button>
+            <button type="submit" className="lb-btn solid" disabled={alias.trim().length < 2 || !adult || !consent || busy} data-testid="button-enroll">{enroll.isPending ? 'Publishing' : d.enrolled ? 'Publish new name' : 'Join the leaderboard'}</button>
             {d.enrolled && <button type="button" className="lb-btn" onClick={() => { setEditing(false); setAdult(false); setConsent(false); }} data-testid="button-cancel-alias">Cancel</button>}
           </div>
         </form>
       ) : (
-        <div className="flex flex-wrap gap-2"><button type="button" className="lb-btn gold" onClick={() => { setEditing(true); setAlias(''); }} data-testid="button-change-alias">Change alias</button></div>
+        <div className="flex flex-wrap gap-2"><button type="button" className="lb-btn gold" onClick={() => { setEditing(true); setAlias(''); }} data-testid="button-change-alias">Change name</button></div>
       )}
       {d.enrolled && <div className="mt-3">{withdrawBtn}<p className="lb-note mt-2">Withdrawing only removes your public entry. Records and badges stay.</p></div>}
       {msg && <div className={`${msg.ok ? 'lb-ok' : 'lb-err'} mt-3`} role={msg.ok ? 'status' : 'alert'} data-testid="status-enroll-message">{msg.text}</div>}
