@@ -33,6 +33,23 @@ export interface LeaderboardEnrollment {
   position: LeaderboardEntry | null;
 }
 
+export type LeaderboardNameBoard = typeof LeaderboardNameBoard[keyof typeof LeaderboardNameBoard];
+
+
+export const LeaderboardNameBoard = {
+  ludi: 'ludi',
+  draughts: 'draughts',
+} as const;
+
+export interface LeaderboardName {
+  board: LeaderboardNameBoard;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+}
+
 export interface LeaderboardEnrollmentInput {
   /**
      * @minLength 1
@@ -1201,6 +1218,10 @@ export type GetLeaderboardParams = {
  * @maximum 10000
  */
 offset?: number;
+};
+
+export type GetLeaderboardNames200 = {
+  names: LeaderboardName[];
 };
 
 export type GetAdminAnalyticsParams = {

@@ -85,6 +85,21 @@ test("a name belongs to one player, ignoring capitals", async () => {
   await assert.rejects(enrollLeaderboard(b, { ...input(b), alias: nameFor(a, 0).toUpperCase() }), /already uses that name/);
 });
 
+test("only the owner can list and remove public names", async () => {
+  process.env.FEEDBACK_OWNER_EMAIL = "owner@board.test";
+  const player = account(), owner = `${account()}-owner`;
+  accounts.push(owner);
+  await enrollLeaderboard(player, input(player));
+  const target = { board: "ludi", name: nameFor(player) };
+  assert.equal((await api("/admin/leaderboard-names")).status, 401);
+  assert.equal((await api("/admin/leaderboard-names", player)).status, 403);
+  assert.equal((await api("/admin/leaderboard-names/remove", player, "POST", target)).status, 403);
+  const listed = await (await api("/admin/leaderboard-names", owner)).json();
+  assert.ok(listed.names.some((n: { name: string }) => n.name === target.name));
+  assert.equal((await api("/admin/leaderboard-names/remove", owner, "POST", target)).status, 204);
+  assert.equal((await myLeaderboard(player)).enrolled, false);
+});
+
 test("default opt-out, public viewing, independent explicit adult consent and player-chosen names", async () => {
   const a = account(), b = account();
   await result(a);

@@ -11,7 +11,7 @@ await build({
     setup(b) {
       b.onResolve({ filter: /^@clerk\/express$/ }, () => ({ path: "fixture-auth", namespace: "fixture-auth" }));
       b.onLoad({ filter: /.*/, namespace: "fixture-auth" }, () => ({
-        contents: `export const getAuth = req => ({ userId: req.get("x-fixture-account") || null });`,
+        contents: `export const getAuth = req => ({ userId: req.get("x-fixture-account") || null }); export const clerkClient = { users: { async getUser(id) { return { primaryEmailAddressId: "p", emailAddresses: [{ id: "p", emailAddress: id.endsWith("-owner") ? "owner@board.test" : "other@board.test", verification: { status: "verified" } }] }; } } };`,
       }));
     },
   }],

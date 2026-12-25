@@ -48,6 +48,36 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/LeaderboardPage" }
         "400": { description: Invalid pagination }
+  /admin/leaderboard-names:
+    get:
+      operationId: getLeaderboardNames
+      summary: Owner-only list of public leaderboard names
+      responses:
+        "200":
+          description: Names on both boards, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [names]
+                properties:
+                  names:
+                    type: array
+                    items: { $ref: "#/components/schemas/LeaderboardName" }
+        "401": { description: Sign in required }
+        "403": { description: Verified owner access required }
+  /admin/leaderboard-names/remove:
+    post:
+      operationId: removeLeaderboardName
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeaderboardName" }
+      responses:
+        "204": { description: Name taken off that public board; private records are kept }
+        "401": { description: Sign in required }
+        "403": { description: Verified owner access required }
   /me/leaderboard:
     get:
       operationId: getMyLeaderboard
@@ -607,6 +637,13 @@ components:
           anyOf:
             - { $ref: "#/components/schemas/LeaderboardEntry" }
             - { type: "null" }
+    LeaderboardName:
+      type: object
+      additionalProperties: false
+      required: [board, name]
+      properties:
+        board: { type: string, enum: [ludi, draughts] }
+        name: { type: string, minLength: 1, maxLength: 60 }
     LeaderboardEnrollmentInput:
       type: object
       additionalProperties: false

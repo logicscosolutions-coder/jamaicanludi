@@ -288,7 +288,7 @@ export const ReviewQuickReportResponse = zod.object({
 
 
 /**
- * @summary Public opted-in adult aliases and verified lifetime first-place wins only
+ * @summary Public opted-in adult names and verified lifetime first-place wins only
  */
 export const getLeaderboardQueryOffsetDefault = 0;
 export const getLeaderboardQueryOffsetMin = 0;
@@ -319,6 +319,33 @@ export const GetLeaderboardResponse = zod.object({
   "offset": zod.int().min(getLeaderboardResponseOffsetMin),
   "nextOffset": zod.int().nullable()
 })
+
+
+/**
+ * @summary Owner-only list of public leaderboard names
+ */
+export const getLeaderboardNamesResponseNamesItemNameMax = 60;
+
+
+
+export const GetLeaderboardNamesResponse = zod.object({
+  "names": zod.array(zod.object({
+  "board": zod.enum(['ludi', 'draughts']),
+  "name": zod.string().min(1).max(getLeaderboardNamesResponseNamesItemNameMax)
+}))
+})
+
+
+export const removeLeaderboardNameBodyNameMax = 60;
+
+
+
+export const RemoveLeaderboardNameBody = zod.object({
+  "board": zod.enum(['ludi', 'draughts']),
+  "name": zod.string().min(1).max(removeLeaderboardNameBodyNameMax)
+})
+
+export const RemoveLeaderboardNameResponse = zod.void()
 
 
 /**
@@ -789,7 +816,7 @@ export const GetMyDraftAccomplishmentsResponse = zod.object({
 
 
 /**
- * @summary Public opted-in adult aliases and verified Draughts wins only
+ * @summary Public opted-in adult names and verified Draughts wins only
  */
 export const getDraftLeaderboardQueryOffsetDefault = 0;
 export const getDraftLeaderboardQueryOffsetMin = 0;
