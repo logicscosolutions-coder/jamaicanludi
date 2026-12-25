@@ -1,6 +1,7 @@
 import { Bot, Timer, Crown, Loader2, LogOut, Play, Plus, Shield, Trophy, UserCheck, X } from 'lucide-react';
 import type { ActionInput, Room } from '@workspace/api-client-react';
 import { LudiBoard } from '@/components/ludi-board';
+import { TableScore } from '@/components/room/table-score';
 import { ErrorNote, PaintButton } from '@/components/paint';
 import { colorOf } from '@/lib/game';
 import { CornerEditor, CornerTag } from '@/components/corner-name';
@@ -59,6 +60,7 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
       </div>
 
       <div className="order-1 lg:order-2 space-y-5 rise">
+        <TableScore room={room} />
         {arrivals?.banner && (
           <div
             role="status"

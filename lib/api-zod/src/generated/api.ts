@@ -1068,6 +1068,8 @@ export const LinkRoomAccountBody = zod.object({
 
 export const linkRoomAccountResponsePlayersItemCornerNameMax = 24;
 
+export const linkRoomAccountResponsePlayersItemWinsMin = 0;
+
 export const linkRoomAccountResponsePlayersItemKillTauntMax = 36;
 
 export const linkRoomAccountResponsePlayersItemHeavenTauntMax = 36;
@@ -1109,6 +1111,7 @@ export const LinkRoomAccountResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "wins": zod.int().min(linkRoomAccountResponsePlayersItemWinsMin).optional().describe('Games this seat has won at this private table, kept across rematches.'),
   "killTaunt": zod.string().max(linkRoomAccountResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(linkRoomAccountResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
@@ -1182,6 +1185,8 @@ export const CreateRoomBody = zod.object({
 
 export const createRoomResponsePlayersItemCornerNameMax = 24;
 
+export const createRoomResponsePlayersItemWinsMin = 0;
+
 export const createRoomResponsePlayersItemKillTauntMax = 36;
 
 export const createRoomResponsePlayersItemHeavenTauntMax = 36;
@@ -1223,6 +1228,7 @@ export const CreateRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "wins": zod.int().min(createRoomResponsePlayersItemWinsMin).optional().describe('Games this seat has won at this private table, kept across rematches.'),
   "killTaunt": zod.string().max(createRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(createRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
@@ -1284,6 +1290,8 @@ export const GetRoomParams = zod.object({
 
 export const getRoomResponsePlayersItemCornerNameMax = 24;
 
+export const getRoomResponsePlayersItemWinsMin = 0;
+
 export const getRoomResponsePlayersItemKillTauntMax = 36;
 
 export const getRoomResponsePlayersItemHeavenTauntMax = 36;
@@ -1325,6 +1333,7 @@ export const GetRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "wins": zod.int().min(getRoomResponsePlayersItemWinsMin).optional().describe('Games this seat has won at this private table, kept across rematches.'),
   "killTaunt": zod.string().max(getRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(getRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
@@ -1398,6 +1407,8 @@ export const JoinRoomBody = zod.object({
 
 export const joinRoomResponsePlayersItemCornerNameMax = 24;
 
+export const joinRoomResponsePlayersItemWinsMin = 0;
+
 export const joinRoomResponsePlayersItemKillTauntMax = 36;
 
 export const joinRoomResponsePlayersItemHeavenTauntMax = 36;
@@ -1439,6 +1450,7 @@ export const JoinRoomResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "wins": zod.int().min(joinRoomResponsePlayersItemWinsMin).optional().describe('Games this seat has won at this private table, kept across rematches.'),
   "killTaunt": zod.string().max(joinRoomResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(joinRoomResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),
@@ -1532,6 +1544,8 @@ export const RoomActionBody = zod.object({
 
 export const roomActionResponsePlayersItemCornerNameMax = 24;
 
+export const roomActionResponsePlayersItemWinsMin = 0;
+
 export const roomActionResponsePlayersItemKillTauntMax = 36;
 
 export const roomActionResponsePlayersItemHeavenTauntMax = 36;
@@ -1573,6 +1587,7 @@ export const RoomActionResponse = zod.object({
   "color": zod.string(),
   "pieces": zod.array(zod.int()),
   "homeUnlocked": zod.boolean(),
+  "wins": zod.int().min(roomActionResponsePlayersItemWinsMin).optional().describe('Games this seat has won at this private table, kept across rematches.'),
   "killTaunt": zod.string().max(roomActionResponsePlayersItemKillTauntMax).optional(),
   "heavenTaunt": zod.string().max(roomActionResponsePlayersItemHeavenTauntMax).optional(),
   "isCpu": zod.boolean().optional(),

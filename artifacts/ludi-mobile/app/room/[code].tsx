@@ -143,6 +143,14 @@ export default function RoomScreen() {
   const saveReturnMessage=saveReturnRecordMessage(room);
   const host=room.hostId===room.meId,hostPlayer=room.players.find(p=>p.id===room.hostId),me=room.players.find(p=>p.id===room.meId),busy=mutation.isPending||query.isError,canStart=room.players.length>=2&&isWithinPlayerLimit(room.capacity,room.players.length);
   return <Page title={`Table ${code}`} back onRefresh={()=>void query.refetch()} refreshing={query.isFetching&&!query.data}>
+    {room.players.some(p=>p.wins)&&<Card><Copy large>Table score</Copy>
+      <Copy>{[...room.players].sort((a,b)=>(b.wins??0)-(a.wins??0)).map(p=>`${p.name} ${p.wins??0}`).join("  ·  ")}</Copy></Card>}
+    {room.status==="finished"&&<Card>
+      <Copy large>Game finished</Copy>
+      <Copy muted>{host?"Your result is recorded. Start a rematch, or head back home anytime without forfeiting.":`Your result is recorded. Head back home anytime without forfeiting, or wait for ${hostPlayer?.name??"the host"} to start a rematch.`}</Copy>
+      {host&&<Button title="Run it back" icon="refresh-outline" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
+      <Button title="Back home" icon="home-outline" secondary={host} onPress={()=>void saveReturn()}/>
+    </Card>}
     {arrivals.banner&&<Card>
       <Notice>{arrivals.banner.headline} — {room.players.length}/{room.capacity} seated{host&&canStart?". Ready to start whenever you are.":hostPlayer?`. Waiting for ${hostPlayer.name} to start.`:"."}</Notice>
       <Row>
@@ -194,12 +202,6 @@ export default function RoomScreen() {
     {joined&&room.status!=="lobby"&&<Card>
       <Field label="Your corner name" value={corner??me?.cornerName??""} onChangeText={setCorner} maxLength={24}/>
       <Button secondary title="Save corner name" disabled={busy} onPress={()=>void act({type:"corner",cornerName:corner??me?.cornerName??""})}/>
-    </Card>}
-    {room.status==="finished"&&<Card>
-      <Copy large>Game finished</Copy>
-      <Copy muted>{host?"Your result is recorded. Start a rematch, or head back home anytime without forfeiting.":`Your result is recorded. Head back home anytime without forfeiting, or wait for ${hostPlayer?.name??"the host"} to start a rematch.`}</Copy>
-      {host&&<Button title="Arrange rematch" icon="refresh-outline" disabled={busy} onPress={()=>void act({type:"rematch"})}/>}
-      <Button title="Back home" icon="home-outline" secondary={host} onPress={()=>void saveReturn()}/>
     </Card>}
     {room.status==="lobby"&&error&&<Notice error>{error}</Notice>}
     {joined&&<LeaveControl onLeave={leave} busy={mutation.isPending} finished={room.status==="finished"} placed={!!room.finishOrder?.includes(room.meId??"")}/>}

@@ -105,6 +105,8 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
   const seconds=room.turnDeadline===null||room.turnDeadline===undefined?null:Math.max(0,Math.ceil((room.turnDeadline-now-offset.current)/1000));
   const placed=room.finishOrder??[];
   return <View style={{gap:14}}>
+    {room.players.some(p=>p.wins)&&<Card><Copy large>Table score</Copy>
+      <Copy>{[...room.players].sort((a,b)=>(b.wins??0)-(a.wins??0)).map(p=>`${p.name} ${p.wins??0}`).join("  ·  ")}</Copy></Card>}
     {room.status==="playing"&&<Card>
       <Row><View style={{width:12,height:12,borderRadius:6,backgroundColor:turn?.color??c.primary}}/>
         <View style={{flex:1}}><Copy large>{room.paused?"Table paused":mine?"Your turn":`${turn?.name??"Next player"}’s turn`}</Copy></View>

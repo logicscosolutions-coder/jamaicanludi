@@ -8,6 +8,7 @@ import { fetchGameplayHistory, type OpponentSummary } from '@/lib/gameplay-histo
 import { useAccount } from '@/hooks/use-account';
 import { signInHref } from '@/components/auth/clerk-config';
 import type { DraftSeriesScore } from '@/lib/draft-banter';
+import { VersusScoreboard } from '@/components/versus-scoreboard';
 
 const NAME_KEY = 'loodie:name';
 
@@ -335,7 +336,7 @@ export function PlayerHistoryModal({
         <div className="flex items-center justify-between gap-3 bg-[#163b30] px-5 py-4 text-[#fffdf5]">
           <div className="min-w-0">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#f6c218]">
-              {isSelf ? 'Your Player Profile' : 'Head-to-Head Profile'}
+              {isSelf ? 'Your Player Profile' : 'Head to head'}
             </p>
             <h2 className="font-display text-2xl truncate">{playerName}</h2>
           </div>
@@ -369,6 +370,8 @@ export function PlayerHistoryModal({
               </div>
             );
           })()}
+
+          {!isSelf && (account.kind !== 'signed-in' || q.isLoading || q.isError) && <VersusScoreboard name={playerName} showScore={false} />}
 
           {account.kind !== 'signed-in' ? (
             <div className="rounded-2xl border border-foreground/15 bg-card p-4 text-center space-y-2">
@@ -418,79 +421,28 @@ export function PlayerHistoryModal({
                 Open full Profile &amp; Opponents
               </Link>
             </div>
-          ) : opponent ? (() => {
-            const decided = opponent.yourWins + opponent.theirWins;
-            const winPct = decided > 0 ? Math.round((opponent.yourWins / decided) * 100) : null;
-            const ludiRec = opponent.ludiRecord;
-            const draughtsRec = opponent.draughtsRecord;
-            return (
-              <div className="space-y-3">
-                <div className="rounded-2xl border border-[#163b30]/20 bg-card p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider text-foreground/60">
-                    <span>Verified head-to-head</span>
-                    <span>{opponent.totalGames} completed {opponent.totalGames === 1 ? 'game' : 'games'}</span>
+          ) : (
+            <>
+              <VersusScoreboard name={opponent?.name ?? playerName} opponent={opponent} />
+              {opponent && (
+                <>
+                  <div className="space-y-1.5">
+                    {([['Ludi', opponent.ludiRecord], ['Draughts', opponent.draughtsRecord]] as const).map(([game, record]) =>
+                      record && record.games > 0 && (
+                        <div key={game} className="flex items-center justify-between gap-2 rounded-xl border border-foreground/15 bg-card px-3 py-2">
+                          <span className="font-extrabold text-[#163b30]">{game}</span>
+                          <span className="text-xs text-foreground/60">{record.games} played</span>
+                          <span className="font-display text-lg text-[#163b30] tabular-nums">{record.yourWins} – {record.theirWins}</span>
+                        </div>
+                      ))}
                   </div>
-                  <div className={`grid ${opponent.draws > 0 ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-center`}>
-                    <div className="rounded-xl bg-[#f2fbf5] border border-[#0f8a43]/25 p-2.5">
-                      <p className="font-display text-2xl text-[#0f8a43]">{opponent.yourWins}</p>
-                      <p className="text-[11px] font-bold text-[#163b30]">You</p>
-                    </div>
-                    {opponent.draws > 0 && (
-                      <div className="rounded-xl bg-[#fffaf0] border border-[#d4a017]/35 p-2.5">
-                        <p className="font-display text-2xl text-[#7c5600]">{opponent.draws}</p>
-                        <p className="text-[11px] font-bold text-foreground/65">Draws</p>
-                      </div>
-                    )}
-                    <div className="rounded-xl bg-[#fff5f4] border border-[#d9342b]/25 p-2.5">
-                      <p className="font-display text-2xl text-[#d9342b]">{opponent.theirWins}</p>
-                      <p className="text-[11px] font-bold text-[#163b30] truncate">{opponent.name}</p>
-                    </div>
-                  </div>
-                  {winPct !== null && (
-                    <div className="space-y-1">
-                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#f0e6cc]">
-                        <div className="bg-[#0f8a43]" style={{ width: `${winPct}%` }} />
-                        <div className="bg-[#d9342b]" style={{ width: `${100 - winPct}%` }} />
-                      </div>
-                      <p className="text-[11px] text-center text-foreground/65">
-                        You win <strong className="text-[#163b30]">{winPct}%</strong> of decided matches
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {(ludiRec?.games || draughtsRec?.games) ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {ludiRec && ludiRec.games > 0 && (
-                      <div className="rounded-xl border border-[#0f8a43]/30 bg-[#f2fbf5] px-3 py-2 text-xs">
-                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#0f8a43]">Jamaican Ludi</p>
-                        <p className="font-bold text-[#163b30] mt-0.5">You {ludiRec.yourWins} – {ludiRec.theirWins} {opponent.name}</p>
-                        <p className="text-[11px] text-foreground/60">{ludiRec.games} {ludiRec.games === 1 ? 'round' : 'rounds'}</p>
-                      </div>
-                    )}
-                    {draughtsRec && draughtsRec.games > 0 && (
-                      <div className="rounded-xl border border-[#d4a017]/50 bg-[#fffaf0] px-3 py-2 text-xs">
-                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#7c5600]">Jamaican Draughts</p>
-                        <p className="font-bold text-[#163b30] mt-0.5">
-                          You {draughtsRec.yourWins} – {draughtsRec.theirWins} {opponent.name}
-                          {draughtsRec.draws > 0 ? ` (${draughtsRec.draws}D)` : ''}
-                        </p>
-                        <p className="text-[11px] text-foreground/60">{draughtsRec.games} {draughtsRec.games === 1 ? 'game' : 'games'}</p>
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-
-                <div>
-                  <p className="text-xs font-extrabold text-[#163b30]">Recent matches with {opponent.name}</p>
-                  <MatchHistoryList opponent={opponent} />
-                </div>
-              </div>
-            );
-          })() : (
-            <p className="rounded-2xl border border-foreground/15 bg-card p-4 text-center text-xs text-foreground/70">
-              No completed verified matches with <strong>{playerName}</strong> recorded yet. Finish this round while signed in to start your head-to-head history!
-            </p>
+                  <details>
+                    <summary className="cursor-pointer text-xs font-extrabold text-[#163b30]">Match history</summary>
+                    <MatchHistoryList opponent={opponent} />
+                  </details>
+                </>
+              )}
+            </>
           )}
 
           {err && (
@@ -500,32 +452,28 @@ export function PlayerHistoryModal({
           )}
 
           {!isSelf && (
-            <div className="space-y-2 border-t border-foreground/10 pt-3">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-foreground/60">
-                Play again with {playerName}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={creating !== null}
-                  onClick={() => void startFresh(currentGame, onClose)}
-                  data-testid="button-modal-play-again-primary"
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-[#163b30] px-3 py-2 text-xs font-extrabold text-[#fff6e6] hover:bg-[#0f8a43] disabled:opacity-50 cursor-pointer"
-                >
-                  {creating === currentGame ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-                  New {currentGame === 'draughts' ? 'Draughts' : 'Ludi'} room
-                </button>
-                <button
-                  type="button"
-                  disabled={creating !== null}
-                  onClick={() => void startFresh(currentGame === 'draughts' ? 'ludi' : 'draughts', onClose)}
-                  data-testid="button-modal-play-again-other"
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[#163b30] bg-card px-3 py-2 text-xs font-extrabold text-[#163b30] hover:bg-[#fff8df] disabled:opacity-50 cursor-pointer"
-                >
-                  {creating === (currentGame === 'draughts' ? 'ludi' : 'draughts') ? <Loader2 size={14} className="animate-spin" /> : <Repeat2 size={14} />}
-                  Try {currentGame === 'draughts' ? 'Ludi' : 'Draughts'}
-                </button>
-              </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={creating !== null}
+                onClick={() => void startFresh(currentGame, onClose)}
+                data-testid="button-modal-play-again-primary"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#f6c218] px-3 py-2 font-display text-lg text-[#1a1410] shadow-[0_4px_0_#a87d00] active:translate-y-0.5 disabled:opacity-50 cursor-pointer"
+              >
+                {creating === currentGame ? <Loader2 size={18} className="animate-spin" /> : <Play size={18} />}
+                {opponent ? 'Rematch' : 'Challenge'} at {currentGame === 'draughts' ? 'Draughts' : 'Ludi'}
+              </button>
+              <button
+                type="button"
+                disabled={creating !== null}
+                onClick={() => void startFresh(currentGame === 'draughts' ? 'ludi' : 'draughts', onClose)}
+                data-testid="button-modal-play-again-other"
+                className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#163b30] bg-card px-3 py-2 text-xs font-extrabold text-[#163b30] hover:bg-[#fff8df] disabled:opacity-50 cursor-pointer"
+              >
+                {creating === (currentGame === 'draughts' ? 'ludi' : 'draughts') ? <Loader2 size={14} className="animate-spin" /> : <Repeat2 size={14} />}
+                Switch to {currentGame === 'draughts' ? 'Ludi' : 'Draughts'}
+              </button>
+              <p className="text-center text-[11px] text-foreground/60">Opens a new room. Share the invite with {playerName}.</p>
             </div>
           )}
         </div>

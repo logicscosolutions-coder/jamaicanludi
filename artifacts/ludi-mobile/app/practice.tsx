@@ -94,7 +94,7 @@ export default function PracticeScreen() {
         <Button title="60-second turns" secondary={seconds!==60} onPress={()=>setSeconds(60)}/></Row>
       <Button title="Start new practice" onPress={()=>void start(replace)}/>
       <Button title="Cancel" secondary onPress={()=>setReplace(null)}/></Card>}
-    {game&&choice==="none"&&<><GameTable room={publicGame(game,HUMAN)} act={act} busy={false} error={error}/>
+    {game&&choice==="none"&&<>{game.status==="finished"&&<Button title="Play again" icon="refresh-outline" onPress={()=>void start(game.players.length)}/>}<GameTable room={publicGame(game,HUMAN)} act={act} busy={false} error={error}/>
       <Copy muted>{saved?"A paused return point is saved on this device.":"Saving practice…"}</Copy>
       <Button title="Save & return" icon="save-outline" onPress={()=>void saveReturn()}/>
        <Button secondary title="Reset practice table" onPress={()=>setReplace(Math.min(game.players.length,MAX_PLAYERS))}/></>}

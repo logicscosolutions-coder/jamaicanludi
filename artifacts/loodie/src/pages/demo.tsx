@@ -255,7 +255,7 @@ export default function DemoPage() {
 
   const restart = async (players = Math.min(size, MAX_PLAYERS)) => {
     if (busyRef.current || conflictRef.current) return;
-    if (!visualPreview && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
+    if (!visualPreview && gameRef.current.status !== 'finished' && !window.confirm(`Start a new ${players}-player table and replace the ordinary practice save on this browser? Current positions and remaining dice will be lost.`)) return;
     const corner = gameRef.current.players.find((p) => gameRef.current.members[p.id] === HUMAN)?.cornerName ?? '';
     const { before, game: next } = buildGame(players, corner, homeEntranceBlock, firstPlaceWins);
     busyRef.current = true; setBusy(true);
@@ -344,13 +344,13 @@ export default function DemoPage() {
     <div className="wp" data-testid="panel-demo-finished">
       <ResultHeader room={room} />
       <p className="px-4 pt-4 text-sm text-foreground/65">{visualPreview ? 'Visual sandbox only. Nothing is saved or counted.' : <>That was a practice game. {saveError ? 'The latest result could not be saved.' : saved ? 'Your result is saved on this browser.' : 'Use Save & return to keep the result.'}</>}</p>
-      <Standings room={room} />
       <div className="wp-actions">
-        <button type="button" onClick={() => restart()} className="jm-submit" data-testid="button-demo-again"><RotateCcw size={16} aria-hidden="true" /> Reset practice table</button>
+        <button type="button" onClick={() => restart()} className="jm-submit" data-testid="button-demo-again"><RotateCcw size={16} aria-hidden="true" /> Play again</button>
         <Link href="/" className="jm-ghost justify-center py-3" data-testid="link-demo-real">
           <Users size={15} aria-hidden="true" /> Play a real room with friends
         </Link>
       </div>
+      <Standings room={room} />
     </div>
   );
 

@@ -187,6 +187,10 @@ function settlePlacings(game: Game) {
     game.status = "finished";
     game.remainingDice = [];
     game.extraTurn = false;
+    // A finished table cannot be resumed, so it must not stay paused.
+    game.paused = false;
+    game.pausedBy = null;
+    game.pausedRemainingMs = null;
     return true;
   }
   return false;
@@ -353,6 +357,11 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     game.remainingDice = [];
     game.openingRolls = [];
     game.extraTurn = false;
+    game.paused = false;
+    game.pausedBy = null;
+    game.pausedRemainingMs = null;
+    game.turnDeadline = null;
+    delete game.cpuPausedRemainingMs;
     game.players.forEach(p => { p.pieces = [-1, -1, -1, -1]; p.homeUnlocked = false; });
     event(game, "Rematch ready. The host can start when everyone is here.");
     return game;
@@ -500,6 +509,17 @@ export function chooseCpuMove(game: Game): Move | undefined {
 }
 
 export function applyAction(game: Game, guest: string, action: GameAction, now = Date.now()): Game {
+  const wasFinished = game.status === "finished";
+  const result = resolveAction(game, guest, action, now);
+  // Friendly running score for private tables. Practice saves and public
+  // tables start fresh each time, so they keep none.
+  if (!wasFinished && result.status === "finished" && result.code !== "PRACTICE" && result.mode !== "quick") {
+    const winner = result.players.find(p => p.id === result.winnerId);
+    if (winner) winner.wins = (winner.wins ?? 0) + 1;
+  }
+  return result;
+}
+function resolveAction(game: Game, guest: string, action: GameAction, now: number): Game {
   const me = playerFor(game, guest);
   if (!me) throw new GameError("Join this room before playing.", 403);
   if ((action.type === "game_tick" || action.type === "cpu_tick") && me.isCpu) {
@@ -606,7 +626,7 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
     event(game, `${me.name} ended the game after 1st place. Remaining players ranked by board progress.`);
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
-  if (game.paused && action.type !== "leave" && action.type !== "corner") {
+  if (game.paused && game.status !== "finished" && action.type !== "leave" && action.type !== "corner") {
     if (action.type === "game_tick" || action.type === "cpu_tick") return game;
     throw new GameError("The table is paused. Wait for the host to resume.");
   }

@@ -1200,6 +1200,7 @@ components:
         color: { type: string }
         pieces: { type: array, items: { type: integer } }
         homeUnlocked: { type: boolean }
+        wins: { type: integer, minimum: 0, description: "Games this seat has won at this private table, kept across rematches." }
         killTaunt: { type: string, maxLength: 36 }
         heavenTaunt: { type: string, maxLength: 36 }
         isCpu: { type: boolean }

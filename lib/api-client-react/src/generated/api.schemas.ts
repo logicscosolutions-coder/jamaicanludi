@@ -832,6 +832,11 @@ export interface Player {
   color: string;
   pieces: number[];
   homeUnlocked: boolean;
+  /**
+     * Games this seat has won at this private table, kept across rematches.
+     * @minimum 0
+     */
+  wins?: number;
   /** @maxLength 36 */
   killTaunt?: string;
   /** @maxLength 36 */

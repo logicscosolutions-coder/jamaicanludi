@@ -26,7 +26,6 @@ export function WinnerPanel({ room, act, busy, onLeave }: Props) {
     <section className="wp sticker" data-testid="panel-winner">
       <ResultHeader room={room} />
       <div className="paint-stripe h-1.5" />
-      <Standings room={room} />
       <div className="wp-actions">
         {canShareResult(room) && (
           <PaintButton tone="paper" className="min-h-[44px]" onClick={() => { setShareKey(k => k + 1); setShareOpen(true); }} data-testid="button-open-share-result">
@@ -56,6 +55,7 @@ export function WinnerPanel({ room, act, busy, onLeave }: Props) {
           </Link>
         )}
       </div>
+      <Standings room={room} />
     </section>
   );
 }

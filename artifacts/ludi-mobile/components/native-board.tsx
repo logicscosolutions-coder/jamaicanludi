@@ -5,6 +5,8 @@ import { COLORS, BIRTH_POSITION } from "@workspace/ludi-engine";
 import { getLayout, seatSector, heavenTriangle, piecePoint, describeProgress } from "@workspace/ludi-engine/geometry";
 import type { Room, LegalMove, Player } from "@workspace/api-client-react";
 import { useColors } from "@/hooks/useColors";
+import { useReducedMotion } from "react-native-reanimated";
+import { useHoppingPieces } from "@/hooks/use-hopping-pieces";
 
 const MAX_ZOOM = 1.85;
 
@@ -21,6 +23,7 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
   onMove?: (move: LegalMove) => void; disabled?: boolean; reaction?: MobileBoardReaction | null;
 }) {
   const c = useColors(), l = getLayout(players.length), n = players.length;
+  const walking = useHoppingPieces(players, useReducedMotion());
   const palette = [c.ink, COLORS[0]!, c.gold, COLORS[1]!, c.card];
   const colorFor = (sector: number) => players.find((_,i) => seatSector(i,n) === sector)?.color ?? c.border;
   const target = room?.players.find(p => p.id === room.meId);
@@ -118,7 +121,7 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
           <Polygon points="-23,-16 0,0 23,-16" fill={c.ink}/><Polygon points="-23,16 0,0 23,16" fill={c.ink}/>
           <Path d="M-23 -16L23 16M23 -16L-23 16" stroke={c.gold} strokeWidth={5}/>
         </G>
-        {players.flatMap((player,s)=>player.pieces.map((progress,i)=>{
+        {walking.flatMap((player,s)=>player.pieces.map((progress,i)=>{
           const p=piecePoint(l,s,n,i,progress), stacked=player.pieces.slice(0,i).filter(v=>v===progress&&v>=0).length;
           const radius=l.cell*.35, x=p.x+(stacked%2)*radius*.7, y=p.y-Math.floor(stacked/2)*radius*.65;
           const legal=!disabled&&player.id===room?.meId&&!!room.legalMoves.find(m=>m.piece===i);

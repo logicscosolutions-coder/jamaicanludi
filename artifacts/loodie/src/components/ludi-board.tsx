@@ -6,6 +6,7 @@ import { cornerLabel, shorten } from '@/components/corner-name';
 import { PlayerSymbol } from '@/components/player-symbol';
 import { usePlayerSymbols } from '@/hooks/use-player-symbols';
 import { playerIdentifier } from '@/lib/player-identifiers';
+import { useHoppingPieces } from '@/hooks/use-hopping-pieces';
 import type { BoardReaction } from '@/hooks/use-table-taunts';
 
 export interface BoardPlayer {
@@ -49,9 +50,10 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
     players.forEach((_, index) => map.set(seatSector(index, count), index));
     return map;
   }, [players, count]);
+  const walking = useHoppingPieces(players, !!prefersReducedMotion);
   const tokens = useMemo(() => {
     const all: { seat: number; piece: number; point: Pt; key: string }[] = [];
-    players.forEach((player, seat) => player.pieces.forEach((progress, piece) => {
+    walking.forEach((player, seat) => player.pieces.forEach((progress, piece) => {
       all.push({ seat, piece, point: piecePoint(layout, seat, count, piece, progress), key: `${seat}:${piece}` });
     }));
     const grouped = new Map<string, typeof all>();
@@ -68,7 +70,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       });
     });
     return all;
-  }, [players, layout, count]);
+  }, [walking, layout, count]);
 
   const pad = layout.kind === 'classic' ? 32 : 0;
   const fullSpan = layout.size + pad * 2;

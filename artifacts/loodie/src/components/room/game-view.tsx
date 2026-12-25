@@ -23,6 +23,7 @@ import { TauntBar } from '@/components/room/taunt-bar';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { PausedBanner, TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
+import { TableScore } from '@/components/room/table-score';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { useTurnAlert } from '@/hooks/use-turn-alert';
 import { previewResults } from '@/components/room/result-model';
@@ -218,6 +219,14 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
     finally { actionLock.current = false; setSubmitting(false); }
   };
   const turnAlert = useTurnAlert(myTurn && !paused, feedback.muted);
+  // Bring the result and its Run it back button on screen when a game ends.
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const finished = room.status === 'finished';
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200);
+    return () => clearTimeout(timer);
+  }, [finished]);
   const doMove = (m: LegalMove) => submitAction({ type: 'move', piece: m.piece, dice: m.dice });
 
   const onPieceClick = (_seat: number, piece: number) => {
@@ -262,6 +271,10 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
       <div className={playing ? 'lg:sticky lg:top-4' : undefined}>
         <p className="sr-only" role="status" aria-live="polite" data-testid="status-moment">{momentAnnouncement(moment)}</p>
         {moment?.kind === 'win' && <MomentNotice moment={moment} inFlow onDismiss={dismiss} />}
+        <TableScore room={room} />
+        {room.status === 'finished' && <div ref={resultsRef} className="mb-4 scroll-mt-3" data-testid="panel-table-results">
+          {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+        </div>}
         <div className="gm-slot mx-auto max-w-[680px]">
           {moment && moment.kind !== 'win' && <MomentNotice moment={moment} inFlow={!(playing && current)} />}
           {playing && current && cc && (
@@ -564,8 +577,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
         <p className="mt-2 text-center font-mono text-[11px] text-foreground/55" data-testid="text-board-label">
           Traditional board &middot; {L} track squares &middot; play runs clockwise
         </p>
-        {room.status === 'finished' && <div className="mt-4" data-testid="panel-table-results">
-          {finishedPanel ?? <WinnerPanel room={room} winner={winner} act={act} busy={busy} onLeave={onLeave} />}
+        {room.status === 'finished' && <div className="mt-4">
           {room.mode !== 'quick' && !allowMomentPreview && <AccountSavePrompt variant="post-game" />}
           {!allowMomentPreview && <AdSlot placement="post-game" format="rectangle" />}
         </div>}
