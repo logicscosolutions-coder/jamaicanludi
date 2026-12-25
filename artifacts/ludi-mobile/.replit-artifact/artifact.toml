@@ -17,7 +17,8 @@ run = "pnpm --filter @workspace/ludi-mobile run dev"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/ludi-mobile", "run", "build" ]
-run = [ "pnpm", "--filter", "@workspace/ludi-mobile", "run", "serve" ]
+# Start node directly: waiting on pnpm can miss the publish startup timeout.
+run = [ "node", "artifacts/ludi-mobile/server/serve.js" ]
 
 [services.env]
 PORT = "22570"
