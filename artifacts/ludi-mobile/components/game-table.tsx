@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Platform, View, Text } from "react-native";
+import { Animated, Platform, Vibration, View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import type { ActionInput, Room, LegalMove, GameEvent } from "@workspace/api-client-react";
-import { findTauntPreset, ordinal, presetsForContext, TAUNT_COOLDOWN_MS, TAUNT_PRESETS, type TauntCategory } from "@workspace/ludi-engine";
+import { autoRollDue, findTauntPreset, ordinal, presetsForContext, TAUNT_COOLDOWN_MS, TAUNT_PRESETS, type TauntCategory } from "@workspace/ludi-engine";
 import { useColors } from "@/hooks/useColors";
 import { Button, Card, Copy, Notice, Row } from "./ui";
 import { NativeBoard, type MobileBoardReaction } from "./native-board";
@@ -88,6 +88,23 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
   },[room.events,room.mode,room.players,room.meId]);
   const turn=room.players[room.turnIndex],mine=turn?.id===room.meId;
   const disabled=busy||stale||!!room.paused||room.status!=="playing"||!mine;
+  // Nothing on the board means nothing to decide, so roll for the player.
+  const autoRoll=!!mine&&autoRollDue(room);
+  const autoRolled=useRef<string|null>(null);
+  const autoRollKey=`${turn?.id}-${room.events.filter(e=>/ rolled [1-6] and [1-6]\.$/.test(e.text)).map(e=>e.id).join()}`;
+  useEffect(()=>{
+    if(!autoRoll||disabled||autoRolled.current===autoRollKey)return;
+    const timer=setTimeout(()=>{autoRolled.current=autoRollKey;void act({type:"roll"});},900);
+    return()=>clearTimeout(timer);
+  },[autoRoll,disabled,autoRollKey]);
+  // Buzz each time the table starts waiting on this player.
+  const waitingOnMe=!!mine&&room.status==="playing"&&!room.paused&&!autoRoll;
+  const wasWaiting=useRef(waitingOnMe);
+  useEffect(()=>{
+    const started=waitingOnMe&&!wasWaiting.current;
+    wasWaiting.current=waitingOnMe;
+    if(started&&Platform.OS!=="web")Vibration.vibrate();
+  },[waitingOnMe]);
   const move=async(m:LegalMove)=>{if(disabled)return;setSelected(null);void Haptics.selectionAsync().catch(()=>{});await act({type:"move",piece:m.piece,dice:m.dice});};
   const choose=(piece:number)=>{
     const options=room.legalMoves.filter(m=>m.piece===piece);

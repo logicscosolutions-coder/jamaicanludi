@@ -5,11 +5,13 @@ import { TrophyMark } from '@/components/room/result-header';
 import './game-moments.css';
 import type { useMomentFeedback } from '@/hooks/use-moment-feedback';
 
-export function MomentFeedbackControls({ feedback }: { feedback: ReturnType<typeof useMomentFeedback> }) {
+export function MomentFeedbackControls({ feedback, turnAlert }: { feedback: ReturnType<typeof useMomentFeedback>; turnAlert: { enabled: boolean; change: (on: boolean) => void } }) {
   return <details className="gm-preview-tools" data-testid="panel-moment-feedback">
     <summary>Sound and vibration (optional)</summary>
-    <p>Both are off by default. Choices stay in this browser, separate from your game save.</p>
+    <p>Your turn alert starts on. Game moment effects start off. Choices stay in this browser, separate from your game save.</p>
     <div className="flex flex-wrap gap-4 py-2">
+      <label><input type="checkbox" checked={turnAlert.enabled} data-testid="checkbox-turn-alert"
+        onChange={e => turnAlert.change(e.target.checked)} /> Ping and vibrate on my turn</label>
       <label><input type="checkbox" checked={feedback.preferences.sound}
         onChange={e => feedback.changePreference('sound', e.target.checked)} /> Game moment sounds</label>
       <label><input type="checkbox" checked={feedback.preferences.vibration} disabled={!feedback.vibrationAvailable}
@@ -19,7 +21,7 @@ export function MomentFeedbackControls({ feedback }: { feedback: ReturnType<type
     </div>
     <p>Only new Kill, Block, Heaven and 1st place moments use feedback. Device volume and browser restrictions still apply.</p>
     {!feedback.vibrationAvailable && <p>Vibration is unavailable in this browser.</p>}
-    {feedback.reducedMotion && <p role="status">Reduced motion is on: sound and vibration are paused.</p>}
+    {feedback.reducedMotion && <p role="status">Reduced motion is on: game moment sound and vibration are paused.</p>}
     {feedback.muted && <p role="status">All sound and vibration are muted.</p>}
   </details>;
 }

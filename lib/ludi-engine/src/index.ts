@@ -191,17 +191,40 @@ function settlePlacings(game: Game) {
   }
   return false;
 }
+// Single dice are enough to test: a two-dice move always starts with a legal
+// single die.
+function canMoveWithSomeRoll(game: Game, turnIndex: number) {
+  return [1, 2, 3, 4, 5, 6].some(die => legalMoves({
+    ...game, status: "playing", paused: false, turnIndex, dice: [die], remainingDice: [0],
+  }).length > 0);
+}
+/**
+ * True when the current player has nothing on the board, so the only thing to do
+ * is roll for a six. Tables roll for them instead of waiting for a tap.
+ */
+export function autoRollDue(room: Pick<PublicRoom, "status" | "paused" | "players" | "turnIndex" | "remainingDice" | "trackLength">) {
+  const pieces = room.players[room.turnIndex]?.pieces;
+  return room.status === "playing" && !room.paused && !room.remainingDice.length && !!pieces
+    && pieces.includes(-1) && pieces.every(pos => pos === -1 || pos === room.trackLength + 5);
+}
 function nextTurn(game: Game) {
   game.turnSerial = (game.turnSerial ?? 0) + 1;
   game.remainingDice = [];
-  if (game.extraTurn && !game.finishOrder?.includes(game.players[game.turnIndex]!.id)) {
+  const active = (index: number) => {
+    const id = game.players[index]!.id;
+    return !game.departed.includes(id) && !game.finishOrder?.includes(id);
+  };
+  if (game.extraTurn && active(game.turnIndex) && canMoveWithSomeRoll(game, game.turnIndex)) {
     event(game, `${game.players[game.turnIndex]!.name} rolled a six and gets another turn.`);
   } else {
-    for (let checked = 0; checked < game.players.length; checked++) {
-      game.turnIndex = (game.turnIndex + 1) % game.players.length;
-      const id = game.players[game.turnIndex]!.id;
-      if (!game.departed.includes(id) && !game.finishOrder?.includes(id)) break;
+    // Skip anyone no roll could move. If that is everybody, fall back to the
+    // next active seat so the table never stalls.
+    const order = game.players.map((_, i) => (game.turnIndex + 1 + i) % game.players.length).filter(active);
+    const next = order.findIndex(index => canMoveWithSomeRoll(game, index));
+    for (const index of order.slice(0, Math.max(0, next))) {
+      event(game, `${game.players[index]!.name} has no possible move. Turn skipped.`);
     }
+    game.turnIndex = order[Math.max(0, next)] ?? game.turnIndex;
   }
   game.extraTurn = false;
 }
