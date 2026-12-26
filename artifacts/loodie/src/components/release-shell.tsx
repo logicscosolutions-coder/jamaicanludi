@@ -13,6 +13,10 @@ export const RELEASE_LINKS = [
 export function ReleaseFooterLinks() {
   return (
     <nav aria-label="App and policy links" className="rl-footlinks">
+      {/* Written guides are plain pages outside the app, so these are ordinary links. */}
+      <a href={`${import.meta.env.BASE_URL}how-to-play-ludi.html`}>Ludi guide</a>
+      <a href={`${import.meta.env.BASE_URL}how-to-play-draughts.html`}>Draughts guide</a>
+      <a href={`${import.meta.env.BASE_URL}about.html`}>About</a>
       {RELEASE_LINKS.map(l => (
         <Link key={l.href} href={l.href} data-testid={`link-footer-${l.href.slice(1)}`}>{l.label}</Link>
       ))}
