@@ -1,6 +1,8 @@
 import { and, eq, lt } from "drizzle-orm";
 import { db, roomsTable, gameRoundsTable as rounds, roundResultsTable as results } from "@workspace/db";
 import { endEarly, type Game } from "@workspace/ludi-engine";
+import { expireDraftGame, type DraftGame } from "@workspace/ludi-engine/draft";
+import { draftRoomKey, finalizeDraftRound } from "./draft-records";
 import { roomWriteGuard } from "./account-guard";
 import { commitRound } from "./records";
 
@@ -25,6 +27,25 @@ export async function endIfIdle(code: string, now = new Date()) {
     const roundId = await commitRound(tx, before, game, record.recordRoundId);
     game.revision = (before.revision ?? 0) + 1;
     await tx.update(roomsTable).set({ state: game, recordRoundId: roundId, updatedAt: now }).where(eq(roomsTable.code, code));
+  });
+}
+
+/** The same one-week rule for Draughts. */
+export async function endIdleDraft(code: string, now = new Date()) {
+  const key = draftRoomKey(code);
+  const cutoff = new Date(now.getTime() - IDLE_LIMIT_MS);
+  const [stale] = await db.select({ code: roomsTable.code }).from(roomsTable)
+    .where(and(eq(roomsTable.code, key), lt(roomsTable.updatedAt, cutoff)));
+  if (!stale) return;
+  await db.transaction(async tx => {
+    await roomWriteGuard(tx, null);
+    const [record] = await tx.select().from(roomsTable).where(eq(roomsTable.code, key)).for("update");
+    const game = record?.state as DraftGame | undefined;
+    if (!record || !game || record.updatedAt >= cutoff || game.status !== "playing") return;
+    const before = structuredClone(game);
+    expireDraftGame(game, now.getTime());
+    await finalizeDraftRound(tx, before, game, record.recordRoundId, now);
+    await tx.update(roomsTable).set({ state: game, updatedAt: now }).where(eq(roomsTable.code, key));
   });
 }
 

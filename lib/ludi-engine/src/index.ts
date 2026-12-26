@@ -258,7 +258,7 @@ function rankRemainingByProgress(game: Game) {
   for (const { p } of remaining) order.push(p.id);
 }
 
-/** Stop an unfinished game and rank whoever is still playing by board progress. */
+/** Close an abandoned game and rank whoever is still playing by board progress. */
 export function endEarly(game: Game, text: string) {
   rankRemainingByProgress(game);
   game.winnerId ??= game.finishOrder?.[0] ?? null;
@@ -642,13 +642,6 @@ function resolveAction(game: Game, guest: string, action: GameAction, now: numbe
     game.turnDeadline = null;
     delete game.cpuNextActionAt;
     event(game, `${me.name} ended the game after 1st place. Remaining players ranked by board progress.`);
-    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
-  }
-  if (action.type === "end_game") {
-    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can end the game.", 403);
-    if (game.status !== "playing") throw new GameError("Only a game in progress can be ended.");
-    if (game.code === "PRACTICE" || game.mode === "quick") throw new GameError("This table cannot be ended this way.");
-    endEarly(game, `${me.name} ended the game. Places are ranked by board progress.`);
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (game.paused && game.status !== "finished" && action.type !== "leave" && action.type !== "corner") {

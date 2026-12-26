@@ -6,7 +6,6 @@ import { useGetRoom, getGetRoomQueryKey, getGetRoomQueryOptions } from '@workspa
 import { discardPracticeSafely, forgetRoom, PracticeConflict, readDraftRooms, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
 import { ContinueDraftGames } from '@/components/draft/continue-draft-games';
 import { GameName } from '@/components/game-name';
-import { EndGameButton } from '@/components/end-game-button';
 import { errorStatus, errorMessage } from '@/lib/game';
 
 export function ContinueGames() {
@@ -214,7 +213,6 @@ function RememberedRoom({ code, onForget }: { code: string; onForget: () => void
             Forget shortcut
           </button>
         </div>
-        <EndGameButton code={code} />
       </div>
     );
   }

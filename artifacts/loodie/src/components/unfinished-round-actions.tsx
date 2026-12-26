@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'wouter';
 import { Check, Copy, Play, Share2 } from 'lucide-react';
 import { GameName } from '@/components/game-name';
-import { EndGameButton } from '@/components/end-game-button';
 import { copyInvite, inviteUrl, shareInvite } from '@/lib/share-invite';
 
 export function UnfinishedRoundActions({ roomCode, compact = false }: { roomCode: string; compact?: boolean }) {
@@ -75,7 +74,6 @@ export function UnfinishedRoundActions({ roomCode, compact = false }: { roomCode
           Copy link
         </button>
       </div>
-      <EndGameButton code={roomCode} />
       {status && (
         <p role="status" className="text-xs font-semibold text-[#156a4b]" data-testid={`status-invite-unfinished-${roomCode}`}>
           {status}

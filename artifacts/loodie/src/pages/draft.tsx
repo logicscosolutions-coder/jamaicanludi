@@ -73,6 +73,7 @@ function countKings(board: PublicDraftRoom['board']): { dark: number; light: num
 
 function drawResultLabel(reason?: PublicDraftRoom['drawReason']): string {
   switch (reason) {
+    case 'expired': return 'No one played for a week. No winner.';
     case 'agreement': return 'Draw agreed by both players.';
     case 'threefold_repetition': return 'Draw by threefold repetition.';
     case 'three_kings_limit': return 'Draw: the lone king survived the 13-move limit.';
@@ -841,7 +842,7 @@ export function DraftSoloPage() {
                     ? (difficulty === 'champion' ? 'GRAND MASTER DEFEATED!' : 'YOU WON THE TABLE!')
                     : room.winner === 'light'
                       ? `${personaName.toUpperCase()} WINS`
-                      : 'DRAWN TABLE'
+                      : room.drawReason === 'expired' ? 'NO WINNER' : 'DRAWN TABLE'
                 }
                 subtitle={
                   room.winner === 'dark'
@@ -1099,6 +1100,7 @@ export function DraftRoomPage() {
     if (prev.status !== 'finished' && room.status === 'finished') {
       const hostPlayer = room.players.find(p => p.id === room.hostId) ?? room.players[0];
       const hostWon = Boolean(room.winner && hostPlayer && hostPlayer.side === room.winner);
+      if (room.drawReason === 'expired') return;
       const outcome = !room.winner ? 'draw' : hostWon ? 'left' : 'right';
       setRoomSeries(recordDraftSeriesResult(`room:${code.toUpperCase()}`, outcome));
     }
@@ -1660,7 +1662,7 @@ export function DraftRoomPage() {
                   headline={
                     room.winner
                       ? `${room.players.find(p => p.side === room.winner)?.name ?? 'Winner'} WINS!`
-                      : 'DRAWN TABLE'
+                      : room.drawReason === 'expired' ? 'NO WINNER' : 'DRAWN TABLE'
                   }
                   subtitle={
                     room.winner

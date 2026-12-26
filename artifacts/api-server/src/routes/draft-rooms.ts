@@ -24,6 +24,7 @@ import {
   recordDraftTransition,
   requireDraftSeatOwner,
 } from "../lib/draft-records";
+import { endIdleDraft } from "../lib/idle-rooms";
 
 const router: IRouter = Router();
 
@@ -189,6 +190,7 @@ router.get("/draft-rooms/:code", async (req: Request, res: Response): Promise<vo
   }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
+  await endIdleDraft(code);
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, draftRoomKey(code)));
   if (!record) {
     res.status(404).json({ error: "Draft table not found. Check your invite code." });
@@ -207,6 +209,7 @@ router.post("/draft-rooms/:code/join", async (req: Request, res: Response): Prom
   const identity = guest(req, res);
   const account = getAuth(req).userId;
   try {
+    await endIdleDraft(code);
     const updated = await mutateDraft(code, identity, account, "join", async (game, tx) => {
       joinDraftGame(game, name, identity);
       if (account) await linkDraftSeat(tx, game, identity, account);
@@ -248,6 +251,7 @@ router.post("/draft-rooms/:code/actions", async (req: Request, res: Response): P
   const identity = guest(req, res);
   const account = getAuth(req).userId;
   try {
+    await endIdleDraft(code);
     const updated = await mutateDraft(code, identity, account, action.type, game => {
       applyDraftAction(game, identity, action);
     });

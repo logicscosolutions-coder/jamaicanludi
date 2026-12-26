@@ -29,6 +29,7 @@ const apiBase = () => `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/draft-rooms
 
 function drawResultLabel(reason?: PublicDraftRoom["drawReason"]) {
   switch (reason) {
+    case "expired": return "No one played for a week. No winner.";
     case "agreement": return "Draw agreed by both players.";
     case "threefold_repetition": return "Draw by threefold repetition.";
     case "three_kings_limit": return "Draw: the lone king survived the 13-move limit.";

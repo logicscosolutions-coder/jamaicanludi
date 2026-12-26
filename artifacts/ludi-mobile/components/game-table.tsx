@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Animated, Platform, Vibration, View, Text } from "react-native";
+import { Animated, Platform, Vibration, View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import type { ActionInput, Room, LegalMove, GameEvent } from "@workspace/api-client-react";
@@ -155,9 +155,8 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
     {!disabled&&selected!==null&&<Row>{room.legalMoves.filter(m=>m.piece===selected).map((m,i)=>
       <Button key={i} secondary title={`Use ${m.dice.map(d=>room.dice[d]).join(" + ")}`} onPress={()=>void move(m)}/>)}</Row>}
     {milestoneNotice}
-    {room.status==="playing"&&room.hostId===room.meId&&room.mode!=="quick"&&room.code!=="PRACTICE"&&<Button secondary icon="flag-outline" title="End game and show results"
-      disabled={busy||stale} onPress={()=>Alert.alert("End this game for everyone?","Places are ranked by how far each player got. It will not count as a win.",[
-        {text:"Keep playing",style:"cancel"},{text:"End game",style:"destructive",onPress:()=>void act({type:"end_game"})}])}/>}
+    {room.status==="playing"&&room.hostId===room.meId&&room.mode!=="quick"&&room.code!=="PRACTICE"&&!!room.finishOrder?.length&&<Button secondary icon="flag-outline" title="End game after 1st place"
+      disabled={busy||stale} onPress={()=>void act({type:"end_after_first"})}/>}
     {room.endedEarly&&<Notice>This game ended early. Places are ranked by board progress.</Notice>}
     {room.status==="playing"&&room.hostId===room.meId&&<Button secondary icon={room.paused?"play-outline":"pause-outline"} title={room.paused?"Resume table":"Pause table"}
       disabled={busy||stale} onPress={()=>void act({type:room.paused?"resume":"pause"})}/>}

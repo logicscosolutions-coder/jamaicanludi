@@ -84,6 +84,7 @@ export async function recordDraftRoundStart(tx: RecordTx, game: DraftGame): Prom
 }
 
 function resultForSide(game: DraftGame, side: DraftSide): string {
+  if (game.drawReason === "expired") return "unfinished";
   if (game.drawReason) return "draw";
   if (game.winReason === "forfeit") return game.winner === side ? "forfeit_win" : "forfeited";
   if (!game.winner) return "unfinished";

@@ -76,7 +76,8 @@ export interface DraftGame {
   pendingHuff: DraftPendingHuff | null;
   winner: DraftSide | null;
   winReason: "captured_all" | "no_moves" | "forfeit" | null;
-  drawReason?: "agreement" | "threefold_repetition" | "three_kings_limit" | "king_only_limit" | "bare_kings" | null;
+  /** "expired": nobody played for a week. It has no winner and is not a draw. */
+  drawReason?: "agreement" | "threefold_repetition" | "three_kings_limit" | "king_only_limit" | "bare_kings" | "expired" | null;
   drawOfferBy?: DraftSide | null;
   positionCounts?: Record<string, number>;
   kingOnlyMoves?: number;
@@ -394,6 +395,12 @@ export function expireDraftTurnIfNeeded(game: DraftGame, now = Date.now()): bool
     }),
   );
   return true;
+}
+
+/** Close a game nobody played for a week. No winner, and not counted as a draw. */
+export function expireDraftGame(game: DraftGame, now = Date.now()) {
+  if (game.status !== "playing") return;
+  finishDraw(game, "expired", "No one played for a week, so the game ended with no winner.", now);
 }
 
 function finishDraw(
