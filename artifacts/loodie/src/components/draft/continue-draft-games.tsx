@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Check, Copy, Play, RefreshCw, Users, X } from 'lucide-react';
+import { GameName } from '@/components/game-name';
 import { getDraftRoom } from '@/lib/draft-api';
 import { DRAFT_ROOMS_KEY, forgetDraftRoom, readDraftRooms } from '@/lib/saved-games';
 
@@ -149,6 +150,7 @@ function RememberedDraftRoom({ code, onForget }: { code: string; onForget: () =>
               {statusLabel}
             </span>
           </div>
+          <GameName code={code} />
           <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#37534a] truncate">
             <Users className="w-3.5 h-3.5 shrink-0 text-[#156a4b]" aria-hidden="true" />
             <span className="truncate">{playerNames}</span>

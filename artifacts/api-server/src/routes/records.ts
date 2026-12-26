@@ -12,6 +12,7 @@ import { myAccomplishmentRooms, roomAccomplishments, setRoomSharing, revokeAllSh
 import { getGameplayHistory } from "../lib/opponent-history";
 import { isAppRequest } from "../lib/mobile-guest";
 
+import { endIdleRoomsFor } from "../lib/idle-rooms";
 const router: IRouter = Router();
 router.use((req, res, next) => {
   res.set("Cache-Control", "private, no-store");
@@ -65,6 +66,7 @@ router.get("/me/record", async (req, res): Promise<void> => {
   if (!account) { res.status(401).json({ error: "Sign in to see your private player record." }); return; }
   const query = GetMyRecordQueryParams.strict().safeParse(req.query);
   if (!query.success) { res.status(400).json({ error: "Send only a valid results cursor." }); return; }
+  await endIdleRoomsFor(account);
   res.json(GetMyRecordResponse.parse(await myRecord(account, query.data.cursor)));
 });
 router.get("/me/gameplay-history", async (req, res): Promise<void> => {

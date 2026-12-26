@@ -23,6 +23,8 @@ import { TauntBar } from '@/components/room/taunt-bar';
 import { useTurnClock } from '@/hooks/use-turn-clock';
 import { PausedBanner, TableClock } from '@/components/room/table-clock';
 import { Standings } from '@/components/room/standings';
+import { GameName } from '@/components/game-name';
+import { EndGameButton } from '@/components/end-game-button';
 import { TableScore } from '@/components/room/table-score';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { useTurnAlert } from '@/hooks/use-turn-alert';
@@ -785,6 +787,13 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
                 );
               })}
             </div>
+          </section>
+        )}
+
+        {mySeat >= 0 && room.mode !== 'quick' && room.code !== 'PRACTICE' && !allowMomentPreview && (
+          <section className="rounded-2xl bg-card sticker px-4 py-2" data-testid="panel-game-manage">
+            <GameName code={room.code} />
+            <EndGameButton code={room.code} />
           </section>
         )}
 

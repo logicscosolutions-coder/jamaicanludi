@@ -17,7 +17,7 @@ export function committedStarts(before: Game, after: Game, mode: CompletionEvent
 // Pure transition detection, called only by commit owners, never by simulate(),
 // legal-move searches, publicGame(), rendering, or snapshot restoration.
 export function committedCompletions(before: Game, after: Game, mode: CompletionEvent["mode"]): CompletionEvent[] {
-  if (before.status !== "playing" || after.status === "lobby") return [];
+  if (before.status !== "playing" || after.status === "lobby" || after.endedEarly) return [];
   const count = after.players.length;
   if (count < 2 || count > 10) return [];
   const data = {

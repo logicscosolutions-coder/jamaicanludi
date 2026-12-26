@@ -748,6 +748,7 @@ export const ActionInputType = {
   home_entrance_block: 'home_entrance_block',
   first_place_wins: 'first_place_wins',
   end_after_first: 'end_after_first',
+  end_game: 'end_game',
   taunt: 'taunt',
   taunt_phrase: 'taunt_phrase',
   pause: 'pause',
@@ -997,6 +998,8 @@ export interface Room {
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** The game was stopped before it was played out; places come from board progress and are not wins. */
+  endedEarly?: boolean;
   /** Whether the first player to reach Heaven ends the game. False when omitted in older saved rooms. */
   firstPlaceWins?: boolean;
   /**

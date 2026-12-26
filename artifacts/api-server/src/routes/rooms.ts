@@ -10,6 +10,7 @@ import {
 import { applyAction, createGame, GameError, join, playerFor, type Game } from "../lib/game";
 import { linkSeat, roomView, seatOwner } from "../lib/records";
 import { mutateRoom as mutate } from "../lib/room-store";
+import { endIfIdle } from "../lib/idle-rooms";
 import { isPlayableRoom, UNSUPPORTED_ROOM_MESSAGE } from "../lib/room-support";
 import { guestIdentity as guest } from "../lib/seat-identity";
 import { ownQuickSeat } from "../lib/quick-store";
@@ -59,6 +60,7 @@ router.post("/rooms", async (req, res): Promise<void> => {
 router.get("/rooms/:code", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
   const identity = guest(req, res);
+  await endIfIdle(params.code.toUpperCase());
   const [record] = await db.select().from(roomsTable).where(eq(roomsTable.code, params.code.toUpperCase()));
   if (!record) { res.status(404).json({ error: "Room not found. Check your invite code." }); return; }
   const state = record.state as Game;
@@ -79,6 +81,7 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
   const identity = guest(req, res);
   const account = getAuth(req).userId;
   let preferenceSeatPreserved = false;
+  await endIfIdle(params.code.toUpperCase());
   const { game, roundId } = await mutate(params.code.toUpperCase(), identity, account, async (state, tx) => {
     if (state.mode === "quick") throw new GameError("Public seats are assigned only through Quick Match.", 403);
     preferenceSeatPreserved = !!playerFor(state, identity);
@@ -108,6 +111,7 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
   if (!body.success) { res.status(400).json({ error: "Invalid game action." }); return; }
   const identity = guest(req, res);
   const account = getAuth(req).userId;
+  await endIfIdle(params.code.toUpperCase());
   const { game, completionEvents, milestoneAnnouncements, roundId } = await mutate(params.code.toUpperCase(), identity, account, state => {
     guardQuickAction(state, body.data.type);
     return applyAction(state, identity, body.data);

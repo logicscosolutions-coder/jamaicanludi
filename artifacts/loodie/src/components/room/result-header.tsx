@@ -22,8 +22,9 @@ export function ResultHeader({ room }: { room: Room }) {
   const mode = !first ? 'closed' : first.kind === 'home' ? 'home' : 'forfeit';
   const rankedByProgress = room.status === 'finished' && ranked.some(r => r.kind === 'progress');
   const firstOnlyEnd = room.status === 'finished' && room.firstPlaceWins === true && mode === 'home';
-  const kicker = firstOnlyEnd ? 'First place only' : rankedByProgress ? 'Ended after 1st place' : mode === 'home' ? '1st place - all four home' : mode === 'forfeit' ? '1st place - won by forfeit' : 'Table closed';
-  const title = !first ? 'Game over' : first.isMe ? 'You take 1st!' : `${first.name} takes 1st!`;
+  const stopped = !!room.endedEarly && mode !== 'home';
+  const kicker = stopped ? 'Game ended early' : firstOnlyEnd ? 'First place only' : rankedByProgress ? 'Ended after 1st place' : mode === 'home' ? '1st place - all four home' : mode === 'forfeit' ? '1st place - won by forfeit' : 'Table closed';
+  const title = !first ? 'Game over' : stopped ? (first.isMe ? 'You were leading!' : `${first.name} was leading!`) : first.isMe ? 'You take 1st!' : `${first.name} takes 1st!`;
   return (
     <div className="rh" data-mode={mode} data-testid="panel-result-header">
       {mode !== 'closed' && <span className="rh-shine" />}
@@ -35,7 +36,8 @@ export function ResultHeader({ room }: { room: Room }) {
           <p className="rh-sub">
             {first ? <>
               <span className="rs-dot" style={{ background: first.fill }} />
-              {rankedByProgress ? 'Remaining players ranked by likelihood of winning (board progress).'
+              {stopped ? 'Ranked by board progress. This game does not count as a win.'
+                : rankedByProgress ? 'Remaining players ranked by likelihood of winning (board progress).'
                 : firstOnlyEnd ? 'The game ended here. No other places were awarded.'
                 : mode === 'home' ? 'Raced every piece into Heaven.' : 'Last one standing after the others left.'}
             </> : 'No first place was recorded for this table.'}

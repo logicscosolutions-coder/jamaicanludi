@@ -258,6 +258,23 @@ function rankRemainingByProgress(game: Game) {
   for (const { p } of remaining) order.push(p.id);
 }
 
+/** Stop an unfinished game and rank whoever is still playing by board progress. */
+export function endEarly(game: Game, text: string) {
+  rankRemainingByProgress(game);
+  game.winnerId ??= game.finishOrder?.[0] ?? null;
+  game.status = "finished";
+  game.endedEarly = true;
+  game.remainingDice = [];
+  game.extraTurn = false;
+  game.paused = false;
+  game.pausedBy = null;
+  game.pausedRemainingMs = null;
+  game.turnDeadline = null;
+  delete game.cpuNextActionAt;
+  delete game.cpuPausedRemainingMs;
+  event(game, text);
+}
+
 function applyPlayerAction(game: Game, guest: string, action: GameAction): Game {
   const me = playerFor(game, guest);
   if (!me) throw new GameError("Join this room before playing.", 403);
@@ -352,6 +369,7 @@ function applyPlayerAction(game: Game, guest: string, action: GameAction): Game 
     game.status = "lobby";
     game.winnerId = null;
     game.finishOrder = [];
+    delete game.endedEarly;
     game.turnIndex = 0;
     game.dice = [];
     game.remainingDice = [];
@@ -513,7 +531,7 @@ export function applyAction(game: Game, guest: string, action: GameAction, now =
   const result = resolveAction(game, guest, action, now);
   // Friendly running score for private tables. Practice saves and public
   // tables start fresh each time, so they keep none.
-  if (!wasFinished && result.status === "finished" && result.code !== "PRACTICE" && result.mode !== "quick") {
+  if (!wasFinished && result.status === "finished" && !result.endedEarly && result.code !== "PRACTICE" && result.mode !== "quick") {
     const winner = result.players.find(p => p.id === result.winnerId);
     if (winner) winner.wins = (winner.wins ?? 0) + 1;
   }
@@ -624,6 +642,13 @@ function resolveAction(game: Game, guest: string, action: GameAction, now: numbe
     game.turnDeadline = null;
     delete game.cpuNextActionAt;
     event(game, `${me.name} ended the game after 1st place. Remaining players ranked by board progress.`);
+    return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
+  }
+  if (action.type === "end_game") {
+    if (me.id !== game.hostId || me.isCpu) throw new GameError("Only the host can end the game.", 403);
+    if (game.status !== "playing") throw new GameError("Only a game in progress can be ended.");
+    if (game.code === "PRACTICE" || game.mode === "quick") throw new GameError("This table cannot be ended this way.");
+    endEarly(game, `${me.name} ended the game. Places are ranked by board progress.`);
     return syncClocks(game, now, currentTurn, CPU_TURN_DELAY);
   }
   if (game.paused && game.status !== "finished" && action.type !== "leave" && action.type !== "corner") {

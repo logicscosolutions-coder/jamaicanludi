@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, Dices, PauseCircle, Play, RefreshCw, Users, X } from 'lucide-react';
-import { useGetRoom, getGetRoomQueryKey } from '@workspace/api-client-react';
+import { useQueries } from '@tanstack/react-query';
+import { useGetRoom, getGetRoomQueryKey, getGetRoomQueryOptions } from '@workspace/api-client-react';
 import { discardPracticeSafely, forgetRoom, PracticeConflict, readDraftRooms, readPractice, readRooms, ROOMS_KEY } from '@/lib/saved-games';
 import { ContinueDraftGames } from '@/components/draft/continue-draft-games';
+import { GameName } from '@/components/game-name';
+import { EndGameButton } from '@/components/end-game-button';
 import { errorStatus, errorMessage } from '@/lib/game';
 
 export function ContinueGames() {
@@ -11,6 +14,18 @@ export function ContinueGames() {
   const [rooms, setRooms] = useState(readRooms);
   const [draftRooms, setDraftRooms] = useState(readDraftRooms);
   const [error, setError] = useState('');
+  // Finished tables are tucked away so games still going stay easy to find.
+  const checks = useQueries({ queries: rooms.codes.map(code => getGetRoomQueryOptions(code, { query: { queryKey: getGetRoomQueryKey(code), retry: false } })) });
+  const finished = rooms.codes.filter((_, i) => checks[i]?.data?.status === 'finished');
+  const card = (code: string) => (
+    <RememberedRoom
+      key={code}
+      code={code}
+      onForget={() => {
+        try { forgetRoom(code); refresh(); } catch (e) { setError(errorMessage(e)); }
+      }}
+    />
+  );
   const refresh = () => { setPractice(readPractice()); setRooms(readRooms()); setDraftRooms(readDraftRooms()); };
   useEffect(() => {
     window.addEventListener('focus', refresh);
@@ -36,17 +51,16 @@ export function ContinueGames() {
 
   return (
     <section className="my-3 space-y-2.5" aria-label="Saved games" data-testid="panel-continue">
-      {rooms.codes.map(code => (
-        <RememberedRoom
-          key={code}
-          code={code}
-          onForget={() => {
-            try { forgetRoom(code); refresh(); } catch (e) { setError(errorMessage(e)); }
-          }}
-        />
-      ))}
+      {rooms.codes.filter(code => !finished.includes(code)).map(card)}
 
       <ContinueDraftGames />
+
+      {finished.length > 0 && (
+        <details className="rounded-xl border border-[#bdccbb] bg-[#fffdf5] p-3" data-testid="panel-finished-games">
+          <summary className="cursor-pointer text-sm font-extrabold text-[#142622]">Finished games ({finished.length})</summary>
+          <div className="mt-2 space-y-2">{finished.map(card)}</div>
+        </details>
+      )}
 
       {practice.kind === 'saved' && (
         <div className="rounded-2xl border-2 border-[#163b30]/20 bg-[#f4fbf6] p-3.5 shadow-sm">
@@ -164,6 +178,7 @@ function RememberedRoom({ code, onForget }: { code: string; onForget: () => void
               </span>
               <strong className="text-sm font-extrabold text-[#142622]">Room {code}</strong>
             </div>
+            <GameName code={code} />
             {playerNames && (
               <p className="mt-1 truncate text-xs font-medium text-[#37534a]">
                 Table: {playerNames}
@@ -199,6 +214,7 @@ function RememberedRoom({ code, onForget }: { code: string; onForget: () => void
             Forget shortcut
           </button>
         </div>
+        <EndGameButton code={code} />
       </div>
     );
   }
@@ -221,6 +237,7 @@ function RememberedRoom({ code, onForget }: { code: string; onForget: () => void
           Remove
         </button>
       </div>
+      <GameName code={code} />
       <p className="my-1 text-xs text-[#4a625b]">{text}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {verified && room && (

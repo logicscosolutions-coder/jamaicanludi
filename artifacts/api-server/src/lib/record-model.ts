@@ -10,6 +10,11 @@ export function seatAccessAllowed(owner: string | null | undefined, account: str
 export function personalOutcomes(game: Game) {
   const order = game.finishOrder ?? [];
   return game.players.map(player => {
+    // A game stopped early awards no wins or places on anyone's record,
+    // except to players who had already brought every piece home.
+    if (game.endedEarly && !player.pieces.every(pos => pos === game.trackLength + 5)) {
+      return { playerId: player.id, place: null, finishKind: (game.departed.includes(player.id) ? "forfeited" : "unfinished") as FinishKind };
+    }
     const index = order.indexOf(player.id);
     const place = index < 0 ? null : index + 1;
     let finishKind: FinishKind = "unfinished";

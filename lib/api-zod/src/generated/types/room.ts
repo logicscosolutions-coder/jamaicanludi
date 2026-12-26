@@ -51,6 +51,8 @@ export interface Room {
   openingRolls: number[];
   turnSeconds?: RoomTurnSeconds;
   homeEntranceBlock?: boolean;
+  /** The game was stopped before it was played out; places come from board progress and are not wins. */
+  endedEarly?: boolean;
   /** Whether the first player to reach Heaven ends the game. False when omitted in older saved rooms. */
   firstPlaceWins?: boolean;
   /**

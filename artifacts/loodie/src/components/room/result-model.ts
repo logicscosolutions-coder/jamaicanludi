@@ -66,6 +66,7 @@ export function resultModel(room: Room) {
     let kind: FinishKind;
     if (place === null) kind = forfeited.has(id) ? 'forfeited' : 'unplaced';
     else if (home) kind = 'home';
+    else if (room.endedEarly) kind = 'progress';
     else if (place === 1) kind = 'forfeit-win';
     else if (endedByProgress) kind = 'progress';
     else if (finished && place === order.length) kind = 'last';
