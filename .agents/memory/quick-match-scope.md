@@ -11,6 +11,8 @@ The user wants public online rooms for four human players that start automatical
 
 Players type their own public name on leaderboards and Quick Match (user request, 2026-12-25; generated aliases were disliked). Keep the server-side name checks. Chat stays preset-only.
 
+The owner asked to open Quick Match in production on 2026-12-28; the children's privacy and store review was flagged as still outstanding.
+
 Public guests must have a minimal-data route even if already signed in; account linking must be an explicit adult choice, never an inference from authentication.
 
 **Why:** All-ages access and the absence of verified parental consent make forced signup, demographic collection or provider-photo reuse inappropriate for this mode.

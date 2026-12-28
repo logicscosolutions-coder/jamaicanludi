@@ -11,6 +11,9 @@ import { LudiBoard, type BoardPlayer } from '@/components/ludi-board';
 import { QuickAvatar } from '@/components/quick/avatar';
 import { useAccount } from '@/hooks/use-account';
 import { certainReject, quickError, useAbortRequest, useAccountKey, useAlive, useCountdown, useNow, useOnline, useVisible, STALE_MS } from '@/lib/quick';
+import { useLobbyArrivals } from '@/hooks/use-lobby-arrivals';
+import { NotifyMe } from '@/components/notify-me';
+import { notifyPermission } from '@/lib/table-notify';
 import '@/quick.css';
 
 type Outcome = { kind: 'started'; roomCode: string } | { kind: 'released' } | { kind: 'cancelled' } | { kind: 'left' } | null;
@@ -55,6 +58,11 @@ function QuickMatchInner({ accountKey, signedIn }: { accountKey: string; signedI
   const a = view?.assignment ?? null;
   const pendingSeat = a && (a.status === 'waiting' || a.status === 'countdown') ? a : null;
 
+  useLobbyArrivals(pendingSeat ? {
+    code: pendingSeat.roomCode, status: 'lobby', meId: pendingSeat.meId, capacity: 4,
+    players: pendingSeat.seats.map(s => ({ id: s.playerId, name: s.alias })),
+  } : undefined);
+
   // Detect a lease that expired while waiting. Never rejoin automatically.
   const lastWaiting = useRef<string | null>(null);
   const userCancelling = useRef(false);
@@ -74,7 +82,8 @@ function QuickMatchInner({ accountKey, signedIn }: { accountKey: string; signedI
   const hbRef = useRef(heartbeat.mutateAsync); hbRef.current = heartbeat.mutateAsync;
   const hasSeat = !!pendingSeat;
   useEffect(() => {
-    if (!hasSeat || !visible) return;
+    // With alerts on, keep the seat while the player waits in another tab.
+    if (!hasSeat || (!visible && notifyPermission() !== 'granted')) return;
     let stop = false;
     const beat = () => hbRef.current({ data: {} }).then(v => {
       if (stop || !alive.current) return;
@@ -275,6 +284,7 @@ function Waiting({ assignment, serverNow, confirmedAt, live, busy, onCancel, msg
       <div className="qm-actions center">
         <button type="button" className="qm-btn danger big" disabled={busy} onClick={onCancel} data-testid="button-quick-cancel">{busy ? 'Cancelling…' : 'Cancel'}</button>
       </div>
+      <NotifyMe />
       <div className="qm-table">
         {CORNERS.map((pos, i) => {
           const s = seats[i];

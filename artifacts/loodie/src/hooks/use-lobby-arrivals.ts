@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Room } from '@workspace/api-client-react';
+import { notifyAway } from '@/lib/table-notify';
 import { readFeedbackPreferences } from '@/lib/moment-feedback';
 
 export interface LobbyArrivalBanner {
@@ -17,21 +17,29 @@ export interface LobbyArrivals {
 
 const DISPLAY_MS = 6500;
 
+export interface WaitingTable {
+  code: string;
+  mode?: string;
+  status: string;
+  meId?: string | null;
+  capacity?: number;
+  players: ReadonlyArray<{ id: string; name: string; isCpu?: boolean }>;
+}
+
 function formatJoinedHeadline(names: string[]): string {
   if (names.length === 1) return `${names[0]} joined the table`;
   if (names.length === 2) return `${names[0]} and ${names[1]} joined the table`;
   return `${names[0]} and ${names.length - 1} others joined the table`;
 }
 
-function playJoinCue() {
+function playJoinCue(sound: boolean) {
   try {
-    if (document.visibilityState === 'hidden') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const prefs = readFeedbackPreferences(window.localStorage);
     if (prefs.vibration && typeof navigator.vibrate === 'function') {
       navigator.vibrate([18, 30, 22]);
     }
-    if (!prefs.sound) return;
+    if (!prefs.sound || !sound) return;
     const AudioCtor = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtor) return;
     const ctx = new AudioCtor();
@@ -64,7 +72,7 @@ function playJoinCue() {
   }
 }
 
-export function useLobbyArrivals(room: Room | undefined): LobbyArrivals {
+export function useLobbyArrivals(room: WaitingTable | undefined, sound = true): LobbyArrivals {
   const [banner, setBanner] = useState<LobbyArrivalBanner | null>(null);
   const [recentIds, setRecentIds] = useState<Set<string>>(() => new Set());
   const [tabAlert, setTabAlert] = useState<string | null>(null);
@@ -96,6 +104,8 @@ export function useLobbyArrivals(room: Room | undefined): LobbyArrivals {
   }, [clearTimer]);
 
   useEffect(() => {
+    // The game started while this player was looking elsewhere.
+    if (room && room.status === 'playing' && seenRef.current?.code === room.code) notifyAway('The game has started.', room.code);
     if (!room || room.mode === 'quick' || room.status !== 'lobby') {
       seenRef.current = null;
       clearTimer();
@@ -121,7 +131,9 @@ export function useLobbyArrivals(room: Room | undefined): LobbyArrivals {
     if (newcomers.length === 0) return;
 
     const names = newcomers.map((p) => p.name);
+    const full = room.players.length >= (room.capacity ?? 2);
     const headline = formatJoinedHeadline(names);
+    notifyAway(full ? `${headline}. The table is full and ready.` : `${headline}.`, room.code);
     const id = newcomers.map((p) => p.id).join(',') + ':' + Date.now();
     setBanner({ id, names, headline });
     setRecentIds((prev) => {
@@ -132,7 +144,7 @@ export function useLobbyArrivals(room: Room | undefined): LobbyArrivals {
     if (document.visibilityState === 'hidden') {
       setTabAlert(names.length === 1 ? `${names[0]} joined!` : `${names.length} players joined!`);
     }
-    playJoinCue();
+    playJoinCue(sound);
 
     clearTimer();
     timerRef.current = window.setTimeout(() => {
@@ -140,7 +152,7 @@ export function useLobbyArrivals(room: Room | undefined): LobbyArrivals {
       setRecentIds(new Set());
       timerRef.current = null;
     }, DISPLAY_MS);
-  }, [room, clearTimer]);
+  }, [room, sound, clearTimer]);
 
   return { banner, recentIds, tabAlert, dismiss };
 }

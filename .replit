@@ -139,5 +139,8 @@ STORE_IMPORTS_ENABLED = "true"
 [userenv.development]
 QUICK_MATCH_ENABLED = "true"
 
+[userenv.production]
+QUICK_MATCH_ENABLED = "true"
+
 [nix]
 channel = "stable-25_05"

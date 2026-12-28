@@ -19,6 +19,8 @@ import {
 } from '@workspace/ludi-engine/draft';
 import { SiteHeader } from '@/components/site-header';
 import { useAccount } from '@/hooks/use-account';
+import { useLobbyArrivals } from '@/hooks/use-lobby-arrivals';
+import { NotifyMe } from '@/components/notify-me';
 import { DraftBoardPreview, DraftBoardView, playDraftSound, sideLabel, type ActiveDraftAnimation } from '@/components/draft/draft-board';
 import { DraftMomentBanner, type DraftMoment } from '@/components/draft/draft-moments';
 import { DraftBanterBubble, DraftCapturedTray, DraftSeriesPill } from '@/components/draft/draft-table-trays';
@@ -1021,8 +1023,9 @@ export function DraftRoomPage() {
     const schedule = () => {
       if (!alive) return;
       if (timer !== undefined) window.clearTimeout(timer);
-      if (document.visibilityState !== 'visible') return;
-      const delay = lastStatus === 'finished' ? 5000 : 1400;
+      const hidden = document.visibilityState !== 'visible';
+      if (hidden && lastStatus !== 'lobby') return;
+      const delay = hidden || lastStatus === 'finished' ? 5000 : 1400;
       timer = window.setTimeout(() => { void poll(); }, delay);
     };
 
@@ -1047,9 +1050,8 @@ export function DraftRoomPage() {
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         void poll();
-      } else if (timer !== undefined) {
-        window.clearTimeout(timer);
-        timer = undefined;
+      } else {
+        schedule();
       }
     };
 
@@ -1191,6 +1193,7 @@ export function DraftRoomPage() {
   }, [room, voiceEnabled, soundEnabled, code]);
 
   const me = room?.players.find(p => p.id === room.meId) ?? null;
+  const arrivals = useLobbyArrivals(room && me ? { ...room, capacity: 2 } : undefined, soundEnabled);
   const isHost = Boolean(me && room && me.id === room.hostId);
   const myTurn = Boolean(room && me && room.status === 'playing' && room.turn === me.side);
   const [roomBlockedHint, setRoomBlockedHint] = useState(false);
@@ -1399,6 +1402,8 @@ export function DraftRoomPage() {
         {room.status === 'lobby' ? (
           <div className="rounded-2xl bg-card sticker p-5 max-w-lg mx-auto space-y-4">
             <h2 className="font-display text-2xl text-[#163b30]">Waiting for players ({room.players.length}/2)</h2>
+            {arrivals.banner && <p role="status" className="rounded-xl border-2 border-[#0f8a43] bg-[#eaf7ee] px-3 py-2 text-sm font-bold text-[#113d27]">{arrivals.banner.headline}. The table is ready.</p>}
+            {me && <NotifyMe />}
             <ul className="space-y-2">
               {room.players.map(p => (
                 <li key={p.id} className="flex items-center justify-between rounded-xl border border-foreground/15 px-3.5 py-2.5 text-sm font-bold">

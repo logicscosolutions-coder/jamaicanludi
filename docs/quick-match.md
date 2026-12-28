@@ -9,8 +9,9 @@ is accepted in this mode. Private rooms and local practice retain their rules.
 
 ## Environment and release
 
-`QUICK_MATCH_ENABLED=true` explicitly enables new matching. It is set in the
-development environment only. Unset/false disables new entry and clears waiting
+`QUICK_MATCH_ENABLED=true` explicitly enables new matching. It is set in
+development, and in production since 2026-12-28 at the owner's request (live
+from the next publish; delete the production variable and republish to close). Unset/false disables new entry and clears waiting
 countdowns, while existing games can still be rejoined, played and left.
 `NODE_ENV` does not authorize release. Apply the additive migration with
 `node lib/db/scripts/migrate-quick-match.mjs` in the target database before running

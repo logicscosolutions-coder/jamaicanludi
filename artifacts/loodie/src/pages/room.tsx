@@ -56,10 +56,12 @@ export default function RoomPage() {
   const roomQ = useGetRoom(code, { query: {
     queryKey: getGetRoomQueryKey(code),
     refetchInterval: (query) => {
-      if (!visible) return false;
       const status = (query.state.data as Room | undefined)?.status;
+      // Keep checking a waiting table in the background so join alerts arrive.
+      if (!visible) return status === 'lobby' ? 5000 : false;
       return status === 'finished' ? 5000 : 1000;
     },
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
     retry: 1,
     structuralSharing: (previous, incoming) => newestRoom(previous as Room | undefined, incoming as Room),
