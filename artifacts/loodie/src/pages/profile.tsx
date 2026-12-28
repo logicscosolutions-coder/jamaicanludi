@@ -7,6 +7,7 @@ import {
   type PlayerProfile, type PlayerProfileInput,
 } from '@workspace/api-client-react';
 import { SiteHeader } from '@/components/site-header';
+import { JoinOnce } from '@/components/join-once';
 import { ContinueGames } from '@/components/continue-games';
 import { ProfileGameplayStats } from '@/components/player-history-panel';
 import { useAccount } from '@/hooks/use-account';
@@ -135,7 +136,18 @@ function ProfileForm({ userId }: { userId: string }) {
 
       {msg && <div className={msg.ok ? 'ad-ok' : 'ad-err'} role={msg.ok ? 'status' : 'alert'} data-testid="status-profile-message">{msg.text}</div>}
 
-      {adult === 'unknown' ? (
+      {adult !== 'no' && profile.isSuccess && !profile.data.profileConsent ? (
+        <JoinOnce
+          onUnder18={() => { markConfirmedUnder18(userId, true); setAdult('no'); if (isSetupPrompt) navigate('/user-portal'); }}
+          onDone={async saved => {
+            await qc.cancelQueries({ queryKey: key });
+            qc.setQueryData(key, saved);
+            setAdult('yes');
+            setDraft({ ageBand: saved.ageBand ?? '', country: saved.country ?? '', gender: saved.gender ?? '', profileConsent: false, usageConsent: saved.usageConsent });
+            if (isSetupPrompt || !window.location.search) navigate('/user-portal');
+          }}
+        />
+      ) : adult === 'unknown' ? (
         <section className="ad-card" data-testid="card-age-gate">
           <h2>Are you 18 or older?</h2>
           <p className="ad-note">Adult players complete a quick stats profile after sign-in. Players under 18 go straight to the table without sharing profile data.</p>
