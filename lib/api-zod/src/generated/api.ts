@@ -1657,3 +1657,20 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+/**
+ * @summary Alert this phone about the waiting table where it holds a seat
+ */
+export const setTableAlertsBodyCodeRegExp = new RegExp('^[A-Z0-9]{6}$');
+export const setTableAlertsBodyTokenMax = 200;
+
+
+
+export const SetTableAlertsBody = zod.object({
+  "game": zod.enum(['ludi', 'draughts']),
+  "code": zod.string().regex(setTableAlertsBodyCodeRegExp),
+  "token": zod.string().max(setTableAlertsBodyTokenMax)
+})
+
+export const SetTableAlertsResponse = zod.void()
+
+

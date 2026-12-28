@@ -43,6 +43,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-notifications",
       ["expo-splash-screen", { "image": "./assets/images/icon.png", "imageWidth": 200, "resizeMode": "contain", "backgroundColor": "#f4f2e9" }]
     ],
     "experiments": {

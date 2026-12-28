@@ -20,6 +20,7 @@ import { tokenCache } from '@clerk/expo/token-cache';
 import { Platform } from 'react-native';
 import { setBaseUrl } from '@workspace/api-client-react';
 import { DeviceProvider } from '@/lib/device';
+import { useAlertTaps } from '@/hooks/use-alert-taps';
 
 const domain = process.env.EXPO_PUBLIC_DOMAIN;
 if (domain) setBaseUrl(`https://${domain}`);
@@ -32,6 +33,7 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  useAlertTaps();
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

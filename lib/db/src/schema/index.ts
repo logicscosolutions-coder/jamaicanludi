@@ -38,3 +38,4 @@ export * from "./quick-messages";
 export * from "./quick-relations";
 export * from "./quick-reports";
 export * from "./quick-limits";
+export * from "./push-seats";

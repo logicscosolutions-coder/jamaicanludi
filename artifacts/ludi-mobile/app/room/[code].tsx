@@ -15,6 +15,7 @@ import { QuickRoomPanel } from "@/components/quick";
 import { useAccountKey } from "@/lib/quick";
 import { useRoomVisit } from "@/hooks/use-room-visit";
 import { useLobbyArrivals } from "@/hooks/use-lobby-arrivals";
+import { TableAlerts } from "@/components/table-alerts";
 
 const newer=(a:Room|undefined,b:Room)=>a&&(a.revision??0)>(b.revision??0)?a:b;
 function saveReturnRecordMessage(room:Room) {
@@ -161,6 +162,7 @@ export default function RoomScreen() {
     {joined&&<Row><Button title="Invite friends" icon="share-outline" secondary onPress={()=>void share()}/>
       <Button title="Save & return" secondary onPress={()=>void saveReturn()}/></Row>}
     {joined&&saveReturnMessage&&<Notice>{saveReturnMessage}</Notice>}
+    {joined&&room.status==="lobby"&&<TableAlerts key={code} game="ludi" code={code}/>}
     {joined&&room.status==="lobby"&&room.recordingStatus==="signed_out"&&<Button secondary title="Sign in to record this round" onPress={()=>router.push("/auth")}/>}
     {joined&&room.status==="lobby"&&isSignedIn&&room.recordingStatus==="guest"&&<Button secondary title="Link my own seat to my account" busy={linking.isPending} onPress={()=>void link()}/>}
     {d.error&&<Notice error>{d.error}</Notice>}

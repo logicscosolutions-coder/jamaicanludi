@@ -5,6 +5,22 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type TableAlertInputGame = typeof TableAlertInputGame[keyof typeof TableAlertInputGame];
+
+
+export const TableAlertInputGame = {
+  ludi: 'ludi',
+  draughts: 'draughts',
+} as const;
+
+export interface TableAlertInput {
+  game: TableAlertInputGame;
+  /** @pattern ^[A-Z0-9]{6}$ */
+  code: string;
+  /** @maxLength 200 */
+  token: string;
+}
+
 export interface LeaderboardEntry {
   alias: string;
   /** @minimum 1 */

@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
+import tableAlertsRouter from "./table-alerts";
 import roomsRouter from "./rooms";
 import draftRoomsRouter from "./draft-rooms";
 import draftRecordsRouter from "./draft-records";
@@ -29,6 +30,7 @@ router.use(async (req, res, next) => {
 });
 router.use(roomsRouter);
 router.use(draftRoomsRouter);
+router.use(tableAlertsRouter);
 router.use(draftRecordsRouter);
 router.use(settingsRouter);
 router.use(playerProfilesRouter);

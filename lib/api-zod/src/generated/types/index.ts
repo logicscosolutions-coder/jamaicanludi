@@ -135,3 +135,5 @@ export * from './storeDownloadSource';
 export * from './storeDownloadSourceConnectionStatus';
 export * from './storeDownloadSourcePlatform';
 export * from './storeDownloadSourceStatus';
+export * from './tableAlertInput';
+export * from './tableAlertInputGame';

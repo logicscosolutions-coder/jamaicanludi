@@ -603,8 +603,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /table-alerts:
+    put:
+      operationId: setTableAlerts
+      tags: [rooms]
+      summary: Alert this phone about the waiting table where it holds a seat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TableAlertInput' }
+      responses:
+        '204': { description: Saved }
+        '400': { description: Invalid request }
+        '403': { description: This phone holds no seat at that waiting table }
 components:
   schemas:
+    TableAlertInput:
+      type: object
+      additionalProperties: false
+      required: [game, code, token]
+      properties:
+        game: { type: string, enum: [ludi, draughts] }
+        code: { type: string, pattern: '^[A-Z0-9]{6}$' }
+        token: { type: string, maxLength: 200 }
     LeaderboardEntry:
       type: object
       additionalProperties: false

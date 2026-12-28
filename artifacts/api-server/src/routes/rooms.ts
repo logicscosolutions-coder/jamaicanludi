@@ -17,6 +17,7 @@ import { ownQuickSeat } from "../lib/quick-store";
 import { guardQuickAction } from "../lib/quick-lock";
 import { roomWriteGuard } from "../lib/account-guard";
 import { recordTablePresence } from "../lib/player-activity";
+import { alertJoined, alertStarted } from "../lib/table-alerts";
 
 const router: IRouter = Router();
 router.use("/rooms", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); res.vary("Cookie"); res.vary("Authorization"); res.vary("X-Ludi-Guest"); next(); });
@@ -89,7 +90,9 @@ router.post("/rooms/:code/join", async (req, res): Promise<void> => {
     if (account && state.status === "lobby") await linkSeat(tx, state, identity, account);
     return state;
   });
-  res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), preferenceSeatPreserved }));
+  const view = await roomView(game, identity, account, roundId);
+  if (!preferenceSeatPreserved) alertJoined("ludi", game, view.meId, game.capacity);
+  res.json(GetRoomResponse.parse({ ...view, preferenceSeatPreserved }));
 });
 router.post("/rooms/:code/account", async (req, res): Promise<void> => {
   const params = GetRoomParams.parse(req.params);
@@ -117,6 +120,7 @@ router.post("/rooms/:code/action", async (req, res): Promise<void> => {
     return applyAction(state, identity, body.data);
   }, false, body.data.type === "move",
     () => req.log.warn("Optional adult activity update unavailable; game move retained"));
+  if (body.data.type === "start") alertStarted("ludi", game, playerFor(game, identity)?.id);
   // Start/result receipts belong only to this committed mutation response.
   // They are not room state and must never be reconstructed by GET/polling.
   res.json(GetRoomResponse.parse({ ...await roomView(game, identity, account, roundId), completionEvents,

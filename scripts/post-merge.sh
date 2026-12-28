@@ -12,4 +12,5 @@ node lib/db/scripts/migrate-leaderboards.mjs
 node lib/db/scripts/migrate-draft-progress.mjs
 node lib/db/scripts/migrate-quick-match.mjs
 node lib/db/scripts/migrate-store-imports.mjs
+node lib/db/scripts/migrate-push.mjs
 pnpm run typecheck:libs

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import Svg, { Circle, G, Rect, Text as SvgText } from "react-native-svg";
 import * as Haptics from "expo-haptics";
+import { useLocalSearchParams } from "expo-router";
+import { TableAlerts } from "@/components/table-alerts";
 import * as SecureStore from "expo-secure-store";
 import {
   applyDraftAction,
@@ -243,6 +245,14 @@ export default function DraftScreen() {
     };
   }, [view, soloGame, difficulty]);
 
+  // Opened from a table alert.
+  const { room: alertRoom } = useLocalSearchParams<{ room?: string }>();
+  useEffect(() => {
+    if (typeof alertRoom !== "string" || !/^[A-Z0-9]{6}$/.test(alertRoom)) return;
+    setRoom(prev => prev?.code === alertRoom ? prev : null);
+    setRoomCode(alertRoom); setView("room");
+  }, [alertRoom]);
+
   // Poll private Draughts room
   useEffect(() => {
     if (view !== "room" || !roomCode) return;
@@ -373,6 +383,7 @@ export default function DraftScreen() {
           <Card>
             <Copy large>Waiting for players ({room.players.length}/2)</Copy>
             {room.players.map(p => <Copy key={p.id}>{p.name} · {p.side === "dark" ? "Dark" : "Light"}</Copy>)}
+            {!!room.meId && <TableAlerts key={room.code} game="draughts" code={room.code} />}
             {isHost && <Button title={room.players.length < 2 ? "Waiting for player 2…" : "Start Jamaican Draughts"} disabled={busy || room.players.length < 2} onPress={() => void actOnline({ type: "start" })} />}
           </Card>
         ) : (

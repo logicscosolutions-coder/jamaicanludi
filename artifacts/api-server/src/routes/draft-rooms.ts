@@ -25,6 +25,7 @@ import {
   requireDraftSeatOwner,
 } from "../lib/draft-records";
 import { endIdleDraft } from "../lib/idle-rooms";
+import { alertJoined, alertStarted } from "../lib/table-alerts";
 
 const router: IRouter = Router();
 
@@ -210,11 +211,16 @@ router.post("/draft-rooms/:code/join", async (req: Request, res: Response): Prom
   const account = getAuth(req).userId;
   try {
     await endIdleDraft(code);
+    let added = false;
     const updated = await mutateDraft(code, identity, account, "join", async (game, tx) => {
+      const before = game.players.length;
       joinDraftGame(game, name, identity);
+      added = game.players.length > before;
       if (account) await linkDraftSeat(tx, game, identity, account);
     });
-    res.json(await draftRoomView(updated.game, identity, account, updated.roundId));
+    const view = await draftRoomView(updated.game, identity, account, updated.roundId);
+    if (added) alertJoined("draughts", updated.game, view.meId, 2);
+    res.json(view);
   } catch (err) {
     handleDraftError(res, err);
   }
@@ -255,8 +261,10 @@ router.post("/draft-rooms/:code/actions", async (req: Request, res: Response): P
     const updated = await mutateDraft(code, identity, account, action.type, game => {
       applyDraftAction(game, identity, action);
     });
+    const view = await draftRoomView(updated.game, identity, account, updated.roundId);
+    if (action.type === "start") alertStarted("draughts", updated.game, view.meId);
     res.json({
-      ...await draftRoomView(updated.game, identity, account, updated.roundId),
+      ...view,
       milestoneAnnouncements: updated.milestoneAnnouncements,
     });
   } catch (err) {
