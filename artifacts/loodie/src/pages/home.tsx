@@ -1,4 +1,5 @@
 import { ReleaseFooterLinks } from '@/components/release-shell';
+import { AppStoreBanner } from '@/components/app-store-banner';
 import '@/quick.css';
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Bot, CircleDot, Dices, Eye, Flame, Globe2, Loader2, Repeat2, Sparkles, Trophy, Users } from 'lucide-react';
@@ -109,6 +110,7 @@ export default function Home({ hub }: { hub?: ReactNode } = {}) {
   return <div>
     <div className="jm-shell">
       <SiteHeader compact />
+      <AppStoreBanner />
 
       <main className="jm-main">
         <section className="jm-stage" aria-label="Game board preview">

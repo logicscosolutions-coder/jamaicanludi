@@ -135,6 +135,8 @@ timeoutMs = 120000
 FEEDBACK_OWNER_EMAIL = "davii00prinse@gmail.com"
 PUBLIC_SUPPORT_EMAIL = "info@logicsco.com"
 STORE_IMPORTS_ENABLED = "true"
+APP_STORE_URL = "https://apps.apple.com/us/app/jamaican-ludi-game/id6842180259"
+PUBLIC_DOWNLOAD_URL = "https://playjamaicanludi.com/download"
 
 [userenv.development]
 QUICK_MATCH_ENABLED = "true"
