@@ -4,6 +4,7 @@ import Svg, { Circle, G, Polygon, Rect, Text as SvgText, Path } from "react-nati
 import { COLORS, BIRTH_POSITION } from "@workspace/ludi-engine";
 import { getLayout, seatSector, heavenTriangle, piecePoint, describeProgress } from "@workspace/ludi-engine/geometry";
 import type { Room, LegalMove, Player } from "@workspace/api-client-react";
+import { usePieceLabels } from "@/lib/piece-labels";
 import { useColors } from "@/hooks/useColors";
 import { useReducedMotion } from "react-native-reanimated";
 import { useHoppingPieces } from "@/hooks/use-hopping-pieces";
@@ -22,6 +23,7 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
   players: Player[]; room?: Room; selected?: number | null; onSelect?: (piece: number) => void;
   onMove?: (move: LegalMove) => void; disabled?: boolean; reaction?: MobileBoardReaction | null;
 }) {
+  const labels = usePieceLabels();
   const c = useColors(), l = getLayout(players.length), n = players.length;
   const walking = useHoppingPieces(players, useReducedMotion());
   const palette = [c.ink, COLORS[0]!, c.gold, COLORS[1]!, c.card];
@@ -126,18 +128,18 @@ export function NativeBoard({ players, room, selected, onSelect, onMove, disable
           const radius=l.cell*.35, x=p.x+(stacked%2)*radius*.7, y=p.y-Math.floor(stacked/2)*radius*.65;
           const legal=!disabled&&player.id===room?.meId&&!!room.legalMoves.find(m=>m.piece===i);
           return <G key={`${player.id}-${i}`} testID={`piece-${s}-${i}`} accessibilityRole={legal?"button":undefined}
-            accessibilityLabel={`${player.name}, piece ${i+1}: ${describeProgress(progress,l.trackLength)}${legal?", playable":""}`}
+            accessibilityLabel={`${player.name}, piece ${labels.spoken(i)}: ${describeProgress(progress,l.trackLength)}${legal?", playable":""}`}
             onPress={legal?()=>onSelect?.(i):undefined}>
             {legal&&<Circle cx={x} cy={y} r={l.cell*.85} fill="transparent"/>}
             {legal&&<Circle cx={x} cy={y} r={radius*1.85} fill={c.gold} opacity={selected===i?.65:.25}/>}
             <Circle cx={x} cy={y} r={radius} fill={player.color} stroke={selected===i?c.gold:c.paper} strokeWidth={selected===i?4:3}/>
-            <SvgText x={x} y={y+radius*.38} textAnchor="middle" fontWeight="bold" fontSize={radius*1.2} fill={c.paper}>{i+1}</SvgText>
+            <SvgText x={x} y={y+radius*.38} textAnchor="middle" fontWeight="bold" fontSize={radius*1.2} fill={c.paper}>{labels.mark(i)}</SvgText>
           </G>;
         }))}
         {seat>=0&&target&&uniqueMoves.map((move,i)=>{
           const p=piecePoint(l,seat,n,move.piece,move.destination);
           return <G key={`${move.destination}-${i}`} testID={`destination-${move.destination}`} accessibilityRole="button"
-            accessibilityLabel={`Move piece ${move.piece+1} to ${describeProgress(move.destination,l.trackLength)}`}
+            accessibilityLabel={`Move piece ${labels.spoken(move.piece)} to ${describeProgress(move.destination,l.trackLength)}`}
             onPress={()=>onMove?.(move)}>
             <Circle cx={p.x} cy={p.y} r={l.cell*.92} fill="transparent"/>
             <Circle cx={p.x} cy={p.y} r={l.cell*.62} fill={c.gold} stroke={c.paper} strokeWidth={4}/>

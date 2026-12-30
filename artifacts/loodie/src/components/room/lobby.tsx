@@ -9,8 +9,6 @@ import { CatchphraseEditor } from '@/components/room/taunt-bar';
 import { ShareInvite } from '@/components/room/share-invite';
 import { ColorPicker } from '@/components/room/color-picker';
 import { MAX_PLAYERS } from '@workspace/ludi-engine';
-import { PlayerSymbol } from '@/components/player-symbol';
-import { usePlayerSymbols } from '@/hooks/use-player-symbols';
 import { AdSlot } from '@/components/ads/ad-slot';
 import { NotifyMe } from '@/components/notify-me';
 import type { LobbyArrivals } from '@/hooks/use-lobby-arrivals';
@@ -25,7 +23,6 @@ interface Props {
 }
 
 export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
-  const { enabled: symbols } = usePlayerSymbols();
   const isHost = room.meId === room.hostId;
   const host = room.players.find(p => p.id === room.hostId);
   const overLimit = room.capacity > MAX_PLAYERS || room.players.length > MAX_PLAYERS;
@@ -134,7 +131,7 @@ export function Lobby({ room, act, busy, error, onLeave, arrivals }: Props) {
                   data-testid={`row-player-${p.id}`}
                 >
                   <span className="w-8 h-8 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold" style={{ background: c.fill, color: c.ink }}>
-                    {symbols ? <PlayerSymbol color={p.color} /> : p.name.slice(0, 1).toUpperCase()}
+                    {p.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="flex-1 min-w-0">
                     <span className="font-bold block truncate">{p.name}</span><CornerTag player={p} />

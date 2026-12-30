@@ -1,10 +1,10 @@
 ---
-name: Player symbol scope
-description: Why optional non-colour identifiers are a local view and follow colours rather than seats.
+name: Labels on the men
+description: The user replaced per-colour player symbols with a local choice of numbers, letters or no label on the pieces.
 ---
 
-Keep non-colour identifiers as an optional local display aid, with a stable identifier for each canonical colour rather than for each seat.
+Players choose how their four men are marked: 1–4 (default), A–D, or nothing. The separate per-colour symbol overlay was removed.
 
-**Why:** Players must be able to match the colour picker to every owned board surface even after changing colours or seats. A player's accessibility display choice must not change another player's room view, saved ownership or board geometry.
+**Why:** The user found the symbol feature did not make sense and wanted the labels on the men to be optional.
 
-**How to apply:** Reuse the same colour-to-identifier meaning when extending symbols to another game surface or client. Do not reassign symbols based on current roster order or treat the display preference as a game action.
+**How to apply:** Keep it a browser/device-local display choice that never changes another player's view. Do not reintroduce colour symbols unasked.

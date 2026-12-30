@@ -8,7 +8,6 @@ import { LudiBoard } from '@/components/ludi-board';
 import { PaintButton } from '@/components/paint';
 import { JoinForm } from '@/components/room/join-form';
 import { Lobby } from '@/components/room/lobby';
-import { PlayerSymbolsControl } from '@/components/player-symbol';
 import { GameView } from '@/components/room/game-view';
 import { colorOf, errorMessage, errorStatus } from '@/lib/game';
 import { copyInvite, inviteUrl, shareInvite } from '@/lib/share-invite';
@@ -368,9 +367,6 @@ function Shell({ children }: { children: ReactNode }) {
       <SiteHeader />
       <main className="mx-auto max-w-6xl px-3 sm:px-6 pb-16">
         {children}
-        <div className="mt-6 max-w-[680px] mx-auto">
-          <PlayerSymbolsControl />
-        </div>
       </main>
     </div>
   );

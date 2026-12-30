@@ -27,8 +27,8 @@ import { GameName } from '@/components/game-name';
 import { TableScore } from '@/components/room/table-score';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { useTurnAlert } from '@/hooks/use-turn-alert';
-import { PlayerSymbol } from '@/components/player-symbol';
-import { usePlayerSymbols } from '@/hooks/use-player-symbols';
+import { PieceLabelChoice } from '@/components/piece-label-choice';
+import { usePieceLabels } from '@/lib/piece-labels';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
 import { PlayerHistoryModal } from '@/components/player-history-panel';
@@ -222,7 +222,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
     finally { actionLock.current = false; setSubmitting(false); }
   };
   const turnAlert = useTurnAlert(myTurn && !paused, feedback.muted);
-  const { enabled: letters } = usePlayerSymbols();
+  const labels = usePieceLabels();
   // Bring the result and its Run it back button on screen when a game ends.
   const resultsRef = useRef<HTMLDivElement>(null);
   const finished = room.status === 'finished';
@@ -392,7 +392,6 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
                             data-testid={`presence-${p.id}`}
                           />
                         ) : null}
-                        {letters && <PlayerSymbol color={p.color} size={14} />}
                         <span className="truncate">{isMe ? 'You' : p.name}</span>
                         {isAway && (
                           <span
@@ -588,6 +587,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
         </div>}
         {milestoneNotice}
         <MomentFeedbackControls feedback={feedback} turnAlert={turnAlert} />
+        <PieceLabelChoice />
         {allowMomentPreview && <MomentPreviewTools onPreview={preview} onResultsPreview={() => setResultsPreview(Math.min(n, MAX_PLAYERS))} />}
       </div>
 
@@ -639,7 +639,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
               {[...room.events].reverse().slice(0, 40).map((e, i) => (
                 <motion.li key={e.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: i === 0 ? 1 : 0.7, x: 0 }} className="flex gap-2">
                   <span className="text-[#f6c218] font-mono">/</span>
-                  <span>{e.text}</span>
+                  <span>{labels.log(e.text)}</span>
                 </motion.li>
               ))}
             </ol>
@@ -675,7 +675,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
                       data-testid={`button-move-${m.piece}-${m.dice.join('-')}`}
                     >
                       <span className="w-7 h-7 rounded-full border-2 border-foreground grid place-items-center font-mono text-xs font-bold shrink-0" style={{ background: colorOf(room.players[mySeat].color).fill, color: colorOf(room.players[mySeat].color).ink }}>
-                        {m.piece + 1}
+                        {labels.mark(m.piece)}
                       </span>
                       <span className="font-mono font-bold text-sm w-14 shrink-0">{diceLabel(m)}</span>
                       <span className="text-sm flex-1 truncate">

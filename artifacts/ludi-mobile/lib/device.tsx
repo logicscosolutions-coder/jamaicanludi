@@ -11,9 +11,10 @@ const KEY = "ludi.native.preferences.v1", CREDENTIAL = "ludi.native.guest.v1";
 const schema = z.object({
   name: z.string().max(24), corner: z.string().max(24), color: z.string(),
   rooms: z.array(z.string().regex(/^[A-Z0-9]{6}$/)).max(32),
+  pieceLabels: z.enum(["numbers", "letters", "none"]).default("numbers"),
 });
 type Preferences = z.infer<typeof schema>;
-const defaults: Preferences = { name: "", corner: "", color: "", rooms: [] };
+const defaults: Preferences = { name: "", corner: "", color: "", rooms: [], pieceLabels: "numbers" };
 let guestBoot: Promise<string> | null = null;
 async function initialiseGuest(): Promise<string> {
   const saved = await SecureStore.getItemAsync(CREDENTIAL);

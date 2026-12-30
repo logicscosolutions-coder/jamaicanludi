@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import type { ActionInput, Room, LegalMove, GameEvent } from "@workspace/api-client-react";
 import { findTauntPreset, ordinal, presetsForContext, TAUNT_COOLDOWN_MS, TAUNT_PRESETS, type TauntCategory } from "@workspace/ludi-engine";
+import { usePieceLabels } from "@/lib/piece-labels";
 import { useColors } from "@/hooks/useColors";
 import { Button, Card, Copy, Notice, Row } from "./ui";
 import { NativeBoard, type MobileBoardReaction } from "./native-board";
@@ -26,6 +27,7 @@ function Dice({ value, used, rolling }: { value?: number; used: boolean; rolling
   </Animated.View>;
 }
 export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{room:Room;act:(action:ActionInput)=>Promise<unknown>;busy:boolean;error?:string|null;stale?:boolean;milestoneNotice?:ReactNode}) {
+  const labels=usePieceLabels();
   const c=useColors(),[selected,setSelected]=useState<number|null>(null),[moment,setMoment]=useState<GameEvent|null>(null);
   const [reaction,setReaction]=useState<MobileBoardReaction|null>(null);
   const [suggestedTaunt,setSuggestedTaunt]=useState<TauntCategory|null>(null);
@@ -121,7 +123,7 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
     </Card>}
     {moment&&<Card>
       <Row><Ionicons name={moment.kind==="win"?"trophy":moment.kind==="heaven"?"sparkles":"flash"} size={27} color={c.gold}/>
-        <View style={{flex:1}}><Copy large>{moment.kind==="win"?"FIRST PLACE!":moment.kind==="heaven"?"HEAVEN!":moment.kind==="kill"?"KILL!":"BLOCK!"}</Copy><Copy>{moment.text}</Copy></View>
+        <View style={{flex:1}}><Copy large>{moment.kind==="win"?"FIRST PLACE!":moment.kind==="heaven"?"HEAVEN!":moment.kind==="kill"?"KILL!":"BLOCK!"}</Copy><Copy>{labels.log(moment.text)}</Copy></View>
         <Button title="Close" secondary onPress={()=>setMoment(null)}/>
       </Row>
       {moment.kind==="win"&&<Copy muted>Big up the winner. Everyone else can keep playing for their place.</Copy>}
@@ -150,7 +152,7 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
     </Card>}
     {!disabled&&room.legalMoves.length>0&&<Row>
       {[...new Set(room.legalMoves.map(m=>m.piece))].map(piece=><Button key={piece} secondary={selected!==piece}
-        title={`Piece ${piece+1}`} testID={`select-piece-${piece}`} onPress={()=>choose(piece)}/>)}
+        title={`Piece ${labels.spoken(piece)}`} testID={`select-piece-${piece}`} onPress={()=>choose(piece)}/>)}
     </Row>}
     {!disabled&&selected!==null&&<Row>{room.legalMoves.filter(m=>m.piece===selected).map((m,i)=>
       <Button key={i} secondary title={`Use ${m.dice.map(d=>room.dice[d]).join(" + ")}`} onPress={()=>void move(m)}/>)}</Row>}
@@ -175,6 +177,8 @@ export function GameTable({room,act,busy,error,stale=false,milestoneNotice}:{roo
         </Text>
       </Row>)}
     </Card>
-    {room.events[0]&&<Copy muted>{room.events[0].text}</Copy>}
+    <Card><Copy>Labels on the men</Copy><Row>{([["numbers","1 2 3 4"],["letters","A B C D"],["none","None"]] as const).map(([value,title])=>
+      <Button key={value} title={title} secondary={labels.style!==value} testID={`piece-labels-${value}`} onPress={()=>labels.choose(value)}/>)}</Row></Card>
+    {room.events[0]&&<Copy muted>{labels.log(room.events[0].text)}</Copy>}
   </View>;
 }

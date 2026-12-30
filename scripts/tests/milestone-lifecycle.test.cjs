@@ -289,7 +289,6 @@ for (const platform of ["web", "mobile"]) {
       "@/components/room/game-view": ui(["GameView"]),
       "@/components/room/return-controls": ui(["ReturnControls"]),
       "@/components/color-preference": ui(["FixedGameColorPreference"]),
-      "@/components/player-symbol": ui(["PlayerSymbolsControl"]),
       "@/components/room/recording-status": ui(["RecordingStatus"]),
       "@/components/open-mobile-room": ui(["OpenMobileRoom"]),
       "@/components/room/milestone-notice": ui(["MilestoneNotice"]),

@@ -1,3 +1,4 @@
+import { usePieceLabels } from '@/lib/piece-labels';
 import { Dices, Loader2, X } from 'lucide-react';
 import type { LegalMove, Room } from '@workspace/api-client-react';
 import { Die, EmptyDie } from '@/components/dice';
@@ -28,6 +29,7 @@ interface Props {
 export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, choices, rollKey, onRoll, onClear, onMove, hoveredDice, guidance, pauseMessage, paused = false, timeUp = false, embedded = false }: Props) {
   const canRoll = myTurn && room.remainingDice.length === 0 && !paused && !timeUp && !pauseMessage;
   const current = room.players[room.turnIndex];
+  const labels = usePieceLabels();
   const homeHelp = homeEntryHelp(room, selectedPiece);
   const left = room.remainingDice.map(i => room.dice[i]);
   const leftText = left.length ? ` Dice left: ${left.join(' and ')}.` : '';
@@ -35,7 +37,7 @@ export function MoveControls({ room, myTurn, disabled, pending, selectedPiece, c
     : timeUp ? 'Time is up for this turn. Moving on.'
     : pauseMessage ?? (!myTurn ? (current?.isCpu ? `${current.name} is taking its turn automatically.` : `Waiting for ${current?.name ?? 'the next player'} to play.`)
     : canRoll ? 'Step 1: roll. A six lets a piece leave base.'
-    : selectedPiece !== null ? `Step 3: tap a gold square to move piece ${selectedPiece + 1}.${leftText}`
+    : selectedPiece !== null ? `Step 3: tap a gold square to move ${labels.style === 'none' ? 'your piece' : `piece ${labels.spoken(selectedPiece)}`}.${leftText}`
     : room.legalMoves.length ? `Step 2: tap a glowing piece.${leftText}`
     : 'No legal moves with these dice. You need a six to enter from base.');
 

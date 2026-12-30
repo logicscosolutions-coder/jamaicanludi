@@ -22,6 +22,6 @@
 - [Browser storage policy tests](browser-storage-policy-tests.md) — opaque-origin fixtures can fail local-network policy before storage assertions; probe operations, not factory access.
 - [Computer balance experiments](balance-experiment-scope.md) — descriptive results do not authorize Standard tuning or predictable production dice.
 - [Invitation analytics privacy](invitation-analytics-privacy.md) — count aggregate outcomes without identifying friends or sending game contents; analytics cannot gate user actions.
-- [Player symbol scope](player-symbol-scope.md) — optional local identifiers follow canonical colours, not seats; never change ownership or board geometry.
+- [Labels on the men](player-symbol-scope.md) — local choice of 1–4, A–D or none; colour symbols removed at user request.
 - [Champion / Grand Master terminology](champion-terminology.md) — use Champion or Grand Master instead of "AI" in player-facing Draughts labels.
 - [Turn skipping](turn-skipping.md) — skip only when no die could move; never auto-roll for a player who could still roll a six
