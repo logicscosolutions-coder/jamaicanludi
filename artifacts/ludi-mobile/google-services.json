@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "840861772489",
+    "project_id": "jamaican-ludi-18305",
+    "storage_bucket": "jamaican-ludi-18305.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:840861772489:android:7f0c95fd63345c2bbfbb18",
+        "android_client_info": {
+          "package_name": "com.logicsco.jamaicanludi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA1MCzyxB6Kz4b9Zv5M99lKY3NH00MaiHY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.logicsco.jamaicanludi",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 1,
       "intentFilters": [
         {
