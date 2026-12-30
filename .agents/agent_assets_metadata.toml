@@ -708,3 +708,59 @@ mtime_ms = 1798647015938
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/8e020b5a-3660-40aa-aefa-3acaebf8448a/4ea9ba6c-6e85-4acf-88de-fb8341722209"
 storage_version_token = "1798647016508662"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "AH2WoRcUwg8tZ4PtO-gGN"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/real-screenshots/1-your-turn.png"
+type = "image"
+title = "Screenshot 1. Your turn"
+description = "Google Play phone screenshot, 1080×1920"
+logical_id = "8227f8aa-fcd8-4d97-b0ae-82583e664445"
+content_hash = "sha256:e7bf0ddf7704423c256a23bc931319a155721ace0dbac9ce8cfafe57d6907d53"
+size = 147356
+mtime_ms = 1798647015729
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/8227f8aa-fcd8-4d97-b0ae-82583e664445/9d223246-4ee5-4226-abbd-abf6da1b0ec9"
+storage_version_token = "1798647751343018"
+content_type = "image/png"
+
+[[outputs]]
+id = "nutJboHHVpo1wJYlKzwjo"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/real-screenshots/2-game-board.png"
+type = "image"
+title = "Screenshot 2. Game board"
+description = "Google Play phone screenshot, 1080×1920"
+logical_id = "6ad20a8e-9365-4bf1-a48e-f111cd0823fd"
+content_hash = "sha256:3dedf500ffb462c38ba30f49b5e4e668714d466b3cfdff1abc0e61538e9e206a"
+size = 139786
+mtime_ms = 1798647015732
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/6ad20a8e-9365-4bf1-a48e-f111cd0823fd/46ee35f0-15da-42db-a8fd-3a65cedcab36"
+storage_version_token = "1798647751851396"
+content_type = "image/png"
+
+[[outputs]]
+id = "3e_d8hig7QOlQTNROHVNP"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/real-screenshots/3-choose-your-move.png"
+type = "image"
+title = "Screenshot 3. Choose your move"
+description = "Google Play phone screenshot, 1080×1920"
+logical_id = "b74deda1-88ab-46d5-968b-fcfdf7210151"
+content_hash = "sha256:2d83dfa4a49a6be5fc744d01c24abbc7597a74257078fa713a3ca905c519051c"
+size = 101145
+mtime_ms = 1798647015734
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/b74deda1-88ab-46d5-968b-fcfdf7210151/49896c0a-0660-49cb-abc3-f8f5dbf139fb"
+storage_version_token = "1798647752399133"
+content_type = "image/png"
+
+[[outputs]]
+id = "yLflXLNkvQXNqTgqv4DIU"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/real-screenshots/4-private-room.png"
+type = "image"
+title = "Screenshot 4. Private room"
+description = "Google Play phone screenshot, 1080×1920"
+logical_id = "301436d5-c071-4f40-a259-9917e44a073b"
+content_hash = "sha256:bf1d9766a0c7573b17e90c19577776a0f33921cfb20e92cc653c261d6a0e90d4"
+size = 120101
+mtime_ms = 1798647015736
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/301436d5-c071-4f40-a259-9917e44a073b/ffc03211-ed03-43f7-b071-351f901e4f1e"
+storage_version_token = "1798647752948262"
+content_type = "image/png"
