@@ -27,6 +27,8 @@ import { GameName } from '@/components/game-name';
 import { TableScore } from '@/components/room/table-score';
 import { ordinal, MAX_PLAYERS } from '@workspace/ludi-engine';
 import { useTurnAlert } from '@/hooks/use-turn-alert';
+import { PlayerSymbol } from '@/components/player-symbol';
+import { usePlayerSymbols } from '@/hooks/use-player-symbols';
 import { previewResults } from '@/components/room/result-model';
 import { ResultHeader } from '@/components/room/result-header';
 import { PlayerHistoryModal } from '@/components/player-history-panel';
@@ -220,6 +222,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
     finally { actionLock.current = false; setSubmitting(false); }
   };
   const turnAlert = useTurnAlert(myTurn && !paused, feedback.muted);
+  const { enabled: letters } = usePlayerSymbols();
   // Bring the result and its Run it back button on screen when a game ends.
   const resultsRef = useRef<HTMLDivElement>(null);
   const finished = room.status === 'finished';
@@ -389,6 +392,7 @@ export function GameView({ room, act, busy, error, onLeave, stale, onRetry, fini
                             data-testid={`presence-${p.id}`}
                           />
                         ) : null}
+                        {letters && <PlayerSymbol color={p.color} size={14} />}
                         <span className="truncate">{isMe ? 'You' : p.name}</span>
                         {isAway && (
                           <span

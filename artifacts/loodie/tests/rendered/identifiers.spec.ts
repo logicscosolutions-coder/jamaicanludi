@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { palette, rgb, roomFixture, type Fixture } from './room-fixture';
 
 // Independent expectations; do not import the implementation's symbol mapping.
-const names = ['Star', 'Circle', 'Triangle', 'Diamond', 'Cross', 'Square', 'Heart', 'Moon', 'Bars', 'Hexagon'];
+const names = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
 
 async function expectIdentifiers(page: Page, fixture: Fixture) {
   const count = fixture.game.players.length;
@@ -16,7 +16,7 @@ async function expectIdentifiers(page: Page, fixture: Fixture) {
         : surface.startsWith('piece-') ? `piece ${Number(surface.slice(6)) + 1}` : surface;
       await expect(marker).toHaveAttribute('data-player-symbol', name);
       await expect(marker).toHaveAttribute('data-owner-id', player.id);
-      await expect(marker).toHaveAccessibleName(`${player.name}'s ${surfaceName}, ${name} symbol`);
+      await expect(marker).toHaveAccessibleName(`${player.name}'s ${surfaceName}, letter ${name}`);
     }
     // The owner colours and piece numbers remain intact with overlays enabled.
     for (const surface of [`corner-surface-${sector}`, `birth-surface-${sector}`, `heaven-triangle-${sector}`, ...Array.from({ length: 5 }, (_, i) => `home-lane-${sector}-${i}`)])
@@ -25,7 +25,7 @@ async function expectIdentifiers(page: Page, fixture: Fixture) {
       const token = page.getByTestId(`token-${seat}-${piece}`);
       await expect(token.locator('.jm-piece')).toHaveCSS('fill', rgb(player.color));
       await expect(token.locator('.jm-piece-label')).toHaveText(String(piece + 1));
-      await expect(token).toHaveAttribute('aria-label', new RegExp(`${name} symbol, piece ${piece + 1}`));
+      await expect(token).toHaveAttribute('aria-label', new RegExp(`letter ${name}, piece ${piece + 1}`));
     }
   }
 }
@@ -49,7 +49,7 @@ for (const count of [2, 3, 4]) {
 
     for (const [index, [, label]] of palette.slice(0, count > 4 ? 10 : 4).entries()) {
       const button = page.getByTestId(`button-color-${label.toLowerCase()}`);
-      await expect(button).toHaveAccessibleName(new RegExp(`${label}, ${names[index]} symbol,`));
+      await expect(button).toHaveAccessibleName(new RegExp(`${label}, letter ${names[index]},`));
       await expect(button.locator('[data-player-symbol]')).toHaveAttribute('data-player-symbol', names[index]);
       const metrics = await button.evaluate(el => ({ fits: el.scrollWidth <= el.clientWidth, h: el.getBoundingClientRect().height }));
       expect(metrics.fits).toBe(true);
@@ -88,7 +88,7 @@ test('local and remote colour changes carry their symbols, not their seat symbol
     await expectIdentifiers(page, fixture);
   }
   fixture.remoteColor(1, '#34a8ab');
-  await expect(page.getByTestId('symbol-corner-1')).toHaveAttribute('data-player-symbol', 'Moon');
+  await expect(page.getByTestId('symbol-corner-1')).toHaveAttribute('data-player-symbol', 'H');
   await expectIdentifiers(page, fixture);
 });
 
@@ -147,10 +147,10 @@ test('legacy blue and named gold aliases use the same symbols as their canonical
   fixture.game.players[1].color = 'yellow';
   await fixture.open();
   await page.getByTestId('toggle-player-symbols').check();
-  await expect(page.getByTestId('symbol-corner-0')).toHaveAttribute('data-player-symbol', 'Diamond');
-  await expect(page.getByTestId('symbol-birth-0')).toHaveAttribute('data-player-symbol', 'Diamond');
-  await expect(page.getByTestId('symbol-piece-0-0')).toHaveAttribute('data-player-symbol', 'Diamond');
-  await expect(page.getByTestId('symbol-corner-1')).toHaveAttribute('data-player-symbol', 'Triangle');
-  await expect(page.getByTestId('button-color-black')).toHaveAccessibleName('Black, Diamond symbol, selected');
+  await expect(page.getByTestId('symbol-corner-0')).toHaveAttribute('data-player-symbol', 'D');
+  await expect(page.getByTestId('symbol-birth-0')).toHaveAttribute('data-player-symbol', 'D');
+  await expect(page.getByTestId('symbol-piece-0-0')).toHaveAttribute('data-player-symbol', 'D');
+  await expect(page.getByTestId('symbol-corner-1')).toHaveAttribute('data-player-symbol', 'C');
+  await expect(page.getByTestId('button-color-black')).toHaveAccessibleName('Black, letter D, selected');
   await expect(page.getByTestId('corner-surface-0')).toHaveCSS('fill', rgb('#242622'));
 });

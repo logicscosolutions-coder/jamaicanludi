@@ -139,7 +139,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
       : surface.startsWith('lane-') ? `home lane square ${Number(surface.slice(5)) + 1}`
       : surface.startsWith('piece-') ? `piece ${Number(surface.slice(6)) + 1}` : surface;
     return <g key={`symbol-${surface}-${seat}`} transform={`translate(${point.x - size / 2} ${point.y - size / 2})`}
-      pointerEvents="none" role="img" aria-label={`${player.name}'s ${surfaceName}, ${identifier.name} symbol`}
+      pointerEvents="none" role="img" aria-label={`${player.name}'s ${surfaceName}, letter ${identifier.name}`}
       data-testid={`symbol-${surface}-${seat}`} data-owner-id={player.id} data-player-symbol={identifier.name}>
       <PlayerSymbol color={player.color} size={size} />
     </g>;
@@ -334,7 +334,7 @@ export function LudiBoard({ players, clickable, selected, onPieceClick, highligh
         onClick={isClickable && onPieceClick ? () => onPieceClick(token.seat, token.piece) : undefined}
         role={isClickable ? 'button' : 'img'}
         tabIndex={isClickable ? 0 : undefined}
-        aria-label={`${players[token.seat].name}${symbols && playerIdentifier(players[token.seat].color) ? `, ${playerIdentifier(players[token.seat].color)!.name} symbol` : ''}, piece ${token.piece + 1}${isClickable ? ', select a move' : ''}`}
+        aria-label={`${players[token.seat].name}${symbols && playerIdentifier(players[token.seat].color) ? `, letter ${playerIdentifier(players[token.seat].color)!.name}` : ''}, piece ${token.piece + 1}${isClickable ? ', select a move' : ''}`}
         onKeyDown={isClickable && onPieceClick ? event => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
