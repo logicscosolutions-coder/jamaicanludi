@@ -694,3 +694,17 @@ mtime_ms = 1796964369125
 storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/59bfe17a-b1b8-4996-94ae-954d2d01b948/c9025016-5ece-48c8-9433-3d00112cad36"
 storage_version_token = "1796964369788145"
 content_type = "audio/mpeg"
+
+[[outputs]]
+id = "_8KaepfsOHVGfCs4D4AvS"
+uri = "file://generated-artifacts/jamaican-ludi-google-play/real-screenshots/jamaican-ludi-play-fix.zip"
+type = "unspecified"
+title = "Google Play fix: screenshots and store text"
+description = "Four in-app screenshots at 1080×1920 and corrected store descriptions"
+logical_id = "8e020b5a-3660-40aa-aefa-3acaebf8448a"
+content_hash = "sha256:6060e21237f7b27a6517cdcec6e0fb6e71fed022ca487df597b27a6032b42edf"
+size = 510044
+mtime_ms = 1798647015938
+storage_uri = "gcs://replit-rams-assets-riker/rams/assets/repl:31a7112a-c4c5-4f83-a911-f5fc0bbf69dc/8e020b5a-3660-40aa-aefa-3acaebf8448a/4ea9ba6c-6e85-4acf-88de-fb8341722209"
+storage_version_token = "1798647016508662"
+content_type = "application/octet-stream"
